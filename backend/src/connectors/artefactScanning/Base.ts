@@ -40,7 +40,7 @@ export abstract class BaseArtefactScanningConnector {
 
   abstract init(): Promise<void>
 
-  protected abstract executeScan(artefact: ArtefactInterface): Promise<ArtefactScanResult>
+  protected abstract executeScan(artefact: ArtefactInterface, signal: AbortSignal): Promise<ArtefactScanResult>
 
   async scan(artefact: ArtefactInterface): Promise<ArtefactScanResult> {
     if (!this.version) {
@@ -90,16 +90,18 @@ export abstract class BaseArtefactScanningConnector {
   }
 
   private async executeScanWithTimeout(artefact: ArtefactInterface, timeoutMs: number): Promise<ArtefactScanResult> {
+    const controller = new AbortController()
     let timeout: ReturnType<typeof setTimeout>
 
     const timeoutPromise = new Promise<ArtefactScanResult>((resolve) => {
       timeout = setTimeout(() => {
+        controller.abort()
         resolve(this.buildErrorResult('Scan timeout exceeded.', { artefact, timeoutMs: timeoutMs }))
       }, timeoutMs)
     })
 
     try {
-      return await Promise.race([this.executeScan(artefact), timeoutPromise])
+      return await Promise.race([this.executeScan(artefact, controller.signal), timeoutPromise])
     } finally {
       // Clear timeout after race promise as resolved.
       // Prevents scenario of any additional 'timeout' errors appearing after the fact.

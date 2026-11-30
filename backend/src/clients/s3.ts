@@ -136,6 +136,7 @@ export async function getObjectStream(
   key: string,
   bucket: string = config.s3.buckets.uploads,
   range?: { start: number; end: number },
+  signal?: AbortSignal,
 ) {
   const client = getS3Client()
 
@@ -150,7 +151,7 @@ export async function getObjectStream(
 
   try {
     const command = new GetObjectCommand(input)
-    const response = await client.send(command)
+    const response = await client.send(command, { abortSignal: signal })
 
     if (!response.Body) {
       throw InternalError('Stream for object unavailable from the S3 service.', {

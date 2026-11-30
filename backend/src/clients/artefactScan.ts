@@ -230,7 +230,7 @@ async function getArtefactScanInfo() {
   return ArtefactScanInfoResponseSchema.parse(await res.json())
 }
 
-async function scanStream(stream: Readable, fileName: string, endpoint: 'file' | 'image') {
+async function scanStream(stream: Readable, fileName: string, endpoint: 'file' | 'image', signal?: AbortSignal) {
   const url = `${config.artefactScanning.artefactscan.protocol}://${config.artefactScanning.artefactscan.host}:${config.artefactScanning.artefactscan.port}`
   let res: Response
 
@@ -245,6 +245,7 @@ async function scanStream(stream: Readable, fileName: string, endpoint: 'file' |
       },
       body: upload.body,
       duplex: 'half',
+      signal,
     })
   } catch (err) {
     stream.destroy()
@@ -257,12 +258,20 @@ async function scanStream(stream: Readable, fileName: string, endpoint: 'file' |
   return await res.json()
 }
 
-export async function scanFileStream(stream: Readable, fileName: string): Promise<ModelScanResponse> {
-  return ModelScanResponseSchema.parse(await scanStream(stream, fileName, 'file'))
+export async function scanFileStream(
+  stream: Readable,
+  fileName: string,
+  signal?: AbortSignal,
+): Promise<ModelScanResponse> {
+  return ModelScanResponseSchema.parse(await scanStream(stream, fileName, 'file', signal))
 }
 
-export async function scanImageBlobStream(stream: Readable, blobDigest: string): Promise<TrivyScanResultResponse> {
-  return TrivyScanResultResponseSchema.parse(await scanStream(stream, blobDigest, 'image'))
+export async function scanImageBlobStream(
+  stream: Readable,
+  blobDigest: string,
+  signal?: AbortSignal,
+): Promise<TrivyScanResultResponse> {
+  return TrivyScanResultResponseSchema.parse(await scanStream(stream, blobDigest, 'image', signal))
 }
 
 // 5 mins

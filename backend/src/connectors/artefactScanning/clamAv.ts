@@ -1,3 +1,5 @@
+import { PassThrough } from 'node:stream'
+
 import NodeClam from 'clamscan'
 import PQueue from 'p-queue'
 
@@ -49,7 +51,7 @@ export class ClamAvFileScanningConnector extends BaseArtefactScanningConnector {
     log.debug({ ...this.getConnectorInfo() }, 'Initialised Clam AV scanner')
   }
 
-  protected async executeScan(file: FileInterfaceDoc): Promise<ArtefactScanResult> {
+  protected async executeScan(file: FileInterfaceDoc, signal: AbortSignal): Promise<ArtefactScanResult> {
     const scannerInfo = this.getConnectorInfo()
     if (!this.av) {
       return this.buildErrorResult(`Could not use ${this.toolName} as it has not been correctly initialised.`, {
@@ -61,10 +63,21 @@ export class ClamAvFileScanningConnector extends BaseArtefactScanningConnector {
       return this.buildSizeExceededResult(file, file.size)
     }
 
-    const s3Stream = await getObjectStream(file.path)
+    const s3Stream = await getObjectStream(file.path, undefined, undefined, signal)
+
+    const clamInput = new PassThrough()
+    s3Stream.on('error', (error) => clamInput.destroy(error)).pipe(clamInput)
+    const onAbort = () => {
+      s3Stream.unpipe(clamInput)
+      s3Stream.destroy()
+      clamInput.end()
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
 
     try {
-      const { viruses } = await this.av.scanStream(s3Stream)
+      signal.throwIfAborted()
+      const { viruses } = await this.av.scanStream(clamInput)
+      signal.throwIfAborted()
       log.debug({ file, result: { viruses }, ...scannerInfo }, 'Scan complete.')
       const summary: ClamAVSummary[] = viruses.map((virus) => ({ virus }) as ClamAVSummary)
 
@@ -85,6 +98,7 @@ export class ClamAvFileScanningConnector extends BaseArtefactScanningConnector {
         ...scannerInfo,
       })
     } finally {
+      signal.removeEventListener('abort', onAbort)
       if (s3Stream) {
         if (typeof s3Stream.destroy === 'function') {
           s3Stream.destroy()

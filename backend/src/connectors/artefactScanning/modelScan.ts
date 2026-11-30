@@ -40,7 +40,7 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
     this.maxSize = artefactScanInfo.maxFileSizeBytes ?? this.maxSize
   }
 
-  protected async executeScan(file: FileInterfaceDoc): Promise<ArtefactScanResult> {
+  protected async executeScan(file: FileInterfaceDoc, signal: AbortSignal): Promise<ArtefactScanResult> {
     const scannerInfo = this.getConnectorInfo()
 
     if (file.size > this.maxSize) {
@@ -54,10 +54,10 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
       return this.buildUnsupportedFileType()
     }
 
-    const s3Stream = await getObjectStream(file.path)
+    const s3Stream = await getObjectStream(file.path, undefined, undefined, signal)
 
     try {
-      const scanResults = await scanFileStream(s3Stream, getFileBaseName(file.name))
+      const scanResults = await scanFileStream(s3Stream, getFileBaseName(file.name), signal)
 
       if (scanResults.errors.length !== 0) {
         return this.buildErrorResult(`This file could not be scanned due to an error caused by ${this.toolName}`, {
