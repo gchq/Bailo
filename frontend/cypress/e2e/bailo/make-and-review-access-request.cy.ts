@@ -6,7 +6,7 @@ const modelName = 'Test Model'
 const schemaId = 'minimal-access-request-general-v10'
 const accessRequestName = 'Test access request'
 
-describe.skip('Make and approve an access request', () => {
+describe('Make and approve an access request', () => {
   before(() => {
     cy.log('Upload new model and set schema via API')
     cy.request('POST', 'http://localhost:8080/api/v2/models', {
@@ -69,14 +69,15 @@ describe.skip('Make and approve an access request', () => {
     cy.log('Navigating to the access request page')
     cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
     cy.log('Reviewing the access request and leaving comments')
-    cy.get('[data-test=reviewButton]').click({ force: true })
-    cy.contains(`Reviewing access request ${accessRequestName} for model ${modelName}`)
-    cy.get('[data-test=reviewWithCommentTextField').type('This is a comment')
-    cy.get('[data-test=requestChangesReviewButton').click()
-    cy.get('[data-test=submitReviewButton]').click()
+    cy.contains(accessRequestName)
+    cy.get('[data-test=openReviewPopperBtn]').click({ force: true })
+    cy.get('[data-test=reviewWithCommentContent]').should('be.visible')
+    cy.get('[data-test=reviewWithCommentTextField]').type('This is a comment')
+    cy.get('[data-test=requestChangesReviewButton]').click({ force: true })
+    cy.get('[data-test=submitReviewButton]').click({ force: true })
 
     cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
-    cy.get('[data-test=accessRequestContainer').contains('requested changes')
-    cy.get('[data-test=accessRequestContainer').contains('This is a comment')
+    cy.get('[data-test=reviewDecisionDisplayRequestChanges]').contains('requested changes')
+    cy.get('[data-test=accessRequestContainer]').contains('This is a comment')
   })
 })
