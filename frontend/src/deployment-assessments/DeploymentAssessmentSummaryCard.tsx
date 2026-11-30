@@ -1,12 +1,10 @@
 import { Box, Card, Divider, Stack, Typography } from '@mui/material'
-import { useGetModel } from 'actions/entry'
-import ChipSelector from 'src/common/ChipSelector'
 import CopyToClipboardButton from 'src/common/CopyToClipboardButton'
+import ModelChip from 'src/common/ModelChip'
 import UserDisplay from 'src/common/UserDisplay'
 import AssessmentStateChip from 'src/deployment-assessments/AssessmentStateChip'
 import { type DeploymentAssessmentStatusKeys } from 'src/hooks/useDeploymentAssessmentFilters'
 import Link from 'src/Link'
-import { DeletedModelChip } from 'src/MuiForms/ModelSelectorChip'
 import { type DeploymentAssessmentSummary } from 'types/types'
 import { formatDateString } from 'utils/dateUtils'
 
@@ -19,42 +17,6 @@ interface DeploymentAssessmentSummaryCardProps {
 
   selectedState?: DeploymentAssessmentStatusKeys
   onSelectedStateChange?: (state?: DeploymentAssessmentStatusKeys) => void
-}
-
-type ModelChipProps = Pick<DeploymentAssessmentSummaryCardProps, 'selectedModelIds' | 'onSelectedModelIdsChange'> & {
-  modelId: string
-}
-
-// Models can be deleted after a DA references them, so each one is looked up individually
-function ModelChip({ modelId, selectedModelIds, onSelectedModelIdsChange }: ModelChipProps) {
-  const { isEntryError } = useGetModel(modelId)
-
-  // Same size and margins as the ChipSelector chips below
-  if (isEntryError?.status === 404) {
-    return <DeletedModelChip modelId={modelId} size='small' sx={{ mx: 0.5, my: 0.5 }} />
-  }
-
-  if (!selectedModelIds || !onSelectedModelIdsChange) {
-    return (
-      <Typography component='span' variant='body2'>
-        {modelId}
-      </Typography>
-    )
-  }
-
-  return (
-    <ChipSelector
-      chipTooltipTitle='Filter by model'
-      options={[modelId]}
-      multiple
-      selectedChips={selectedModelIds}
-      onChange={onSelectedModelIdsChange}
-      size='small'
-      variant='outlined'
-      ariaLabel='add model to Deployment Assessment filters'
-      style={{ maxWidth: '400px' }}
-    />
-  )
 }
 
 export default function DeploymentAssessmentSummaryCard({
