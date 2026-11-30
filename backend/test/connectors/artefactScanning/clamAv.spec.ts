@@ -1,4 +1,4 @@
-import { Readable } from 'node:stream'
+import { PassThrough, Readable } from 'node:stream'
 
 import { describe, expect, test, vi } from 'vitest'
 
@@ -100,6 +100,38 @@ describe('connectors > artefactScanning > clamAv', () => {
 
     expect(result.state).toBe(ArtefactScanState.Error)
     expect(destroySpy).toHaveBeenCalled()
+  })
+
+  test('executeScan() destroys the S3 stream and ends the clamd input on abort', async () => {
+    clamAvMocks.getVersion.mockResolvedValueOnce('ClamAV 1.2.3/456')
+    const stream = new PassThrough()
+    s3Mocks.getObjectStream.mockResolvedValueOnce(stream)
+    let clamInput: Readable | undefined
+    clamAvMocks.scanStream.mockImplementationOnce(
+      (input: Readable) =>
+        new Promise((resolve) => {
+          clamInput = input
+          input.on('end', () => resolve({ viruses: [] })).resume()
+        }),
+    )
+    const connector = new ClamAvFileScanningConnector()
+    await connector.init()
+    const controller = new AbortController()
+
+    const resultPromise = connector['executeScan']({ path: '/bucket/file.bin', size: 1 } as any, controller.signal)
+    await vi.waitFor(() => expect(clamInput).toBeDefined())
+    controller.abort()
+    const result = await resultPromise
+
+    expect(stream.destroyed).toBe(true)
+    expect(clamInput!.readableEnded).toBe(true)
+    expect(result.state).toBe(ArtefactScanState.Error)
+    expect(s3Mocks.getObjectStream).toHaveBeenLastCalledWith(
+      '/bucket/file.bin',
+      undefined,
+      undefined,
+      controller.signal,
+    )
   })
 
   test('scan() returns error when av unset', async () => {

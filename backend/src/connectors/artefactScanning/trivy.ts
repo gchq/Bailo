@@ -31,7 +31,7 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
     this.maxSize = artefactScanInfo.maxFileSizeBytes ?? this.maxSize
   }
 
-  protected async executeScan(layer: LayerRefInterface): Promise<ArtefactScanResult> {
+  protected async executeScan(layer: LayerRefInterface, signal: AbortSignal): Promise<ArtefactScanResult> {
     const scannerInfo = this.getConnectorInfo()
     let layerSize: number | undefined = undefined
 
@@ -42,11 +42,15 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
       ])
 
       if (this.maxSize != Infinity) {
-        const layerHeadDetails = await headLayer(repositoryToken, {
-          repository: layer.repository,
-          name: layer.name,
-          digest: layer.layerDigest,
-        })
+        const layerHeadDetails = await headLayer(
+          repositoryToken,
+          {
+            repository: layer.repository,
+            name: layer.name,
+            digest: layer.layerDigest,
+          },
+          signal,
+        )
         layerSize = parseInt(layerHeadDetails.headers['content-length'] || '') || Infinity
 
         if (layerSize > this.maxSize) {
@@ -58,12 +62,13 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
         repositoryToken,
         { repository: layer.repository, name: layer.name },
         layer.layerDigest,
+        signal,
       )
 
       try {
         // strip prefix from blob identifier to get just the name
         const layerDigestName = layer.layerDigest.replace(/^(sha256:)/, '')
-        const scanResults = await scanImageBlobStream(stream, layerDigestName)
+        const scanResults = await scanImageBlobStream(stream, layerDigestName, signal)
 
         // Set compares object identity so instead use a Map where we control the key for string equality
         const summaries = new Map<string, ArtefactScanSummary>()

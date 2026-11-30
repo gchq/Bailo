@@ -43,7 +43,7 @@ describe('connectors > artefactScanning > Base', () => {
 
     const result = await connector.scan(artefact)
 
-    expect(connector.executeScan).toHaveBeenCalledWith(artefact)
+    expect(connector.executeScan).toHaveBeenCalledWith(artefact, expect.any(AbortSignal))
     expect(result.state).toBe(ArtefactScanState.Complete)
   })
 
@@ -135,10 +135,15 @@ describe('connectors > artefactScanning > Base', () => {
       const pendingResult = await Promise.race([scanPromise, Promise.resolve('still pending')])
 
       expect(pendingResult).toMatch('still pending')
+      const signal: AbortSignal = connector.executeScan.mock.calls[0][1]
+      expect(signal.aborted).toBe(false)
 
       await vi.advanceTimersByTimeAsync(31_000) // Total timeout > 60_000
 
       const timeoutResult = await Promise.race([scanPromise, Promise.resolve('still pending')])
+
+      // The abandoned scan must be told to release its resources
+      expect(signal.aborted).toBe(true)
 
       expect(timeoutResult).toMatchObject({
         toolName: 'TestScanner',

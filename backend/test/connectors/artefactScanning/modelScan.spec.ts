@@ -95,7 +95,12 @@ describe('connectors > artefactScanning > modelScan > ModelScanFileScanningConne
       path: '/bucket/file1',
     } as any)
 
-    expect(artefactScanClientMocks.scanFileStream).toHaveBeenCalledWith(expect.anything(), 'model.bin')
+    expect(s3Mocks.getObjectStream).toHaveBeenCalledWith('/bucket/file1', undefined, undefined, expect.any(AbortSignal))
+    expect(artefactScanClientMocks.scanFileStream).toHaveBeenCalledWith(
+      expect.anything(),
+      'model.bin',
+      expect.any(AbortSignal),
+    )
   })
 
   test('scan() returns found errors', async () => {

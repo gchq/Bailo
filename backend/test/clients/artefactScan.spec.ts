@@ -305,11 +305,13 @@ describe('clients > artefactScan', () => {
 
     const stream = Readable.from('data')
     const destroySpy = vi.spyOn(stream, 'destroy')
+    const signal = new AbortController().signal
 
-    await expect(() => scanImageBlobStream(stream, 'sha256:abc')).rejects.toThrow(
+    await expect(() => scanImageBlobStream(stream, 'sha256:abc', signal)).rejects.toThrow(
       /^Unable to communicate with the ArtefactScan service./,
     )
 
+    expect(fetchMock.mock.calls[0][1].signal).toBe(signal)
     expect(destroySpy).toHaveBeenCalled()
   })
 })

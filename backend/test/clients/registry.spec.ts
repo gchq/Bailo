@@ -466,6 +466,28 @@ describe('clients > registry', () => {
     expect(response.abort).toBeTypeOf('function')
   })
 
+  test('getRegistryLayerStream > aborting the caller signal aborts the registry request', async () => {
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      headers: new Headers({ 'content-type': 'application/json', 'docker-content-digest': 'digest' }),
+      body: mockedFetchBodyStream,
+    })
+    const callerController = new AbortController()
+
+    await getRegistryLayerStream(
+      'token',
+      { repository: 'modelId', name: 'image' },
+      'sha256:digest1',
+      callerController.signal,
+    )
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.signal.aborted).toBe(false)
+
+    callerController.abort()
+
+    expect(init.signal.aborted).toBe(true)
+  })
+
   test('getRegistryLayerStream > cannot reach registry', async () => {
     fetchMock.mockRejectedValueOnce('Error')
     const response = getRegistryLayerStream('token', { repository: 'modelId', name: 'image' }, 'sha256:digest1')
