@@ -42,11 +42,15 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
       ])
 
       if (this.maxSize != Infinity) {
-        const layerHeadDetails = await headLayer(repositoryToken, {
-          repository: layer.repository,
-          name: layer.name,
-          digest: layer.layerDigest,
-        })
+        const layerHeadDetails = await headLayer(
+          repositoryToken,
+          {
+            repository: layer.repository,
+            name: layer.name,
+            digest: layer.layerDigest,
+          },
+          signal,
+        )
         layerSize = parseInt(layerHeadDetails.headers['content-length'] || '') || Infinity
 
         if (layerSize > this.maxSize) {
@@ -58,6 +62,7 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
         repositoryToken,
         { repository: layer.repository, name: layer.name },
         layer.layerDigest,
+        signal,
       )
 
       try {
