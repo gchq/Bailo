@@ -26,6 +26,14 @@ export function isScanAllowedSkip(scan: ArtefactScanResult): boolean {
   )
 }
 
+function lowercaseExtension(fileName: string): string {
+  const extensionStart = fileName.lastIndexOf('.')
+  if (extensionStart === -1) {
+    return fileName
+  }
+  return fileName.substring(0, extensionStart) + fileName.substring(extensionStart).toLowerCase()
+}
+
 export class ModelScanFileScanningConnector extends BaseArtefactScanningConnector {
   readonly queue: PQueue = new PQueue({ concurrency: config.artefactScanning.artefactscan.concurrency })
   readonly artefactType: ArtefactKindKeys = ArtefactKind.FILE
@@ -57,7 +65,7 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
     const s3Stream = await getObjectStream(file.path, undefined, undefined, signal)
 
     try {
-      const scanResults = await scanFileStream(s3Stream, getFileBaseName(file.name), signal)
+      const scanResults = await scanFileStream(s3Stream, lowercaseExtension(getFileBaseName(file.name)), signal)
 
       if (scanResults.errors.length !== 0) {
         return this.buildErrorResult(`This file could not be scanned due to an error caused by ${this.toolName}`, {
