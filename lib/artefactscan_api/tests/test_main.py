@@ -140,6 +140,7 @@ def test_scan_file_exception(
     ("file_name", "file_content", "file_mime_type"),
     [
         ("license.dat", "# License\nExample license.", TXT_MIME_TYPE),
+        ("LICENSE.DAT", "# License\nExample license.", TXT_MIME_TYPE),
     ],
 )
 def test_scan_invalid_pickle_file(
@@ -160,6 +161,18 @@ def test_scan_invalid_pickle_file(
     assert ".dat" not in str(response.content)
     mock_is_valid_pickle.assert_called_once()
     mock_scan.assert_called_once()
+    assert mock_scan.call_args.args[0].suffix == ".txt"
+
+
+@patch("modelscan.modelscan.ModelScan.scan")
+def test_scan_file_lowercases_suffix(mock_scan: Mock, client: TestClient):
+    mock_scan.return_value = {}
+    files = {"in_file": ("MODEL.H5", EMPTY_CONTENTS, H5_MIME_TYPE)}
+
+    response = client.post("/scan/file", files=files)
+
+    assert response.status_code == 200
+    assert mock_scan.call_args.args[0].suffix == ".h5"
 
 
 @patch("bailo_artefactscan_api.trivy.scan")
