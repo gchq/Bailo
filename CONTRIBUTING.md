@@ -16,8 +16,12 @@ Before raising a new issue, check whether one already exists. If it does, add yo
 
 ## Who can submit pull requests
 
-We only accept pull requests from approved, named identities. Pull requests from other accounts will be closed without
-review. If you cannot submit pull requests, raise an issue instead - a maintainer can pick it up.
+As an open source GitHub organisation, we restrict contributions to users who are also members of our GitHub
+organisation. Pull requests from other accounts will be closed without review. If you cannot submit pull requests, raise
+an issue instead - a maintainer can pick it up.
+
+Requests from external people to be added to the GitHub organisation will not be accepted. Please do not ask in issues,
+pull requests, discussions or by contacting maintainers directly.
 
 Approval is for a specific person and a specific GitHub account. Do not share your account, and do not submit changes
 for anyone else. If your GitHub account changes or is compromised, tell the maintainers straight away. Maintainers can
