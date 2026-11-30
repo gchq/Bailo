@@ -123,7 +123,7 @@ def scan_file(
         # Instantiate ModelScan
         modelscan_model = ModelScan(settings=settings.modelscan_settings)
 
-        file_suffix = Path(str(in_file.filename).strip()).suffix
+        file_suffix = Path(str(in_file.filename).strip()).suffix.lower()
         with NamedTemporaryFile("wb", suffix=file_suffix, delete=False) as out_file:
             file_path = Path(out_file.name)
             logger.debug("Writing file %s to disk as %s", in_file.filename, file_path)
