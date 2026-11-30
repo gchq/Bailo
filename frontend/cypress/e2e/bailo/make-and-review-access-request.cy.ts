@@ -5,11 +5,12 @@ let accessRequestUuid = ''
 const modelName = 'Test Model'
 const schemaId = 'minimal-access-request-general-v10'
 const accessRequestName = 'Test access request'
+const editedAccessRequestName = 'Edited test access request'
 
 describe('Make and approve an access request', () => {
   before(() => {
     cy.log('Upload new model and set schema via API')
-    cy.request('POST', 'http://localhost:8080/api/v2/models', {
+    cy.request('POST', '/api/v2/models', {
       name: modelName,
       kind: 'model',
       description: 'This is a test',
@@ -79,5 +80,90 @@ describe('Make and approve an access request', () => {
     cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
     cy.get('[data-test=reviewDecisionDisplayRequestChanges]').contains('requested changes')
     cy.get('[data-test=accessRequestContainer]').contains('This is a comment')
+  })
+
+  it('can edit an access request', () => {
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(accessRequestName)
+
+    cy.log('Cancelling an edit and making sure the change is not saved')
+    // The form only builds from the schema outside edit mode, so wait for it to render first
+    cy.contains('What is the name of the access request?')
+    cy.get('[data-test=editFormButton]').click({ force: true })
+    cy.get('#root_name').clear().type(editedAccessRequestName)
+    cy.get('[data-test=cancelEditFormButton]').click({ force: true })
+    cy.contains(editedAccessRequestName).should('not.exist')
+    cy.contains(accessRequestName)
+
+    cy.log('Saving an edit and making sure the change persists')
+    // The form only builds from the schema outside edit mode, so wait for it to render first
+    cy.contains('What is the name of the access request?')
+    cy.get('[data-test=editFormButton]').click({ force: true })
+    cy.get('#root_name').clear().type(editedAccessRequestName)
+    // Wait on debounce
+    cy.wait(500)
+    cy.get('[data-test=saveEditFormButton]').click({ force: true })
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(editedAccessRequestName)
+  })
+
+  it('can comment on an access request', () => {
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(editedAccessRequestName)
+    cy.get('textarea[placeholder="Add your comment here..."]').type('This is a general comment')
+    cy.contains('button', 'Add comment').click()
+    cy.get('[data-test=accessRequestContainer]').contains('This is a general comment')
+
+    cy.log('Checking the comment count on the access request list')
+    cy.visit(`/model/${modelUuid}?tab=access`)
+    cy.get('[data-test=commentCount]').should('have.text', '1')
+  })
+
+  it('can approve an access request', () => {
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(editedAccessRequestName)
+    cy.get('[data-test=openReviewPopperBtn]').click({ force: true })
+    cy.get('[data-test=reviewWithCommentContent]').should('be.visible')
+    cy.get('[data-test=approveReviewButton]').click({ force: true })
+    cy.get('[data-test=submitReviewButton]').click({ force: true })
+
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.get('[data-test=reviewDecisionDisplayApproved]').contains('approved')
+  })
+
+  it('warns that editing an approved access request revokes the approval', () => {
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(editedAccessRequestName)
+    // The form only builds from the schema outside edit mode, so wait for it to render first
+    cy.contains('What is the name of the access request?')
+    cy.get('[data-test=editFormButton]').click({ force: true })
+    cy.contains("Editing this form will revoke this access request's approval status. Is this what you want?")
+    cy.get('[data-test=confirmButton]').click()
+    cy.contains('Saving changes to this access request will revoke the approval status')
+    cy.get('[data-test=cancelEditFormButton]').click({ force: true })
+    cy.contains('Saving changes to this access request will revoke the approval status').should('not.exist')
+  })
+
+  it('can undo a review', () => {
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(editedAccessRequestName)
+    cy.get('[data-test=openReviewPopperBtn]').click({ force: true })
+    cy.get('[data-test=reviewWithCommentContent]').should('be.visible')
+    cy.get('[data-test=undoReviewButton]').click({ force: true })
+
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.get('[data-test=accessRequestContainer]').contains('has undone their review')
+  })
+
+  it('can delete an access request', () => {
+    cy.visit(`/model/${modelUuid}/access-request/${accessRequestUuid}`)
+    cy.contains(editedAccessRequestName)
+    cy.get('[data-test=deleteFormButton]').click({ force: true })
+    cy.contains('Are you sure you want to delete this access request?')
+    cy.get('[data-test=confirmButton]').click()
+
+    cy.url().should('contain', `/model/${modelUuid}?tab=access`)
+    cy.get('[data-test=requestAccessButton]').should('be.visible')
+    cy.contains(editedAccessRequestName).should('not.exist')
   })
 })
