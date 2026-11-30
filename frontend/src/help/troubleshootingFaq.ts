@@ -32,7 +32,7 @@ export const faqItems: FaqItem[] = [
     category: 'Models and access',
     question: "I can't download files even though I have access",
     answer:
-      'Your access request must be **approved**, not just submitted. Check its status on the model page. Models with **ungoverned access** need no access request.',
+      'Your access request must be **approved**, not just submitted. Check its status on the model page. Models with **ungoverned access** do not require an access request.',
   },
   {
     category: 'Files and containers',

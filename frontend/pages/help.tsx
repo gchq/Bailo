@@ -26,7 +26,7 @@ export default function Help() {
         </Typography>
         {faqCategories.map((category) => (
           <Box key={category} sx={{ pb: 2 }}>
-            <Typography variant='subtitle1' component='h3' sx={{ fontWeight: 'bold', pb: 1 }}>
+            <Typography variant='h6' component='h3' sx={{ fontWeight: 'bold', pb: 1 }}>
               {category}
             </Typography>
             {faqItems
