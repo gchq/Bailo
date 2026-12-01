@@ -71,7 +71,7 @@ export async function updateModelTransfer(
   const updated = await ModelTransferModel.findOneAndUpdate(
     { exportId },
     { $set: transferDiff },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean<ModelTransferInterface>()
 
   if (!updated) {
@@ -92,7 +92,7 @@ export async function updateArtefactTransferStatus(
     {
       $set: { 'artefactStatus.$.status': status },
     },
-    { new: true },
+    { returnDocument: 'after' },
   )
 
   if (!updated) {
@@ -101,7 +101,7 @@ export async function updateArtefactTransferStatus(
       {
         $push: { artefactStatus: { key, status, kind } },
       },
-      { new: true },
+      { returnDocument: 'after' },
     )
 
     if (!added) {
@@ -201,7 +201,7 @@ export async function updateArtefactsTransferStatus(
 
   await handleCompleteEmail(exportId)
 
-  return ModelTransferModel.findOneAndUpdate({ exportId }, {}, { new: true })
+  return ModelTransferModel.findOneAndUpdate({ exportId }, {}, { returnDocument: 'after' })
 }
 
 export async function deleteModelTransfer(exportId: string): Promise<string> {
@@ -276,7 +276,7 @@ export async function handleCompleteEmail(exportId: string) {
   const updated = await ModelTransferModel.findOneAndUpdate(
     { exportId },
     { completedNotificationSent: true },
-    { new: true },
+    { returnDocument: 'after' },
   )
   if (updated) {
     await transferCompleteNotification(transfer.modelId, transfer.status === TransferStatus.Failed, artefacts)

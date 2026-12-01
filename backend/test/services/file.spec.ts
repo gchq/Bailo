@@ -816,7 +816,7 @@ describe('services > file', () => {
         name: 'my-file-renamed.txt',
         mime: 'text/plain',
       },
-      { new: true },
+      { returnDocument: 'after' },
     )
     expect(FileModelMock.findOneAndUpdate).toHaveBeenCalledOnce()
   })

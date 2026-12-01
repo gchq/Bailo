@@ -38,10 +38,10 @@ export const postReviewResponseSchema = z.object({
                 : undefined,
           })
           .refine((date) => date.getTime() > Date.now(), {
-            message: 'Due date of next review cannot be in the past.',
+            error: 'Due date of next review cannot be in the past.',
           })
           .refine((date) => isLifecycleReviewDateValid(date), {
-            message: `Due date of next review cannot be further than ${config.ui.lifecycle.maxReviewInterval} in the future.`,
+            error: `Due date of next review cannot be further than ${config.ui.lifecycle.maxReviewInterval} in the future.`,
           }),
         decision: z.literal(Decision.Approve),
       }),

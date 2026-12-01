@@ -33,7 +33,7 @@ export const patchDeploymentAssessmentSchema = z.object({
         return false
       },
       {
-        message: 'Body must have at least one property defined.',
+        error: 'Body must have at least one property defined.',
       },
     ),
   params: z.object({

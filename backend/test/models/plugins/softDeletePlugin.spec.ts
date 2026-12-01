@@ -218,7 +218,7 @@ describe('models > plugins > softDeletePlugin', () => {
         expect(mockFindByIdAndUpdate).toHaveBeenCalledWith(
           'abc-123',
           expect.objectContaining({ deleted: true, deletedAt: expect.any(String) }),
-          { new: true },
+          { returnDocument: 'after' },
         )
       })
 
@@ -230,7 +230,7 @@ describe('models > plugins > softDeletePlugin', () => {
         await Reflect.apply(schema.statics.findByIdAndDelete, context, ['abc-123', mockSession])
 
         expect(mockFindByIdAndUpdate).toHaveBeenCalledWith('abc-123', expect.objectContaining({ deleted: true }), {
-          new: true,
+          returnDocument: 'after',
           session: mockSession,
         })
       })
@@ -259,7 +259,7 @@ describe('models > plugins > softDeletePlugin', () => {
         expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
           { name: 'test' },
           expect.objectContaining({ deleted: true, deletedAt: expect.any(String) }),
-          { new: true },
+          { returnDocument: 'after' },
         )
       })
 
@@ -273,7 +273,7 @@ describe('models > plugins > softDeletePlugin', () => {
         expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
           { name: 'test' },
           expect.objectContaining({ deleted: true }),
-          { new: true, session: mockSession },
+          { returnDocument: 'after', session: mockSession },
         )
       })
 
