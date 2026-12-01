@@ -4,12 +4,12 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import mockRouter from 'next-router-mock'
-import { ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import JsonSchemaForm from '../../src/Form/JsonSchemaForm'
 import { lightTheme } from '../../src/theme'
-import { SplitSchemaNoRender } from '../../types/types'
+import { type SplitSchemaNoRender } from '../../types/types'
 import { getStepsFromSchema } from '../../utils/formUtils'
 
 const testSchema = {
@@ -316,6 +316,64 @@ describe('JsonSchemaForm', () => {
     await waitFor(() => expect(screen.getByLabelText('radio input field for Agreed')).toBeDefined())
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Yes' }).checked).toBe(false)
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'No' }).checked).toBe(false)
+  })
+  describe('object and array descriptions', () => {
+    const descriptionSchema = {
+      id: 'description-schema',
+      reference: 'description-schema',
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          details: {
+            type: 'object',
+            title: 'Details',
+            properties: {
+              contact: {
+                type: 'object',
+                title: 'Contact',
+                description: 'Object description',
+                properties: { email: { type: 'string', title: 'Email' } },
+              },
+              owners: {
+                type: 'array',
+                title: 'Owners',
+                description: 'Array description',
+                items: { type: 'object', properties: { name: { type: 'string', title: 'Owner name' } } },
+              },
+            },
+          },
+        },
+      },
+    }
+
+    function renderDescriptionForm(canEdit: boolean) {
+      const steps = getStepsFromSchema(descriptionSchema, {}, [], {})
+      for (const step of steps) {
+        step.steps = steps
+      }
+      renderWithTheme(
+        <JsonSchemaForm
+          splitSchema={{ reference: descriptionSchema.id, steps }}
+          setSplitSchema={vi.fn()}
+          canEdit={canEdit}
+        />,
+      )
+    }
+
+    it('displays the descriptions of objects and arrays in edit mode', async () => {
+      renderDescriptionForm(true)
+
+      await waitFor(() => expect(screen.getByText('Object description')).toBeDefined())
+      expect(screen.getByText('Array description')).toBeDefined()
+    })
+
+    it('does not display the descriptions of objects and arrays in read only mode', async () => {
+      renderDescriptionForm(false)
+
+      await waitFor(() => expect(screen.getByText('Owners')).toBeDefined())
+      expect(screen.queryByText('Object description')).toBe(null)
+      expect(screen.queryByText('Array description')).toBe(null)
+    })
   })
 
   describe('inline live validation', () => {
