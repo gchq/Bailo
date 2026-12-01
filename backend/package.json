@@ -75,7 +75,7 @@
     "swagger-ui-express": "^5.0.1",
     "tar-stream": "^3.2.2",
     "tsx": "^4.23.15",
-    "undici": "^8.12.2",
+    "undici": "^8.14.0",
     "xmlbuilder2": "^4.0.3",
     "yargs": "^18.2.0",
     "zod": "^4.6.7"
