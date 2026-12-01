@@ -36,7 +36,7 @@ export const getEntryVolumeSchema = z.object({
       timezone: z.string().optional().openapi({ example: 'UTC' }),
     })
     .refine((data) => new Date(data.startDate) <= new Date(data.endDate), {
-      message: 'startDate must be before or equal to endDate',
+      error: 'startDate must be before or equal to endDate',
       path: ['endDate'],
     }),
 })

@@ -27,7 +27,7 @@ export const getDeploymentAssessmentsSchema = z.object({
       ({ createdAfter, createdBefore }) =>
         !createdAfter || !createdBefore || new Date(createdAfter) <= new Date(createdBefore),
       {
-        message: 'createdAfter must be before or equal to createdBefore',
+        error: 'createdAfter must be before or equal to createdBefore',
         path: ['createdBefore'],
       },
     ),
