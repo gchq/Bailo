@@ -63,7 +63,7 @@
     "marked": "^18.2.0",
     "mjml": "~5.4.1",
     "mongodb": "^7.9.0",
-    "mongoose": "^9.12.1",
+    "mongoose": "^9.13.1",
     "node-cache": "^5.1.2",
     "nodemailer": "^10.6.0",
     "p-queue": "^10.0.0",
