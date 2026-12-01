@@ -52,8 +52,6 @@ export function ArrayFieldTemplate({ title, items, canAdd, registry, schema, onA
   return (
     <Card sx={{ p: 2 }}>
       <Typography
-        variant='h6'
-        component='h3'
         sx={{
           fontWeight: 'bold',
         }}
@@ -216,8 +214,6 @@ export function ObjectFieldTemplate({
             }}
           >
             <Typography
-              variant='h6'
-              component='h3'
               sx={{
                 fontWeight: 'bold',
               }}
