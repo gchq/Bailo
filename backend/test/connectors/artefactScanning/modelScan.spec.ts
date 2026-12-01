@@ -104,12 +104,18 @@ describe('connectors > artefactScanning > modelScan > ModelScanFileScanningConne
   })
 
   test.each([
-    ['UNSAFE.PKL', 'unsafe.pkl'],
-    ['weights/My.Model.KERAS', 'my.model.keras'],
-    ['foo.TAR.GZ', 'foo.tar.gz'],
-    ['model.pkl', 'model.pkl'],
-  ])('scan() lowercases the file name %s before scanning', async (fileName, expectedScanName) => {
+    ['4.3.1', 'UNSAFE.PKL', 'unsafe.pkl'],
+    ['4.3.1', 'weights/My.Model.KERAS', 'my.model.keras'],
+    ['4.3.1', 'foo.TAR.GZ', 'foo.tar.gz'],
+    ['4.3.1', 'model.pkl', 'model.pkl'],
+    ['4.3.2-rc.1', 'UNSAFE.PKL', 'unsafe.pkl'],
+    ['not-a-version', 'UNSAFE.PKL', 'unsafe.pkl'],
+    ['4.3.2', 'UNSAFE.PKL', 'UNSAFE.PKL'],
+    ['4.3.2', 'weights/My.Model.KERAS', 'My.Model.KERAS'],
+    ['5.0.0', 'foo.TAR.GZ', 'foo.TAR.GZ'],
+  ])('scan() with API version %s sends file name %s as %s', async (apiVersion, fileName, expectedScanName) => {
     artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
+      apiVersion,
       modelscanVersion: '1.0.0',
       modelscanSupportedExtensions: ['.pkl', '.keras', '.tar.gz'],
     })

@@ -1,4 +1,5 @@
 import PQueue from 'p-queue'
+import semver from 'semver'
 
 import { getCachedArtefactScanInfo, scanFileStream } from '../../clients/artefactScan.js'
 import { getObjectStream } from '../../clients/s3.js'
@@ -17,6 +18,8 @@ import { type ArtefactScanResult, ArtefactScanState, BaseArtefactScanningConnect
 
 const UNSUPPORTED_FILE_TYPE_MESSAGE = 'File type is not compatible with this scanner.'
 const TOOL_NAME = 'ModelScan'
+// ArtefactScan API versions before this match file extensions case-sensitively
+const CASE_INSENSITIVE_API_VERSION = '4.3.2'
 export function isScanAllowedSkip(scan: ArtefactScanResult): boolean {
   return (
     (scan.state === ArtefactScanState.Skipped &&
@@ -31,6 +34,7 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
   readonly artefactType: ArtefactKindKeys = ArtefactKind.FILE
   readonly toolName: string = TOOL_NAME
   protected supportedExtensions: string[] = []
+  protected lowercaseFileNames = true
 
   async init(): Promise<void> {
     const artefactScanInfo = await getCachedArtefactScanInfo()
@@ -38,6 +42,8 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
     this.version = artefactScanInfo.modelscanVersion
     this.supportedExtensions = artefactScanInfo.modelscanSupportedExtensions ?? this.supportedExtensions
     this.maxSize = artefactScanInfo.maxFileSizeBytes ?? this.maxSize
+    const apiVersion = semver.valid(artefactScanInfo.apiVersion)
+    this.lowercaseFileNames = !apiVersion || semver.lt(apiVersion, CASE_INSENSITIVE_API_VERSION)
   }
 
   protected async executeScan(file: FileInterfaceDoc, signal: AbortSignal): Promise<ArtefactScanResult> {
@@ -57,8 +63,8 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
     const s3Stream = await getObjectStream(file.path, undefined, undefined, signal)
 
     try {
-      // ModelScan matches extensions case-sensitively, so `model.PKL` would otherwise be skipped
-      const scanResults = await scanFileStream(s3Stream, getFileBaseName(lowerFileName), signal)
+      const scanFileName = getFileBaseName(this.lowercaseFileNames ? lowerFileName : file.name)
+      const scanResults = await scanFileStream(s3Stream, scanFileName, signal)
 
       if (scanResults.errors.length !== 0) {
         return this.buildErrorResult(`This file could not be scanned due to an error caused by ${this.toolName}`, {
