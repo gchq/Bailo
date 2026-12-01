@@ -52,8 +52,8 @@ export function ArrayFieldTemplate({ title, items, canAdd, registry, schema, onA
   return (
     <Card sx={{ p: 2 }}>
       <Typography
-        variant='h5'
-        component='h2'
+        variant='h6'
+        component='h3'
         sx={{
           fontWeight: 'bold',
         }}
@@ -61,7 +61,9 @@ export function ArrayFieldTemplate({ title, items, canAdd, registry, schema, onA
         {title}
       </Typography>
       {schema.description && registry.formContext.editMode && (
-        <Typography variant='caption'>{schema.description}</Typography>
+        <Typography variant='caption' component='div'>
+          {schema.description}
+        </Typography>
       )}
       {canAdd && registry.formContext.editMode && !registry.formContext.mirroredModel && (
         <Button size='small' type='button' onClick={onAddClick} startIcon={<AddIcon />}>
