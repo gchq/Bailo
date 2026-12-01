@@ -22,7 +22,7 @@ import {
 } from '@mui/material'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import { useTheme } from '@mui/material/styles'
-import React, { type Dispatch, type SetStateAction, useCallback, useMemo, useState } from 'react'
+import { type Dispatch, type MouseEvent, type SetStateAction, useCallback, useMemo, useState } from 'react'
 import LimitedTextField from 'src/common/LimitedTextField'
 import JsonSchemaViewer, { type QuestionSelection } from 'src/Form/JsonSchemaViewer'
 import { type CombinedSchema, type QuestionMigration } from 'types/types'
@@ -73,7 +73,7 @@ export default function SchemaMigrator({
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null)
   const open = Boolean(menuAnchorEl)
 
-  const handleToggle = (event: React.MouseEvent<HTMLElement>) => {
+  const handleToggle = (event: MouseEvent<HTMLElement>) => {
     setMenuAnchorEl(event.currentTarget)
   }
 

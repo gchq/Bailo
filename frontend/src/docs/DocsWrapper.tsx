@@ -15,7 +15,7 @@ import Stack from '@mui/material/Stack'
 import { styled, useTheme } from '@mui/material/styles'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import React, { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Fragment, type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { type DocumentationNavigationTree } from 'types/docs'
 
 import Title from '../common/Title'
@@ -23,7 +23,7 @@ import Copyright from '../Copyright'
 import { directory, flatDirectory } from './directory'
 
 function makeHeadingComponent(tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
-  return function HeadingComponent({ children, id }: { children?: React.ReactNode; id?: string }) {
+  return function HeadingComponent({ children, id }: { children?: ReactNode; id?: string }) {
     return (
       <Box
         id={id}
