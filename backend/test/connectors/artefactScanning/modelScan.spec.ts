@@ -104,13 +104,14 @@ describe('connectors > artefactScanning > modelScan > ModelScanFileScanningConne
   })
 
   test.each([
-    ['UNSAFE.PKL', 'UNSAFE.pkl'],
-    ['weights/My.Model.KERAS', 'My.Model.keras'],
+    ['UNSAFE.PKL', 'unsafe.pkl'],
+    ['weights/My.Model.KERAS', 'my.model.keras'],
+    ['foo.TAR.GZ', 'foo.tar.gz'],
     ['model.pkl', 'model.pkl'],
-  ])('scan() lowercases the extension of %s before scanning', async (fileName, expectedScanName) => {
+  ])('scan() lowercases the file name %s before scanning', async (fileName, expectedScanName) => {
     artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
       modelscanVersion: '1.0.0',
-      modelscanSupportedExtensions: ['.pkl', '.keras'],
+      modelscanSupportedExtensions: ['.pkl', '.keras', '.tar.gz'],
     })
     s3Mocks.getObjectStream.mockResolvedValueOnce(Readable.from('file'))
     artefactScanClientMocks.scanFileStream.mockResolvedValueOnce({
