@@ -93,7 +93,7 @@
     "next-router-mock": "^1.0.5",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.0"
   },
   "optionalDependencies": {
