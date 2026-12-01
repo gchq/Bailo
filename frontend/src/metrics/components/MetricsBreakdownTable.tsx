@@ -1,28 +1,40 @@
 import { Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { useMemo } from 'react'
+import { type ReactElement, useMemo } from 'react'
 import { EmptyRow } from 'src/common/table/EmptyRow'
 import { LoadingRows } from 'src/common/table/LoadingRows'
-import UserDisplay from 'src/common/UserDisplay'
-import Link from 'src/Link'
-import { EntryKindLabel, type ModelBreakdown } from 'types/types'
-import { entryKindForRedirect } from 'utils/routerUtils'
-import { toTitleCase } from 'utils/stringUtils'
+import MessageAlert from 'src/MessageAlert'
 
-interface MetricsBreakdownTableProps {
+export type RowDataType<T> = T & { id: string }
+
+export type CellRenderFunction<T> = (row: RowDataType<T>) => ReactElement
+
+interface MetricsBreakdownTableProps<T> {
   title?: string
   headers: string[]
-  data: ModelBreakdown[]
+  data: RowDataType<T>[]
   isLoading?: boolean
+  cellRenderFunctions: CellRenderFunction<T>[]
 }
 
-export function MetricsBreakdownTable({ title, headers, data, isLoading = false }: MetricsBreakdownTableProps) {
+export function MetricsBreakdownTable<T>({
+  title,
+  headers,
+  data,
+  isLoading = false,
+  cellRenderFunctions,
+}: MetricsBreakdownTableProps<T>) {
   const theme = useTheme()
+  const shapeParity = !data[0] || Object.entries(data[0]).length === cellRenderFunctions.length
+  const displayCells = useMemo(
+    () => (row: RowDataType<T>) => cellRenderFunctions.map((renderCell) => renderCell(row)),
+    [cellRenderFunctions],
+  )
 
   const tableRows = useMemo(() => {
     return data.map((row) => (
       <TableRow
-        key={row.entryId}
+        key={row.id}
         sx={{
           '& .MuiTableCell-root': {
             py: 2,
@@ -32,30 +44,14 @@ export function MetricsBreakdownTable({ title, headers, data, isLoading = false 
           },
         }}
       >
-        <TableCell component='th' scope='row'>
-          <Typography sx={{ maxWidth: '500px' }}>
-            <Link
-              href={`/${entryKindForRedirect(row.entryKind)}/${row.entryId}`}
-              target='_blank'
-              rel='noopener noreferrer'
-              sx={{ wordBreak: 'break-word' }}
-            >
-              {row.entryId}
-            </Link>
-          </Typography>
-        </TableCell>
-        <TableCell sx={{ wordBreak: 'break-word' }}>{row.entryName}</TableCell>
-        <TableCell>{toTitleCase(EntryKindLabel[row.entryKind])}</TableCell>
-        <TableCell>
-          {row.modelOwners.length > 0 ? (
-            row.modelOwners.map((owner) => <UserDisplay key={owner} dn={owner} />)
-          ) : (
-            <em>None</em>
-          )}
-        </TableCell>
+        {displayCells(row)}
       </TableRow>
     ))
-  }, [data])
+  }, [data, displayCells])
+
+  if (!shapeParity) {
+    return <MessageAlert message={'Data is incorrect shape'} severity='error' />
+  }
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>

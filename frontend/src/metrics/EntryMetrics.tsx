@@ -1,23 +1,61 @@
 import dayjs from '@dayjs'
-import { Box, Button, Container, Stack, Typography } from '@mui/material'
+import { Box, Button, Container, Link, Stack, TableCell, Typography } from '@mui/material'
 import { useGetModelBreakdown, useGetOverviewMetrics } from 'actions/metrics'
 import { useGetSchemas } from 'actions/schema'
 import { useCallback, useMemo } from 'react'
 import { FilterMenuButton } from 'src/common/FilterMenuButton'
 import renderQueryState from 'src/common/renderQueryState'
+import UserDisplay from 'src/common/UserDisplay'
 import { useEntriesFilters } from 'src/hooks/useEntriesFilters'
 import MessageAlert from 'src/MessageAlert'
-import { MetricsBreakdownTable } from 'src/metrics/components/MetricsBreakdownTable'
+import { MetricsBreakdownTable, type RowDataType } from 'src/metrics/components/MetricsBreakdownTable'
 import MetricsHeader from 'src/metrics/components/MetricsHeader'
 import { MonthlyUploadsSelector } from 'src/metrics/components/MonthlyUploadsSelector'
-import { SystemRole } from 'types/types'
+import { EntryKindLabel, type ModelBreakdown, SystemRole } from 'types/types'
 import { downloadCsv, toSemiColonSeparatedString } from 'utils/csvUtils'
 import { currentTimestampSimple } from 'utils/dateUtils'
 import { dateFormat, filterIncludeTypes, filterSelectTypes } from 'utils/metricsUtils'
-import { toKebabCase } from 'utils/stringUtils'
+import { entryKindForRedirect } from 'utils/routerUtils'
+import { toKebabCase, toTitleCase } from 'utils/stringUtils'
 
 const exportDocumentTitle = 'Bailo entry metrics'
 const headers = ['Entry ID', 'Name', 'Kind', 'Owner']
+
+type BreakdownRowType = Omit<ModelBreakdown, 'entryId'>
+
+const tableRowFormat = [
+  (row: RowDataType<BreakdownRowType>) => (
+    <TableCell key={`${row.id}-id`} component='th' scope='row'>
+      <Typography sx={{ maxWidth: '500px' }}>
+        <Link
+          href={`/${entryKindForRedirect(row.entryKind)}/${row.id}`}
+          target='_blank'
+          rel='noopener noreferrer'
+          sx={{ wordBreak: 'break-word' }}
+        >
+          {row.id}
+        </Link>
+      </Typography>
+    </TableCell>
+  ),
+  (row: RowDataType<BreakdownRowType>) => (
+    <TableCell key={`${row.id}-name`} sx={{ wordBreak: 'break-word' }}>
+      {row.entryName}
+    </TableCell>
+  ),
+  (row: RowDataType<BreakdownRowType>) => (
+    <TableCell key={`${row.id}-kind`}>{toTitleCase(EntryKindLabel[row.entryKind])}</TableCell>
+  ),
+  (row: RowDataType<BreakdownRowType>) => (
+    <TableCell key={`${row.id}-modelOwners`}>
+      {row.modelOwners.length > 0 ? (
+        row.modelOwners.map((owner) => <UserDisplay key={owner} dn={owner} />)
+      ) : (
+        <em>None</em>
+      )}
+    </TableCell>
+  ),
+]
 
 export default function EntryMetrics() {
   const { overviewMetrics, isOverviewMetricsLoading, isOverviewMetricsError } = useGetOverviewMetrics()
@@ -58,7 +96,7 @@ export default function EntryMetrics() {
   const tableData = useMemo(
     () =>
       (entries ?? []).map((entry) => ({
-        entryId: entry.entryId,
+        id: entry.entryId,
         entryName: entry.entryName,
         entryKind: entry.entryKind,
         modelOwners:
@@ -71,7 +109,7 @@ export default function EntryMetrics() {
 
   const handleCsvExport = useCallback(async () => {
     const rows = tableData.map((row) => [
-      row.entryId,
+      row.id,
       row.entryName,
       row.entryKind,
       toSemiColonSeparatedString(row.modelOwners),
@@ -192,7 +230,12 @@ export default function EntryMetrics() {
                       </Typography>
                     )}
                   </Box>
-                  <MetricsBreakdownTable headers={headers} data={tableData} isLoading={isEntriesLoading} />
+                  <MetricsBreakdownTable
+                    headers={headers}
+                    data={tableData as RowDataType<ModelBreakdown>[]}
+                    isLoading={isEntriesLoading}
+                    cellRenderFunctions={tableRowFormat}
+                  />
                 </Stack>
               )}
             </Stack>
