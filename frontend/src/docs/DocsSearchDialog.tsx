@@ -146,7 +146,7 @@ const VisuallyHidden = styled('span')({
   padding: 0,
   margin: -1,
   overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
+  clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',
   border: 0,
 })
