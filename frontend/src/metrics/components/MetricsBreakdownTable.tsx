@@ -25,7 +25,7 @@ export function MetricsBreakdownTable<T>({
   cellRenderFunctions,
 }: MetricsBreakdownTableProps<T>) {
   const theme = useTheme()
-  const shapeParity = !data[0] || Object.entries(data[0]).length === cellRenderFunctions.length
+  const shapeParity = headers.length === cellRenderFunctions.length
   const displayCells = useMemo(
     () => (row: RowDataType<T>) => cellRenderFunctions.map((renderCell) => renderCell(row)),
     [cellRenderFunctions],
@@ -50,7 +50,12 @@ export function MetricsBreakdownTable<T>({
   }, [data, displayCells])
 
   if (!shapeParity) {
-    return <MessageAlert message={'Data is incorrect shape'} severity='error' />
+    return (
+      <MessageAlert
+        message={'Table configuration mismatch: headers and cell renderers must have the same length'}
+        severity='error'
+      />
+    )
   }
 
   return (
@@ -70,8 +75,8 @@ export function MetricsBreakdownTable<T>({
             </TableRow>
           </TableHead>
           <TableBody>
-            {isLoading && <LoadingRows columnCount={3} />}
-            {!isLoading && data.length === 0 && <EmptyRow colSpan={3} text='No entries found.' />}
+            {isLoading && <LoadingRows columnCount={headers.length} />}
+            {!isLoading && data.length === 0 && <EmptyRow colSpan={headers.length} text='No entries found.' />}
             {!isLoading && tableRows}
           </TableBody>
         </Table>

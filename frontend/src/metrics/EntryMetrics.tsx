@@ -8,7 +8,7 @@ import renderQueryState from 'src/common/renderQueryState'
 import UserDisplay from 'src/common/UserDisplay'
 import { useEntriesFilters } from 'src/hooks/useEntriesFilters'
 import MessageAlert from 'src/MessageAlert'
-import { MetricsBreakdownTable, type RowDataType } from 'src/metrics/components/MetricsBreakdownTable'
+import { type CellRenderFunction, MetricsBreakdownTable } from 'src/metrics/components/MetricsBreakdownTable'
 import MetricsHeader from 'src/metrics/components/MetricsHeader'
 import { MonthlyUploadsSelector } from 'src/metrics/components/MonthlyUploadsSelector'
 import { EntryKindLabel, type ModelBreakdown, SystemRole } from 'types/types'
@@ -21,10 +21,10 @@ import { toKebabCase, toTitleCase } from 'utils/stringUtils'
 const exportDocumentTitle = 'Bailo entry metrics'
 const headers = ['Entry ID', 'Name', 'Kind', 'Owner']
 
-type BreakdownRowType = Omit<ModelBreakdown, 'entryId'>
+type EntryRowType = Omit<ModelBreakdown, 'entryId'> & { id: string }
 
-const tableRowFormat = [
-  (row: RowDataType<BreakdownRowType>) => (
+const tableRowFormat: CellRenderFunction<EntryRowType>[] = [
+  (row) => (
     <TableCell key={`${row.id}-id`} component='th' scope='row'>
       <Typography sx={{ maxWidth: '500px' }}>
         <Link
@@ -38,15 +38,13 @@ const tableRowFormat = [
       </Typography>
     </TableCell>
   ),
-  (row: RowDataType<BreakdownRowType>) => (
+  (row) => (
     <TableCell key={`${row.id}-name`} sx={{ wordBreak: 'break-word' }}>
       {row.entryName}
     </TableCell>
   ),
-  (row: RowDataType<BreakdownRowType>) => (
-    <TableCell key={`${row.id}-kind`}>{toTitleCase(EntryKindLabel[row.entryKind])}</TableCell>
-  ),
-  (row: RowDataType<BreakdownRowType>) => (
+  (row) => <TableCell key={`${row.id}-kind`}>{toTitleCase(EntryKindLabel[row.entryKind])}</TableCell>,
+  (row) => (
     <TableCell key={`${row.id}-modelOwners`}>
       {row.modelOwners.length > 0 ? (
         row.modelOwners.map((owner) => <UserDisplay key={owner} dn={owner} />)
@@ -93,7 +91,7 @@ export default function EntryMetrics() {
     { value: filterIncludeTypes.WITHOUT, label: 'Without access request' },
   ]
 
-  const tableData = useMemo(
+  const tableData: EntryRowType[] = useMemo(
     () =>
       (entries ?? []).map((entry) => ({
         id: entry.entryId,
@@ -232,7 +230,7 @@ export default function EntryMetrics() {
                   </Box>
                   <MetricsBreakdownTable
                     headers={headers}
-                    data={tableData as RowDataType<ModelBreakdown>[]}
+                    data={tableData}
                     isLoading={isEntriesLoading}
                     cellRenderFunctions={tableRowFormat}
                   />
