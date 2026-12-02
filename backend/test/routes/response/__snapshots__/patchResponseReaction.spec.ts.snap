@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`routes > response > patchResponseReaction > 200 > ok 1`] = `
+{
+  "response": {
+    "_id": "test",
+    "comment": "test comment",
+    "reactions": [],
+  },
+}
+`;
+
+exports[`routes > response > patchResponseReaction > 400 > invalid reaction kind 1`] = `
+{
+  "error": {
+    "context": {
+      "errors": [
+        {
+          "code": "invalid_value",
+          "message": "Invalid option: expected one of "like"|"dislike"|"celebrate"|"heart"",
+          "path": [
+            "params",
+            "kind",
+          ],
+          "values": [
+            "like",
+            "dislike",
+            "celebrate",
+            "heart",
+          ],
+        },
+      ],
+    },
+    "message": "Path: params.kind - Message: Invalid option: expected one of "like"|"dislike"|"celebrate"|"heart"",
+    "name": "Bailo Error",
+  },
+}
+`;
