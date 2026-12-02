@@ -18,7 +18,7 @@ import ModelCardRevisionModel, { type ModelCardRevisionDoc } from '../models/Mod
 import ReviewModel from '../models/Review.js'
 import ReviewRoleModel from '../models/ReviewRole.js'
 import { type UserInterface } from '../models/User.js'
-import { findModels } from '../repositories/model.js'
+import { findModels, findModelsCursor } from '../repositories/model.js'
 import { GetModelCardVersionOptions, type GetModelCardVersionOptionsKeys } from '../types/enums.js'
 import { isBailoError } from '../types/error.js'
 import {
@@ -418,6 +418,67 @@ async function searchLocalModels(
   }
 
   const pageOffset = pageCursor * limit
+
+  // A cursor keeps MongoDB and Node from materialising every matching model.
+  // Search terms use the existing batched implementation because its fuzzy
+  // scoring and full-text result merge must be preserved for correct ordering.
+  const cursor = !opts.search
+    ? findModelsCursor({
+        kind: opts.kind,
+        organisations: opts.organisations,
+        states: opts.states,
+        libraries: opts.libraries,
+        task: opts.task,
+        schemaId: opts.schemaId,
+        allowTemplating: opts.allowTemplating,
+        visibility: opts.visibility,
+        collaboratorEntities,
+        collaboratorGroups,
+        collaboratorMatch,
+        titleOnly: opts.titleOnly,
+        sort: opts.sort,
+      })
+    : undefined
+
+  if (cursor) {
+    const models: ModelInterface[] = []
+    let authorisedSeen = 0
+    let batch: ModelInterface[] = []
+
+    const processBatch = async (modelsBatch: ModelInterface[]) => {
+      const auths = opts.adminAccess ? [] : await authorisation.models(user, modelsBatch, ModelAction.View)
+      const authorised = opts.adminAccess ? modelsBatch : modelsBatch.filter((_, i) => auths[i]?.success)
+
+      for (const model of authorised) {
+        if (authorisedSeen++ < pageOffset) {
+          continue
+        }
+        if (models.length === limit) {
+          return true
+        }
+        models.push(model)
+      }
+      return false
+    }
+
+    for await (const model of cursor) {
+      batch.push(model)
+      if (batch.length < limit) {
+        continue
+      }
+
+      if (await processBatch(batch)) {
+        return { models, hasMore: true }
+      }
+      batch = []
+    }
+
+    if (batch.length > 0 && (await processBatch(batch))) {
+      return { models, hasMore: true }
+    }
+    return { models, hasMore: false }
+  }
+
   let databaseCursor = 0
   let authorisedSkipped = 0
   let authorisedSeen = 0

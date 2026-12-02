@@ -161,3 +161,14 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
 
   return results
 }
+
+/**
+ * Streams models matching the filters in sort order. This is intended for
+ * consumers that need to inspect a large result set without materialising it.
+ */
+export function findModelsCursor(params: Omit<SearchModelsParams, 'cursor' | 'limit'>) {
+  const query = buildModelsQuery(params)
+  const modelQuery = ModelModel.find(query, searchProjection).sort({ [params.sort ?? 'createdAt']: -1 })
+
+  return modelQuery.lean<ModelInterface>().cursor()
+}

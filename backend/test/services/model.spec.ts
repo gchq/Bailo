@@ -35,6 +35,7 @@ vi.mock('../../src/connectors/authorisation/index.js')
 
 const repositoryMocks = vi.hoisted(() => ({
   findModels: vi.fn(),
+  findModelsCursor: vi.fn(() => undefined),
 }))
 vi.mock('../../src/repositories/model.js', () => repositoryMocks)
 

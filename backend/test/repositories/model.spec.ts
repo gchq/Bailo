@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { findModels } from '../../src/repositories/model.js'
+import { findModels, findModelsCursor } from '../../src/repositories/model.js'
 import { getTypedModelMock } from '../testUtils/setupMongooseModelMocks.js'
 
 const ModelModelMock = getTypedModelMock('ModelModel')
@@ -262,6 +262,22 @@ describe('repositories > model', () => {
       const result = await findModels({ search: 'classifier' })
 
       expect(result.map((model) => model.id)).toStrictEqual(['card-only'])
+    })
+  })
+
+  describe('findModelsCursor', () => {
+    test('uses a lean Mongoose query cursor instead of materialising results', () => {
+      const cursor = { [Symbol.asyncIterator]: vi.fn() }
+      const lean = vi.fn().mockReturnValue({ cursor: vi.fn().mockReturnValue(cursor) })
+      const sort = vi.fn().mockReturnValue({ lean })
+      ModelModelMock.find.mockReturnValueOnce({ sort })
+
+      const result = findModelsCursor({ organisations: ['organisation'], sort: 'updatedAt' })
+
+      expect(ModelModelMock.find).toHaveBeenCalledWith({ organisation: { $in: ['organisation'] } }, projection)
+      expect(sort).toHaveBeenCalledWith({ updatedAt: -1 })
+      expect(lean).toHaveBeenCalledWith()
+      expect(result).toBe(cursor)
     })
   })
 })
