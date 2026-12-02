@@ -370,6 +370,7 @@ export interface EntrySearchResultWithErrors {
   // Todo: Update models to 'entries'
   models: Array<EntrySearchResult>
   errors?: Record<string, BailoError>
+  cursor?: number | null
 }
 
 export interface EntrySearchOptions {
@@ -389,7 +390,16 @@ export interface EntrySearchOptions {
   visibility: EntryVisibilityKeys
 }
 
-export type EntrySearchOptionsParams = Optional<EntrySearchOptions>
+export const PaginationSortKind = ['createdAt', 'updatedAt'] as const
+export type PaginationSortKind = (typeof PaginationSortKind)[number]
+
+export interface SearchPagination {
+  sort?: PaginationSortKind
+  cursor?: number
+  limit?: number
+}
+
+export type EntrySearchOptionsParams = Optional<EntrySearchOptions & SearchPagination>
 
 export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = z.object({
   kind: coerceArray(z.array(z.enum(EntryKind))).optional(),
@@ -406,6 +416,9 @@ export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown
   peers: coerceArray(z.array(z.string())).optional(),
   titleOnly: strictCoerceBoolean(z.boolean()).optional(),
   visibility: z.enum(EntryVisibility).optional(),
+  sort: z.enum(PaginationSortKind).default('createdAt'),
+  cursor: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().positive().max(100).default(20),
 })
 
 export const EntryFilter = {

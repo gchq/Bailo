@@ -27,6 +27,9 @@ export interface SearchModelsParams {
   search?: string
   /** Skips the full text pass, so a search term only matches on name, description and tags. */
   titleOnly?: boolean
+  sort?: 'createdAt' | 'updatedAt'
+  cursor?: number
+  limit?: number
 }
 
 const searchProjection: ProjectionType<ModelDoc> = {
@@ -108,14 +111,21 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
   let results: ModelInterface[] =
     params.search && !queryGrams.length
       ? []
-      : await ModelModel.find(
-          queryGrams.length
-            ? { ...query, searchGrams: shortSearch ? { $regex: shortSearch, $options: 'i' } : { $in: queryGrams } }
-            : query,
-          searchProjection,
-        )
-          .sort({ updatedAt: -1 })
-          .lean<ModelInterface[]>()
+      : await ((): Promise<ModelInterface[]> => {
+          const modelQuery = ModelModel.find(
+            queryGrams.length
+              ? { ...query, searchGrams: shortSearch ? { $regex: shortSearch, $options: 'i' } : { $in: queryGrams } }
+              : query,
+            searchProjection,
+          ).sort({ [params.sort ?? 'createdAt']: -1 })
+          if (params.cursor !== undefined) {
+            modelQuery.skip(params.cursor)
+          }
+          if (params.limit !== undefined) {
+            modelQuery.limit(params.limit)
+          }
+          return modelQuery.lean<ModelInterface[]>()
+        })()
 
   if (queryGrams.length) {
     results = results
@@ -132,9 +142,18 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
   }
 
   if (params.search && !params.titleOnly) {
-    const fullTextResults = await ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection)
-      .sort({ score: { $meta: 'textScore' } })
-      .lean<ModelInterface[]>()
+    const fullTextResults = await ((): Promise<ModelInterface[]> => {
+      const modelQuery = ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection).sort({
+        score: { $meta: 'textScore' },
+      })
+      if (params.cursor !== undefined) {
+        modelQuery.skip(params.cursor)
+      }
+      if (params.limit !== undefined) {
+        modelQuery.limit(params.limit)
+      }
+      return modelQuery.lean<ModelInterface[]>()
+    })()
 
     const alreadyFound = new Set(results.map((model) => model.id))
     results = results.concat(fullTextResults.filter((model) => !alreadyFound.has(model.id)))

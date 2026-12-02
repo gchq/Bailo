@@ -317,7 +317,7 @@ export async function searchModels(
 
   const processLocalModels = localModelsPromise.then((localModels) => {
     results.models.push(
-      ...localModels.map((model) => ({
+      ...localModels.models.map((model) => ({
         id: model.id,
         name: model.name,
         description: model.description,
@@ -332,6 +332,7 @@ export async function searchModels(
         visibility: model.visibility,
       })),
     )
+    results.cursor = localModels.cursor
   })
 
   const promises: Promise<any>[] = [processLocalModels]
@@ -359,11 +360,13 @@ export async function searchModels(
   }
 
   await Promise.all(promises)
-
   return results
 }
 
-async function searchLocalModels(user: UserInterface, opts: EntrySearchOptionsParams): Promise<Array<ModelInterface>> {
+async function searchLocalModels(
+  user: UserInterface,
+  opts: EntrySearchOptionsParams,
+): Promise<{ models: Array<ModelInterface>; cursor: number | null }> {
   if (opts.adminAccess) {
     if (!(await authentication.hasRole(user, Roles.Admin))) {
       throw Forbidden('You do not have the required role.', {
@@ -389,28 +392,56 @@ async function searchLocalModels(user: UserInterface, opts: EntrySearchOptionsPa
       }
     : undefined
 
-  const results = await findModels({
-    kind: opts.kind,
-    organisations: opts.organisations,
-    states: opts.states,
-    libraries: opts.libraries,
-    task: opts.task,
-    schemaId: opts.schemaId,
-    allowTemplating: opts.allowTemplating,
-    visibility: opts.visibility,
-    collaboratorEntities,
-    collaboratorGroups,
-    collaboratorMatch,
-    search: opts.search,
-    titleOnly: opts.titleOnly,
-  })
+  const limit = opts.limit ?? 20
+  const pageCursor = opts.cursor ?? 0
+  let databaseCursor = 0
+  let authorisedSkipped = 0
+  const models: ModelInterface[] = []
 
-  //Auth already checked, so just need to check if they require admin access
-  if (opts.adminAccess) {
-    return results
+  while (models.length < limit) {
+    const batch = await findModels({
+      kind: opts.kind,
+      organisations: opts.organisations,
+      states: opts.states,
+      libraries: opts.libraries,
+      task: opts.task,
+      schemaId: opts.schemaId,
+      allowTemplating: opts.allowTemplating,
+      visibility: opts.visibility,
+      collaboratorEntities,
+      collaboratorGroups,
+      collaboratorMatch,
+      search: opts.search,
+      titleOnly: opts.titleOnly,
+      sort: opts.sort,
+      cursor: databaseCursor,
+      limit,
+    })
+
+    if (batch.length === 0) {
+      return { models, cursor: null }
+    }
+
+    const auths = opts.adminAccess ? [] : await authorisation.models(user, batch, ModelAction.View)
+    const authorised = opts.adminAccess ? batch : batch.filter((_, i) => auths[i]?.success)
+
+    const remainingToSkip = pageCursor - authorisedSkipped
+    const pageModels = remainingToSkip > 0 ? authorised.slice(remainingToSkip) : authorised
+
+    if (remainingToSkip > 0) {
+      authorisedSkipped += Math.min(remainingToSkip, authorised.length)
+    }
+
+    models.push(...pageModels)
+    databaseCursor += batch.length
+
+    // If the batch is shorter than the limit then the user cannot view some of the models.
+    // Re-query to fetch more models to reach the specified limit.
+    if (batch.length < limit) {
+      return { models, cursor: null }
+    }
   }
-  const auths = await authorisation.models(user, results, ModelAction.View)
-  return results.filter((_, i) => auths[i].success)
+  return { models: models.slice(0, limit), cursor: pageCursor + 1 }
 }
 
 export async function getModelCard(
