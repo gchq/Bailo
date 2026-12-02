@@ -461,10 +461,12 @@ describe('services > model', () => {
         { success: true },
         { success: true },
       ] as any)
+      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'f', settings: { mirror: {} } }])
+      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 2 })
 
-      expect(result.models.map((model) => model.id)).toStrictEqual(['b', 'c'])
+      expect(result.models.map((model) => model.id)).toStrictEqual(['c', 'd'])
       expect(result.cursor).toBe(2)
     })
 
@@ -477,9 +479,11 @@ describe('services > model', () => {
         { id: '7', settings: { mirror: {} } },
         { id: '6', settings: { mirror: {} } },
       ])
+      repositoryMocks.findModels.mockResolvedValueOnce([{ id: '5', settings: { mirror: {} } }])
       vi.mocked(authorisation.models)
         .mockResolvedValueOnce([{ success: false }, { success: true }] as any)
         .mockResolvedValueOnce([{ success: true }, { success: true }] as any)
+        .mockResolvedValueOnce([{ success: true }] as any)
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 2 })
 
@@ -505,7 +509,7 @@ describe('services > model', () => {
 
       const nextPage = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 2 })
 
-      expect(nextPage.models.map((model) => model.id)).toStrictEqual(['7', '6'])
+      expect(nextPage.models.map((model) => model.id)).toStrictEqual(['6', '5'])
     })
 
     test('returns a null cursor on the last page', async () => {
@@ -514,7 +518,36 @@ describe('services > model', () => {
 
       const result = await searchModels({ dn: 'test' } as any, { limit: 1 })
 
-      expect(result.cursor).toBe(1)
+      expect(result.cursor).toBeNull()
+    })
+
+    test('returns a null cursor when the final batch contains an unauthorised model', async () => {
+      repositoryMocks.findModels.mockResolvedValueOnce([
+        { id: 'a', settings: { mirror: {} } },
+        { id: 'b', settings: { mirror: {} } },
+      ])
+      repositoryMocks.findModels.mockResolvedValueOnce([])
+      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }, { success: false }] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { limit: 2 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['a'])
+      expect(result.cursor).toBeNull()
+    })
+
+    test('treats the cursor as a page when the page size is ten', async () => {
+      repositoryMocks.findModels.mockResolvedValueOnce(
+        Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, settings: { mirror: {} } })),
+      )
+      repositoryMocks.findModels.mockResolvedValueOnce([])
+      vi.mocked(authorisation.models).mockResolvedValueOnce(
+        Array.from({ length: 10 }, () => ({ success: true })) as any,
+      )
+
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 10 })
+
+      expect(result.models).toStrictEqual([])
+      expect(result.cursor).toBeNull()
     })
 
     test('mine filter matches the current user entities with no roles', async () => {

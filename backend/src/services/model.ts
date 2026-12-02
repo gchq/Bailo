@@ -394,6 +394,7 @@ async function searchLocalModels(
 
   const limit = opts.limit ?? 20
   const pageCursor = opts.cursor ?? 0
+  const pageOffset = pageCursor * limit
   let databaseCursor = 0
   let authorisedSkipped = 0
   const models: ModelInterface[] = []
@@ -425,7 +426,7 @@ async function searchLocalModels(
     const auths = opts.adminAccess ? [] : await authorisation.models(user, batch, ModelAction.View)
     const authorised = opts.adminAccess ? batch : batch.filter((_, i) => auths[i]?.success)
 
-    const remainingToSkip = pageCursor - authorisedSkipped
+    const remainingToSkip = pageOffset - authorisedSkipped
     const pageModels = remainingToSkip > 0 ? authorised.slice(remainingToSkip) : authorised
 
     if (remainingToSkip > 0) {
@@ -439,6 +440,45 @@ async function searchLocalModels(
     // Re-query to fetch more models to reach the specified limit.
     if (batch.length < limit) {
       return { models, cursor: null }
+    }
+
+    if (models.length >= limit) {
+      while (true) {
+        const nextBatch = await findModels({
+          kind: opts.kind,
+          organisations: opts.organisations,
+          states: opts.states,
+          libraries: opts.libraries,
+          task: opts.task,
+          schemaId: opts.schemaId,
+          allowTemplating: opts.allowTemplating,
+          visibility: opts.visibility,
+          collaboratorEntities,
+          collaboratorGroups,
+          collaboratorMatch,
+          search: opts.search,
+          titleOnly: opts.titleOnly,
+          sort: opts.sort,
+          cursor: databaseCursor,
+          limit,
+        })
+
+        if (nextBatch.length === 0) {
+          return { models: models.slice(0, limit), cursor: null }
+        }
+
+        const nextAuths = opts.adminAccess ? [] : await authorisation.models(user, nextBatch, ModelAction.View)
+        const nextAuthorised = opts.adminAccess ? nextBatch : nextBatch.filter((_, i) => nextAuths[i]?.success)
+
+        if (nextAuthorised.length > 0) {
+          return { models: models.slice(0, limit), cursor: pageCursor + 1 }
+        }
+
+        databaseCursor += nextBatch.length
+        if (nextBatch.length < limit) {
+          return { models: models.slice(0, limit), cursor: null }
+        }
+      }
     }
   }
   return { models: models.slice(0, limit), cursor: pageCursor + 1 }
