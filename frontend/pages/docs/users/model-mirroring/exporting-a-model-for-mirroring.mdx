@@ -1,0 +1,93 @@
+import DocsWrapper from 'src/docs/DocsWrapper'
+import FeatureAvailability from 'src/FeatureAvailability'
+import Box from '@mui/material/Box'
+import Image from 'next/image'
+
+import mirrorExportImage from 'public/docs/mirror-export.png'
+
+# Exporting a Model for Mirroring
+
+<FeatureAvailability feature='modelMirrorExport' />
+
+> **Common questions this page answers:**
+>
+> - How do I export a model so it can be mirrored?
+> - What is included in a model export?
+> - How do I export releases, files and images to a mirrored model?
+> - Why did my model export fail?
+
+## What is a model export?
+
+A model export sends a copy of a source model to a [mirrored model](creating-a-mirrored-model) on another Bailo
+instance. The mirrored model is populated with the exported content and stays read-only, using the source model as the
+single source of truth.
+
+Each export includes:
+
+- **Model card** - the full model card history, always included
+- **Releases** - only the releases you select
+- **Artefacts** - only the files and images that belong to the selected releases
+
+Releases are exported additively. Exporting release `1.0.0` and then release `2.0.0` makes both releases available on
+the mirrored model. If you update a release after exporting it, export it again for the changes to appear on the
+mirrored model.
+
+## Before you export
+
+Check the following before you request an export:
+
+- You have permission to export the source model
+- A mirrored model exists on the destination Bailo instance, and you know its model ID
+- The source model card has been edited at least once since the model was created
+- Every file and image in the selected releases has a clean virus scan, where virus scanning is enabled
+- The releases you want to export are published, not drafts
+
+## How to export a model
+
+Export a model from the **Mirrored models** section of the source model's settings.
+
+<Box sx={{ maxWidth: '75%', margin: 'auto' }}>
+  <Image
+    style={{ width: '100%', height: 'auto' }}
+    alt='source model mirrored models settings with export options'
+    src={mirrorExportImage}
+  />
+</Box>
+
+The screenshot above shows the source model's Mirrored models settings with the export settings and export request form.
+
+### Set the destination model
+
+1. Open the source model and select **Settings**
+2. Select **Mirrored models**
+3. Expand **Model export settings**
+4. Enter the ID of the mirrored model in **Destination Model ID**
+5. Select **Save**
+
+### Request the export
+
+1. Read the export agreement under **Request a model export**
+2. Select the checkbox to agree to the terms and conditions
+3. Optionally, select **Select releases** to choose the releases to export
+4. Select the releases you want to include, then select **Add releases**
+5. Select **Submit**
+
+A notification confirms that the export upload has started. To remove a selected release before you submit, select the
+cross on its chip.
+
+Draft releases are not shown when you select releases. Publish a draft release before you export it.
+
+## Common export errors
+
+- **You must agree to the disclaimer agreement before being able to export a model** - select the agreement checkbox
+  before you submit
+- **You must make changes to your model card before requesting an export** - edit and save the model card, then export
+  again
+- **Artefact without a clean scan** - wait for scanning to finish, or remove the affected release from the export
+
+## Related pages
+
+- [Creating a Mirrored Model](creating-a-mirrored-model) - Setting up the mirrored model that receives the export
+- [Editing a Mirrored Model Card](editing-a-mirrored-model-card) - Adding local information to a mirrored model
+
+export default ({ children }) => <DocsWrapper>{children}</DocsWrapper>

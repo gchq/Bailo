@@ -56,6 +56,7 @@ export const flatDirectory: DocumentationNavigationEntry[] = [
   { title: 'Model Mirroring', slug: 'users/model-mirroring', header: true },
   { title: 'Creating a Mirrored Model', slug: 'users/model-mirroring/creating-a-mirrored-model' },
   { title: 'Editing a Mirrored Model Card', slug: 'users/model-mirroring/editing-a-mirrored-model-card' },
+  { title: 'Exporting a Model for Mirroring', slug: 'users/model-mirroring/exporting-a-model-for-mirroring' },
 
   { title: 'Untrusted Models', slug: 'users/untrusted-models', header: true },
   { title: 'Untrusted Models', slug: 'users/untrusted-models/untrusted-models' },
