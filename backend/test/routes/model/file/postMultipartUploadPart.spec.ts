@@ -3,6 +3,7 @@ import querystring from 'node:querystring'
 import { describe, expect, test, vi } from 'vitest'
 
 import audit from '../../../../src/connectors/audit/__mocks__/index.js'
+import { AuditInfo } from '../../../../src/connectors/audit/Base.js'
 import { postMultipartUploadPartSchema } from '../../../../src/routes/v2/model/file/postMultipartUploadPart.js'
 import { createFixture, testPost } from '../../../testUtils/routes.js'
 
@@ -35,6 +36,7 @@ describe('routes > model > file > postStartMultipartUpload', () => {
 
     expect(res.statusCode).toBe(200)
     expect(audit.onUpdateFile).toHaveBeenCalled()
+    expect(audit.onUpdateFile.mock.calls.at(0)?.at(0).audit).toEqual(AuditInfo.UpdateFile)
     expect(audit.onUpdateFile.mock.calls.at(0)?.at(1)).toMatchSnapshot()
   })
 
