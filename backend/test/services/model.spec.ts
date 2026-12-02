@@ -537,6 +537,35 @@ describe('services > model', () => {
       expect(result.cursor).toBeNull()
     })
 
+    test('keeps a next cursor when an unauthorised model makes the final batch short', async () => {
+      repositoryMocks.findModels.mockResolvedValueOnce([
+        { id: '0', settings: { mirror: {} } },
+        { id: '1', settings: { mirror: {} } },
+        { id: '2', settings: { mirror: {} } },
+        { id: '3', settings: { mirror: {} } },
+      ])
+      repositoryMocks.findModels.mockResolvedValueOnce([
+        { id: '4', settings: { mirror: {} } },
+        { id: '5', settings: { mirror: {} } },
+        { id: '6', settings: { mirror: {} } },
+        { id: '7', settings: { mirror: {} } },
+      ])
+      repositoryMocks.findModels.mockResolvedValueOnce([
+        { id: '8', settings: { mirror: {} } },
+        { id: '9', settings: { mirror: {} } },
+        { id: '10', settings: { mirror: {} } },
+      ])
+      vi.mocked(authorisation.models)
+        .mockResolvedValueOnce([{ success: false }, { success: true }, { success: true }, { success: true }] as any)
+        .mockResolvedValueOnce([{ success: true }, { success: true }, { success: true }, { success: true }] as any)
+        .mockResolvedValueOnce([{ success: true }, { success: true }, { success: false }] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 4 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['5', '6', '7', '8'])
+      expect(result.cursor).toBe(2)
+    })
+
     test('treats the cursor as a page when the page size is ten', async () => {
       repositoryMocks.findModels.mockResolvedValueOnce(
         Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, settings: { mirror: {} } })),

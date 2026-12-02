@@ -418,6 +418,7 @@ async function searchLocalModels(
   const pageOffset = pageCursor * limit
   let databaseCursor = 0
   let authorisedSkipped = 0
+  let authorisedSeen = 0
   const models: ModelInterface[] = []
 
   while (models.length < limit) {
@@ -446,6 +447,7 @@ async function searchLocalModels(
 
     const auths = opts.adminAccess ? [] : await authorisation.models(user, batch, ModelAction.View)
     const authorised = opts.adminAccess ? batch : batch.filter((_, i) => auths[i]?.success)
+    authorisedSeen += authorised.length
 
     const remainingToSkip = pageOffset - authorisedSkipped
     const pageModels = remainingToSkip > 0 ? authorised.slice(remainingToSkip) : authorised
@@ -457,10 +459,13 @@ async function searchLocalModels(
     models.push(...pageModels)
     databaseCursor += batch.length
 
-    // If the batch is shorter than the limit then the user cannot view some of the models.
-    // Re-query to fetch more models to reach the specified limit.
+    // A short batch is the end of the database results. It can still contain
+    // enough authorised models to start the next page after this page is filled.
     if (batch.length < limit) {
-      return { models, cursor: null }
+      return {
+        models: models.slice(0, limit),
+        cursor: authorisedSeen > pageOffset + limit ? pageCursor + 1 : null,
+      }
     }
 
     if (models.length >= limit) {
