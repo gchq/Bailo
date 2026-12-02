@@ -165,6 +165,8 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
 /**
  * Streams models matching the filters in sort order. This is intended for
  * consumers that need to inspect a large result set without materialising it.
+ *
+ * Note, this does not apply when using fuzzy search.
  */
 export function findModelsCursor(params: Omit<SearchModelsParams, 'cursor' | 'limit'>) {
   const query = buildModelsQuery(params)
