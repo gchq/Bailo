@@ -10,6 +10,7 @@
 set -euo pipefail
 
 DOCS_DIR="frontend/pages/docs"
+DIRECTORY_FILE="frontend/src/docs/directory.ts"
 ERRORS=0
 REPO_ROOT="$(pwd)"
 DOCS_ABS="$REPO_ROOT/$DOCS_DIR"
@@ -147,6 +148,34 @@ for file in "${MDX_FILES[@]}"; do
     error "$file: Missing DocsWrapper export"
   fi
 done
+
+# Check every docs page is listed in the navigation directory
+if [[ ! -f "$DIRECTORY_FILE" ]]; then
+  error "$DIRECTORY_FILE: Navigation directory file not found"
+else
+  # Keys are prefixed with "/" because bash associative arrays reject the empty root slug
+  declare -A DIRECTORY_SLUGS=()
+  while IFS= read -r slug; do
+    DIRECTORY_SLUGS["/$slug"]=1
+  done < <(grep -oE "slug:[[:space:]]*'[^']*'" "$DIRECTORY_FILE" | sed -E "s/^slug:[[:space:]]*'([^']*)'$/\1/")
+
+  for file in "${MDX_FILES[@]}"; do
+    is_excluded "$file" && continue
+
+    slug="${file#"$DOCS_DIR"/}"
+    slug="${slug%.mdx}"
+    # index.mdx pages are served at their parent directory's slug
+    if [[ "$slug" == "index" ]]; then
+      slug=""
+    elif [[ "$slug" == */index ]]; then
+      slug="${slug%/index}"
+    fi
+
+    if [[ -z "${DIRECTORY_SLUGS["/$slug"]+set}" ]]; then
+      error "$file: Not listed in $DIRECTORY_FILE (expected an entry with slug '$slug')"
+    fi
+  done
+fi
 
 if [[ $ERRORS -gt 0 ]]; then
   echo ""
