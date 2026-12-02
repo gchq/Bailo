@@ -235,7 +235,11 @@ export async function updateRelease(user: UserInterface, modelId: string, semver
     })
   }
 
-  const updatedRelease = await ReleaseModel.findOneAndUpdate({ modelId, semver }, { $set: release }, { new: true })
+  const updatedRelease = await ReleaseModel.findOneAndUpdate(
+    { modelId, semver },
+    { $set: release },
+    { returnDocument: 'after' },
+  )
 
   if (!updatedRelease) {
     throw NotFound(`The requested release was not found.`, { modelId, semver })

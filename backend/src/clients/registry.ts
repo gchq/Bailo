@@ -58,6 +58,7 @@ interface RegistryRequestOptions<TBody, THeaders> {
   extraFetchOptions?: Partial<Omit<RequestInit, 'headers' | 'dispatcher' | 'signal'>>
   extraHeaders?: HeadersInit
   pagination?: PaginationOptions<TBody>
+  signal?: AbortSignal
 }
 
 function normaliseHeaders(headers: Headers): Record<string, string> {
@@ -122,9 +123,16 @@ async function registryRequest<TBody = unknown, THeaders = CommonRegistryHeaders
     extraFetchOptions = {},
     extraHeaders = {},
     pagination,
+    signal,
   }: RegistryRequestOptions<TBody, THeaders> = {},
 ): Promise<RegistryRequestResult<TBody, THeaders>> {
   const controller = new AbortController()
+  // Lets the caller cancel the request, including a returned stream, from outside
+  if (signal?.aborted) {
+    controller.abort()
+  } else {
+    signal?.addEventListener('abort', () => controller.abort(), { once: true })
+  }
 
   let res!: Response
   let accumulatedBody: TBody | undefined
@@ -336,6 +344,7 @@ export async function getRegistryLayerStream(
   token: string,
   repoRef: ImageNameRef,
   layerDigest: string,
+  signal?: AbortSignal,
 ): Promise<{ stream: Readable; abort: () => void }> {
   const result = await registryRequest(token, `${repoRef.repository}/${repoRef.name}/blobs/${layerDigest}`, {
     headersSchema: BlobResponseHeadersSchema,
@@ -343,6 +352,7 @@ export async function getRegistryLayerStream(
     extraHeaders: {
       Accept: AcceptManifestMediaTypeHeaderValue,
     },
+    signal,
   })
 
   if (!result.stream || !(result.stream instanceof Readable)) {
@@ -366,12 +376,13 @@ export async function getRegistryLayerStream(
  * @param digestRef {ImageDigestRef} Repository, name, and digest of the blob to check.
  * @returns The response from the registry request.
  */
-export async function headLayer(token: string, digestRef: ImageDigestRef) {
+export async function headLayer(token: string, digestRef: ImageDigestRef, signal?: AbortSignal) {
   return await registryRequest(token, `${digestRef.repository}/${digestRef.name}/blobs/${digestRef.digest}`, {
     expectStream: true,
     extraFetchOptions: {
       method: 'HEAD',
     },
+    signal,
   })
 }
 

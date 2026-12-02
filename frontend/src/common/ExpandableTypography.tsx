@@ -49,6 +49,8 @@ export default function ExpandableTypography({
         !expanded && {
           display: '-webkit-box',
           overflow: 'hidden',
+          // No standard replacement: line clamping still requires -webkit-box-orient
+          // eslint-disable-next-line @typescript-eslint/no-deprecated
           WebkitBoxOrient: 'vertical',
           WebkitLineClamp: maxLines,
         },

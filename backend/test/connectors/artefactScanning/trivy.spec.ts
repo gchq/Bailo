@@ -117,6 +117,11 @@ describe('connectors > artefactScanning > trivy > TrivyImageScanningConnector', 
     } as any)
 
     expect(result.state).toBe(ArtefactScanState.Error)
+    expect(artefactScanClientMocks.scanImageBlobStream).toHaveBeenCalledWith(
+      expect.anything(),
+      'abc',
+      expect.any(AbortSignal),
+    )
     expect(abort).toHaveBeenCalled()
   })
 

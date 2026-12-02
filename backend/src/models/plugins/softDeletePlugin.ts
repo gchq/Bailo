@@ -112,7 +112,7 @@ export function softDeletionPlugin(schema: Schema) {
       update.deletedBy = user
     }
 
-    const options: Record<string, any> = { new: true }
+    const options: Record<string, any> = { returnDocument: 'after' }
     if (session) {
       options.session = session
     }
@@ -133,7 +133,7 @@ export function softDeletionPlugin(schema: Schema) {
       update.deletedBy = user
     }
 
-    const options: Record<string, any> = { new: true }
+    const options: Record<string, any> = { returnDocument: 'after' }
     if (session) {
       options.session = session
     }

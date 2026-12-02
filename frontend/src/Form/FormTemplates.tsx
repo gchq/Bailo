@@ -48,18 +48,21 @@ function FieldErrors({ rawErrors }: { rawErrors?: string[] }) {
   )
 }
 
-export function ArrayFieldTemplate({ title, items, canAdd, registry, onAddClick }: ArrayFieldTemplateProps) {
+export function ArrayFieldTemplate({ title, items, canAdd, registry, schema, onAddClick }: ArrayFieldTemplateProps) {
   return (
     <Card sx={{ p: 2 }}>
       <Typography
-        variant='h5'
-        component='h2'
         sx={{
           fontWeight: 'bold',
         }}
       >
         {title}
       </Typography>
+      {schema.description && registry.formContext.editMode && (
+        <Typography variant='caption' component='div'>
+          {schema.description}
+        </Typography>
+      )}
       {canAdd && registry.formContext.editMode && !registry.formContext.mirroredModel && (
         <Button size='small' type='button' onClick={onAddClick} startIcon={<AddIcon />}>
           Add Item
@@ -211,8 +214,6 @@ export function ObjectFieldTemplate({
             }}
           >
             <Typography
-              variant='h6'
-              component='h3'
               sx={{
                 fontWeight: 'bold',
               }}
@@ -230,7 +231,7 @@ export function ObjectFieldTemplate({
               </IconButton>
             </Tooltip>
           </Stack>
-          <Typography variant='caption'>{description}</Typography>
+          {description && registry.formContext.editMode && <Typography variant='caption'>{description}</Typography>}
         </div>
         <Stack style={{ marginLeft: 10 }} spacing={2}>
           {properties.map((element) => (
@@ -321,7 +322,7 @@ export function TitleFieldTemplate({ title, id }: TitleFieldProps) {
         pt: 2,
       }}
     >
-      test {title}
+      {title}
     </Typography>
   )
 }

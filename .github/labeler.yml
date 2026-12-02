@@ -76,6 +76,7 @@ tests:
           - "**/*.test.tsx"
           - "**/*.test.js"
           - "**/*.test.jsx"
+          - "frontend/cypress/**"
 
 frontend:
   - changed-files:

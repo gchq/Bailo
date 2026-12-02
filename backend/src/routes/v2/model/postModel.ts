@@ -38,7 +38,7 @@ export const postModelSchema = z.object({
                 }
               },
               {
-                message: 'Please remove URL Encoding from collaborator entity string',
+                error: 'Please remove URL Encoding from collaborator entity string',
               },
             )
             .openapi({ example: 'user:user' }),

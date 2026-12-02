@@ -42,7 +42,7 @@ export async function updateWebhook(user: UserInterface, webhookId: string, webh
     throw Forbidden(`You do not have permission to update this model.`, { userDn: user.dn })
   }
 
-  const webhook = await WebhookModel.findOneAndUpdate({ id: webhookId }, webhookParams, { new: true })
+  const webhook = await WebhookModel.findOneAndUpdate({ id: webhookId }, webhookParams, { returnDocument: 'after' })
   if (!webhook) {
     throw NotFound(`The requested webhook was not found.`, { webhookId })
   }

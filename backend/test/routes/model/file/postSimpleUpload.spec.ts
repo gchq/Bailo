@@ -31,6 +31,8 @@ describe('routes > model > file > postSimpleUpload', () => {
     const fixture = createFixture(postSimpleUploadSchema)
     const modelId = 'example'
 
+    fixture.query.tags = ['test-123']
+
     const res = await testPost(
       `/api/v2/model/${modelId}/files/upload/simple?${querystring.stringify(fixture.query)}`,
       fixture,

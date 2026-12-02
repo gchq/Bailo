@@ -1,6 +1,6 @@
 import { Box, Card, Divider, Stack, Typography } from '@mui/material'
-import ChipSelector from 'src/common/ChipSelector'
 import CopyToClipboardButton from 'src/common/CopyToClipboardButton'
+import ModelChip from 'src/common/ModelChip'
 import UserDisplay from 'src/common/UserDisplay'
 import AssessmentStateChip from 'src/deployment-assessments/AssessmentStateChip'
 import { type DeploymentAssessmentStatusKeys } from 'src/hooks/useDeploymentAssessmentFilters'
@@ -27,8 +27,6 @@ export default function DeploymentAssessmentSummaryCard({
   selectedState,
   onSelectedStateChange,
 }: DeploymentAssessmentSummaryCardProps) {
-  const canSelectModels = selectedModelIds !== undefined && onSelectedModelIdsChange !== undefined
-
   const owners = assessment.owner ? (Array.isArray(assessment.owner) ? assessment.owner : [assessment.owner]) : []
 
   return (
@@ -89,23 +87,16 @@ export default function DeploymentAssessmentSummaryCard({
                 Models:
               </Box>
               {assessment.models?.length ? (
-                canSelectModels ? (
-                  <ChipSelector
-                    chipTooltipTitle='Filter by model'
-                    options={assessment.models}
-                    multiple
-                    selectedChips={selectedModelIds}
-                    onChange={onSelectedModelIdsChange}
-                    size='small'
-                    variant='outlined'
-                    ariaLabel='add model to Deployment Assessment filters'
-                    style={{ maxWidth: '400px' }}
-                  />
-                ) : (
-                  <Typography component='span' variant='body2'>
-                    {assessment.models.join(', ')}
-                  </Typography>
-                )
+                <Stack direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+                  {assessment.models.map((modelId) => (
+                    <ModelChip
+                      key={modelId}
+                      modelId={modelId}
+                      selectedModelIds={selectedModelIds}
+                      onSelectedModelIdsChange={onSelectedModelIdsChange}
+                    />
+                  ))}
+                </Stack>
               ) : (
                 <Typography variant='body2' component='em'>
                   No models specified

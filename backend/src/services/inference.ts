@@ -130,7 +130,7 @@ export async function updateInference(
   const updatedInference = await InferenceModel.findOneAndUpdate(
     { modelId: inference.modelId, image: inference.image, tag: inference.tag },
     inferenceParams,
-    { new: true },
+    { returnDocument: 'after' },
   )
   if (!updatedInference) {
     throw NotFound(`The requested inference service was not found.`, { updatedInference })

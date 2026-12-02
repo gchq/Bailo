@@ -443,7 +443,7 @@ export async function updateFile(
     patchFileParams.name = validateFileName(patchFileParams.name)
   }
 
-  const updatedFile = await FileModel.findOneAndUpdate({ _id: fileId }, patchFileParams, { new: true })
+  const updatedFile = await FileModel.findOneAndUpdate({ _id: fileId }, patchFileParams, { returnDocument: 'after' })
   if (!updatedFile) {
     throw BadReq('There was a problem updating the file', { modelId, fileId, patchFileParams })
   }
