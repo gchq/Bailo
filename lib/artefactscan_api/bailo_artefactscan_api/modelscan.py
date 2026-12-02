@@ -22,11 +22,11 @@ class CaseInsensitiveFormatViaExtensionMiddleware(FormatViaExtensionMiddleware):
     """Assign model formats by file extension, ignoring case (e.g. `model.PKL` or zip member `DATA.PKL`)."""
 
     def __call__(self, model: Model, call_next: Callable[[Model], None]) -> None:
-        extension = model.get_source().suffix.lower()
+        extension = model.get_source().suffix.casefold()
         formats = [
             model_format
             for model_format, extensions in self._settings["formats"].items()
-            if extension in {ext.lower() for ext in extensions}
+            if extension in {ext.casefold() for ext in extensions}
         ]
         if formats:
             model.set_context("formats", (model.get_context("formats") or []) + formats)
@@ -85,7 +85,7 @@ def extract_supported_file_types(settings: dict[str, Any]) -> set[str]:
                 supported.update(extensions)
 
     # Normalise all extensions to lowercase before returning
-    return {ext.lower() for ext in supported}
+    return {ext.casefold() for ext in supported}
 
 
 def is_valid_pickle(file_path: Path, max_bytes: int = 2 * 1024 * 1024) -> bool:
