@@ -416,7 +416,7 @@ export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown
   peers: coerceArray(z.array(z.string())).optional(),
   titleOnly: strictCoerceBoolean(z.boolean()).optional(),
   visibility: z.enum(EntryVisibility).optional(),
-  sort: z.enum(PaginationSortKind).default('createdAt'),
+  sort: z.enum(PaginationSortKind).default('updatedAt'),
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().positive().max(100).nullable().default(null),
 })
