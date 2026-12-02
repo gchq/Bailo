@@ -1,6 +1,7 @@
 import { type Request, type Response } from 'express'
 
 import { AuditInfo } from '../../../../connectors/audit/Base.js'
+import audit from '../../../../connectors/audit/index.js'
 import { z } from '../../../../lib/zod.js'
 import { extractModelCardFromText } from '../../../../services/modelCardImport.js'
 import { registerPath } from '../../../../services/specification.js'
@@ -58,6 +59,7 @@ export const postImportModelCardText = [
     } = parse(req, postImportModelCardTextSchema)
 
     const { metadata, warnings } = await extractModelCardFromText(req.user, modelId, text)
+    await audit.onImportModelCardText(req, modelId)
 
     res.json({ metadata, warnings })
   },
