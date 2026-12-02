@@ -103,6 +103,44 @@ describe('connectors > artefactScanning > modelScan > ModelScanFileScanningConne
     )
   })
 
+  test.each([
+    ['4.3.1', 'UNSAFE.PKL', 'unsafe.pkl'],
+    ['4.3.1', 'weights/My.Model.KERAS', 'my.model.keras'],
+    ['4.3.1', 'foo.TAR.GZ', 'foo.tar.gz'],
+    ['4.3.1', 'model.pkl', 'model.pkl'],
+    ['4.3.2-rc.1', 'UNSAFE.PKL', 'unsafe.pkl'],
+    ['not-a-version', 'UNSAFE.PKL', 'unsafe.pkl'],
+    ['4.3.2', 'UNSAFE.PKL', 'UNSAFE.PKL'],
+    ['4.3.2', 'weights/My.Model.KERAS', 'My.Model.KERAS'],
+    ['5.0.0', 'foo.TAR.GZ', 'foo.TAR.GZ'],
+  ])('scan() with API version %s sends file name %s as %s', async (apiVersion, fileName, expectedScanName) => {
+    artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
+      apiVersion,
+      modelscanVersion: '1.0.0',
+      modelscanSupportedExtensions: ['.pkl', '.keras', '.tar.gz'],
+    })
+    s3Mocks.getObjectStream.mockResolvedValueOnce(Readable.from('file'))
+    artefactScanClientMocks.scanFileStream.mockResolvedValueOnce({
+      issues: [],
+      errors: [],
+      summary: { skipped: { total_skipped: 0 } },
+    })
+    const connector = new ModelScanFileScanningConnector()
+    await connector.init()
+
+    await connector.scan({
+      id: 'file1',
+      name: fileName,
+      path: '/bucket/file1',
+    } as any)
+
+    expect(artefactScanClientMocks.scanFileStream).toHaveBeenCalledWith(
+      expect.anything(),
+      expectedScanName,
+      expect.any(AbortSignal),
+    )
+  })
+
   test('scan() returns found errors', async () => {
     artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
       modelscanVersion: '1.0.0',

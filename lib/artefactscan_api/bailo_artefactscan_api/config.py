@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from modelscan.settings import DEFAULT_SETTINGS
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from bailo_artefactscan_api import __version__
+from bailo_artefactscan_api.modelscan import build_default_modelscan_settings
 
 
 class Settings(BaseSettings):
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
         "Clients can upload files or image layers and retrieve structured scan results via a REST interface."
     )
     app_version: str = __version__
-    modelscan_settings: dict[str, Any] = DEFAULT_SETTINGS
+    modelscan_settings: dict[str, Any] = Field(default_factory=build_default_modelscan_settings)
     block_size: int = 1024
     maximum_filesize: int = 4 * 1024**3  # 4GB
 

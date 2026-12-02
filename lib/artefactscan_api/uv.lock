@@ -66,7 +66,7 @@ wheels = [
 
 [[package]]
 name = "bailo-artefactscan-api"
-version = "4.3.1"
+version = "4.3.2"
 source = { editable = "." }
 dependencies = [
     { name = "content-size-limit-asgi" },

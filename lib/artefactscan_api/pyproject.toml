@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "bailo-artefactscan-api"
-version = "4.3.1"
+version = "4.3.2"
 description = "FastAPI scanning service for Bailo artefacts (ModelScan and Trivy)"
 requires-python = "==3.12.*"
 dependencies = [

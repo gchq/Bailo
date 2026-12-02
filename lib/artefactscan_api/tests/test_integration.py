@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zipfile
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -257,6 +259,37 @@ def test_scan_file(
 
     assert response.status_code == 200
     assert response.json() == expected_response
+
+
+def _zip_with_member(member_name: str, member_content: bytes) -> bytes:
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zip_file:
+        zip_file.writestr(member_name, member_content)
+    return buffer.getvalue()
+
+
+UNSAFE_PICKLE_CONTENTS = Path().cwd().joinpath("tests/test_modelscan_integration/unsafe.pkl").read_bytes()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("file_name", "file_content"),
+    [
+        ("UNSAFE.PKL", UNSAFE_PICKLE_CONTENTS),
+        ("unsafe.Pickle", UNSAFE_PICKLE_CONTENTS),
+        ("archive.zip", _zip_with_member("archive/DATA.PKL", UNSAFE_PICKLE_CONTENTS)),
+        ("ARCHIVE.ZIP", _zip_with_member("archive/DATA.PKL", UNSAFE_PICKLE_CONTENTS)),
+    ],
+)
+def test_scan_file_uppercase_extension(file_name: str, file_content: bytes, client: TestClient) -> None:
+    files = {"in_file": (file_name, file_content, OCTET_STREAM_TYPE)}
+
+    response = client.post("/scan/file", files=files)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["summary"]["total_issues_by_severity"]["CRITICAL"] == 1
+    assert body["issues"][0]["operator"] == "system"
 
 
 @pytest.mark.integration
