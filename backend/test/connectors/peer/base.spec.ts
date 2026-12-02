@@ -42,6 +42,7 @@ class DummyConnector extends BasePeerConnector {
   async searchEntries(_user, _opts) {
     return {
       models: [],
+      hasMore: false,
     }
   }
 }

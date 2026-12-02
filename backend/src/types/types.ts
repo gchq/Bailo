@@ -370,7 +370,7 @@ export interface EntrySearchResultWithErrors {
   // Todo: Update models to 'entries'
   models: Array<EntrySearchResult>
   errors?: Record<string, BailoError>
-  cursor?: number | null
+  hasMore?: boolean
 }
 
 export interface EntrySearchOptions {

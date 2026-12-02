@@ -330,7 +330,9 @@ export async function searchModels(
         visibility: model.visibility,
       })),
     )
-    results.cursor = localModels.cursor
+    if (opts.limit !== null && opts.limit !== undefined) {
+      results.hasMore = localModels.hasMore
+    }
   })
 
   const promises: Promise<any>[] = [processLocalModels]
@@ -364,7 +366,7 @@ export async function searchModels(
 async function searchLocalModels(
   user: UserInterface,
   opts: EntrySearchOptionsParams,
-): Promise<{ models: Array<ModelInterface>; cursor: number | null }> {
+): Promise<{ models: Array<ModelInterface>; hasMore: boolean }> {
   if (opts.adminAccess) {
     if (!(await authentication.hasRole(user, Roles.Admin))) {
       throw Forbidden('You do not have the required role.', {
@@ -412,7 +414,7 @@ async function searchLocalModels(
     })
     const auths = opts.adminAccess ? [] : await authorisation.models(user, allModels, ModelAction.View)
     const models = opts.adminAccess ? allModels : allModels.filter((_, i) => auths[i]?.success)
-    return { models, cursor: null }
+    return { models, hasMore: false }
   }
 
   const pageOffset = pageCursor * limit
@@ -442,7 +444,7 @@ async function searchLocalModels(
     })
 
     if (batch.length === 0) {
-      return { models, cursor: null }
+      return { models, hasMore: false }
     }
 
     const auths = opts.adminAccess ? [] : await authorisation.models(user, batch, ModelAction.View)
@@ -464,7 +466,7 @@ async function searchLocalModels(
     if (batch.length < limit) {
       return {
         models: models.slice(0, limit),
-        cursor: authorisedSeen > pageOffset + limit ? pageCursor + 1 : null,
+        hasMore: authorisedSeen > pageOffset + limit,
       }
     }
 
@@ -490,24 +492,24 @@ async function searchLocalModels(
         })
 
         if (nextBatch.length === 0) {
-          return { models: models.slice(0, limit), cursor: null }
+          return { models: models.slice(0, limit), hasMore: false }
         }
 
         const nextAuths = opts.adminAccess ? [] : await authorisation.models(user, nextBatch, ModelAction.View)
         const nextAuthorised = opts.adminAccess ? nextBatch : nextBatch.filter((_, i) => nextAuths[i]?.success)
 
         if (nextAuthorised.length > 0) {
-          return { models: models.slice(0, limit), cursor: pageCursor + 1 }
+          return { models: models.slice(0, limit), hasMore: true }
         }
 
         databaseCursor += nextBatch.length
         if (nextBatch.length < limit) {
-          return { models: models.slice(0, limit), cursor: null }
+          return { models: models.slice(0, limit), hasMore: false }
         }
       }
     }
   }
-  return { models: models.slice(0, limit), cursor: pageCursor + 1 }
+  return { models: models.slice(0, limit), hasMore: true }
 }
 
 export async function getModelCard(

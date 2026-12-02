@@ -78,6 +78,7 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
       log.debug(`Cache hit - returning cached result for ${cacheKey}`)
       return {
         models: cacheResult,
+        hasMore: false,
       }
     }
     log.debug(`Cache miss - executing query for ${cacheKey}`)
@@ -86,13 +87,14 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
     const models = new Array<EntrySearchResult>()
 
     if (opts.search && opts.search.length === 0) {
-      return Promise.resolve({ models: [] })
+      return Promise.resolve({ models: [], hasMore: false })
     }
 
     // Only supports searching for models, not data cards etc.
     if (opts.kind && opts.kind.length === 1 && !opts.kind.includes('model')) {
       return {
         models: [],
+        hasMore: false,
         errors: {
           [this.getId()]: NotImplemented(`HuggingFace does not support ${opts.kind.join(', ')}`, {
             query: opts.search,
@@ -113,6 +115,7 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
     ) {
       return {
         models: [],
+        hasMore: false,
         errors: {
           [this.getId()]: NotImplemented(`HuggingFace does not support all query parameters`, {
             searchOptions: opts,
@@ -126,6 +129,7 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
     if (opts.search && opts.search.length < minLength) {
       return {
         models: [],
+        hasMore: false,
         errors: {
           [this.getId()]: BadReq('Query too short', { query: opts.search, minLength }),
         },
@@ -158,6 +162,6 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
       log.debug(`Cache store - storing query for ${cacheKey}`)
       cache.set(cacheKey, models)
     }
-    return Promise.resolve({ models })
+    return Promise.resolve({ models, hasMore: false })
   }
 }

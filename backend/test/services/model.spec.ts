@@ -448,6 +448,15 @@ describe('services > model', () => {
       expect(result.models.map((model) => model.id)).toStrictEqual(['allowed'])
     })
 
+    test('omits hasMore for an unbounded search', async () => {
+      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'allowed', settings: { mirror: {} } }])
+      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: null })
+
+      expect(result).not.toHaveProperty('hasMore')
+    })
+
     test('returns the requested page and next cursor', async () => {
       repositoryMocks.findModels.mockResolvedValueOnce([
         { id: 'a', settings: { mirror: {} } },
@@ -469,7 +478,7 @@ describe('services > model', () => {
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 2 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['c', 'd'])
-      expect(result.cursor).toBe(2)
+      expect(result.hasMore).toBe(true)
     })
 
     test('applies the cursor after removing results the user cannot view', async () => {
@@ -490,7 +499,7 @@ describe('services > model', () => {
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 2 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['8', '7'])
-      expect(result.cursor).toBe(1)
+      expect(result.hasMore).toBe(true)
 
       repositoryMocks.findModels.mockResolvedValueOnce([
         { id: '9', settings: { mirror: {} } },
@@ -520,7 +529,7 @@ describe('services > model', () => {
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 1 })
 
-      expect(result.cursor).toBeNull()
+      expect(result.hasMore).toBe(false)
     })
 
     test('returns a null cursor when the final batch contains an unauthorised model', async () => {
@@ -534,7 +543,7 @@ describe('services > model', () => {
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 2 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['a'])
-      expect(result.cursor).toBeNull()
+      expect(result.hasMore).toBe(false)
     })
 
     test('keeps a next cursor when an unauthorised model makes the final batch short', async () => {
@@ -563,7 +572,7 @@ describe('services > model', () => {
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 4 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['5', '6', '7', '8'])
-      expect(result.cursor).toBe(2)
+      expect(result.hasMore).toBe(true)
     })
 
     test('treats the cursor as a page when the page size is ten', async () => {
@@ -578,7 +587,7 @@ describe('services > model', () => {
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 10 })
 
       expect(result.models).toStrictEqual([])
-      expect(result.cursor).toBeNull()
+      expect(result.hasMore).toBe(false)
     })
 
     test('mine filter matches the current user entities with no roles', async () => {

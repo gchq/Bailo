@@ -47,6 +47,7 @@ export class BailoPeerConnector extends BasePeerConnector {
         peerId: this.getId(),
       })),
       errors: results.errors,
+      hasMore: results.hasMore,
     }
   }
 
