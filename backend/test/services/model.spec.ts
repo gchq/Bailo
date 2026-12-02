@@ -33,6 +33,11 @@ import { getTypedModelMock } from '../testUtils/setupMongooseModelMocks.js'
 
 vi.mock('../../src/connectors/authorisation/index.js')
 
+const peerMocks = vi.hoisted(() => ({
+  searchEntries: vi.fn(() => Promise.resolve([])),
+}))
+vi.mock('../../src/connectors/peer/index.js', () => ({ default: peerMocks }))
+
 const repositoryMocks = vi.hoisted(() => ({
   findModels: vi.fn(),
   findModelsCursor: vi.fn(() => undefined),
@@ -454,6 +459,65 @@ describe('services > model', () => {
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: null })
+
+      expect(result).not.toHaveProperty('hasMore')
+    })
+
+    test('sets hasMore when a peer has another page', async () => {
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: true,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], cursor: 0, limit: 20 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer-model'])
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('sets hasMore when either local or peer results have another page', async () => {
+      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'local-model', settings: { mirror: {} } }])
+      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: false,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], cursor: 0, limit: 20 })
+
+      expect(result.models.map((model) => model.id)).toEqual(expect.arrayContaining(['local-model', 'peer-model']))
+      expect(result.hasMore).toBe(false)
+    })
+
+    test('applies the limit to the combined local and peer results', async () => {
+      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'local-model', settings: { mirror: {} } }])
+      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: false,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], cursor: 0, limit: 1 })
+
+      expect(result.models).toHaveLength(1)
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('does not add hasMore for an unbounded peer search', async () => {
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: true,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], limit: null })
 
       expect(result).not.toHaveProperty('hasMore')
     })

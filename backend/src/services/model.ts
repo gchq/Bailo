@@ -299,6 +299,8 @@ export async function searchModels(
   const results: EntrySearchResultWithErrors = {
     models: [],
   }
+  let localHasMore = false
+  let peerHasMore = false
 
   const localModelsPromise = searchLocalModels(user, opts)
 
@@ -331,7 +333,7 @@ export async function searchModels(
       })),
     )
     if (opts.limit !== null && opts.limit !== undefined) {
-      results.hasMore = localModels.hasMore
+      localHasMore = localModels.hasMore
     }
   })
 
@@ -344,6 +346,9 @@ export async function searchModels(
       for (const response of remoteResponses.flat()) {
         if (response.models) {
           results.models.push(...response.models)
+        }
+        if (response.hasMore) {
+          peerHasMore = true
         }
         if (response.errors) {
           for (const [peerId, error] of Object.entries(response.errors)) {
@@ -360,6 +365,11 @@ export async function searchModels(
   }
 
   await Promise.all(promises)
+  if (opts.limit !== null && opts.limit !== undefined) {
+    const hasTrimmedModels = results.models.length > opts.limit
+    results.hasMore = localHasMore || peerHasMore || hasTrimmedModels
+    results.models = results.models.slice(0, opts.limit)
+  }
   return results
 }
 
