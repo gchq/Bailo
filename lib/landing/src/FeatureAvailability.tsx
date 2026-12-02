@@ -3,11 +3,19 @@ import Link from 'src/Link'
 
 // Static counterpart of frontend/src/FeatureAvailability.tsx - there is no backend to query here.
 type FeatureKey =
-  'inference' | 'modelMirrorImport' | 'untrustedModel' | 'llmImport' | 'fileScanning' | 'imageScanning' | 'federation'
+  | 'inference'
+  | 'modelMirrorImport'
+  | 'modelMirrorExport'
+  | 'untrustedModel'
+  | 'llmImport'
+  | 'fileScanning'
+  | 'imageScanning'
+  | 'federation'
 
 const features: Record<FeatureKey, { name: string; configKey: string }> = {
   inference: { name: 'Inferencing', configKey: 'ui.inference.enabled' },
-  modelMirrorImport: { name: 'Model mirroring', configKey: 'ui.modelMirror.import.enabled' },
+  modelMirrorImport: { name: 'Model mirror importing', configKey: 'ui.modelMirror.import.enabled' },
+  modelMirrorExport: { name: 'Model mirror exporting', configKey: 'ui.modelMirror.export.enabled' },
   untrustedModel: { name: 'Untrusted models', configKey: 'ui.untrustedModel.enabled' },
   llmImport: { name: 'LLM import', configKey: 'ui.llmImport.enabled' },
   fileScanning: { name: 'File scanning', configKey: 'connectors.artefactScanners.kinds' },
