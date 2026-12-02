@@ -155,9 +155,45 @@ if [[ ! -f "$DIRECTORY_FILE" ]]; then
 else
   # Keys are prefixed with "/" because bash associative arrays reject the empty root slug
   declare -A DIRECTORY_SLUGS=()
-  while IFS= read -r slug; do
+  declare -A HEADER_SLUGS=()
+  # Read each entry object from the flatDirectory array, joining lines so multi-line entries are captured whole
+  while IFS= read -r entry; do
+    slug_re="slug:[[:space:]]*'([^']*)'"
+    [[ "$entry" =~ $slug_re ]] || continue
+    slug="${BASH_REMATCH[1]}"
     DIRECTORY_SLUGS["/$slug"]=1
-  done < <(grep -oE "slug:[[:space:]]*'[^']*'" "$DIRECTORY_FILE" | sed -E "s/^slug:[[:space:]]*'([^']*)'$/\1/")
+    if [[ "$entry" =~ header:[[:space:]]*true ]]; then
+      HEADER_SLUGS["/$slug"]=1
+    fi
+  done < <(sed -n '/^export const flatDirectory/,/^]/p' "$DIRECTORY_FILE" | tr '\n' ' ' | grep -oE '\{[^{}]*\}')
+
+  mapfile -t SORTED_DIRECTORY_KEYS < <(printf '%s\n' "${!DIRECTORY_SLUGS[@]}" | sort)
+  for key in "${SORTED_DIRECTORY_KEYS[@]}"; do
+    slug="${key#/}"
+
+    if [[ -n "${HEADER_SLUGS["$key"]+set}" ]]; then
+      # Headers with a non-empty slug are not links, so they must have at least one child entry.
+      # The root header (empty slug) links to the docs index page instead.
+      [[ -z "$slug" ]] && continue
+      has_child=false
+      for other in "${!DIRECTORY_SLUGS[@]}"; do
+        if [[ "$other" == "$key"/* ]]; then
+          has_child=true
+          break
+        fi
+      done
+      if ! $has_child; then
+        error "$DIRECTORY_FILE: Header entry with slug '$slug' has no child entries - leaf entries must not be headers"
+      fi
+    else
+      # Non-header entries are links, so they must point to an existing page
+      page_base="$DOCS_DIR/$slug"
+      [[ -z "$slug" ]] && page_base="$DOCS_DIR/index"
+      if [[ ! -f "${page_base}.mdx" ]] && [[ ! -f "${page_base%/}/index.mdx" ]]; then
+        error "$DIRECTORY_FILE: Entry with slug '$slug' has no matching .mdx file - it would link to a blank page"
+      fi
+    fi
+  done
 
   for file in "${MDX_FILES[@]}"; do
     is_excluded "$file" && continue
