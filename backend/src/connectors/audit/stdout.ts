@@ -6,7 +6,7 @@ import { type FileInterface, type FileInterfaceDoc, type FileWithScanResultsAggr
 import { type InferenceDoc } from '../../models/Inference.js'
 import { type ModelCardInterface, type ModelDoc, type ModelInterface } from '../../models/Model.js'
 import { type ImageTagRef, type ReleaseDoc } from '../../models/Release.js'
-import { type ResponseInterface } from '../../models/Response.js'
+import { type ReactionKindKeys, type ResponseInterface } from '../../models/Response.js'
 import { type ReviewInterface } from '../../models/Review.js'
 import { type ReviewRoleDoc } from '../../models/ReviewRole.js'
 import { type SchemaDoc, type SchemaInterface } from '../../models/Schema.js'
@@ -84,6 +84,12 @@ export class StdoutAuditConnector extends BaseAuditConnector {
   async onUpdateModelCard(req: Request, modelId: string, modelCard: ModelCardInterface) {
     this.checkEventType(AuditInfo.UpdateModelCard, req)
     const event = this.generateEvent(req, { modelId, version: modelCard.version })
+    req.log.info(event, req.audit.description)
+  }
+
+  async onImportModelCardText(req: Request, modelId: string) {
+    this.checkEventType(AuditInfo.ImportModelCardText, req)
+    const event = this.generateEvent(req, { modelId })
     req.log.info(event, req.audit.description)
   }
 
@@ -174,6 +180,12 @@ export class StdoutAuditConnector extends BaseAuditConnector {
   async onUpdateResponse(req: Request, responseId: string) {
     this.checkEventType(AuditInfo.UpdateResponse, req)
     const event = this.generateEvent(req, { id: responseId })
+    req.log.info(event, req.audit.description)
+  }
+
+  async onUpdateResponseReaction(req: Request, responseId: string, kind: ReactionKindKeys) {
+    this.checkEventType(AuditInfo.UpdateResponseReaction, req)
+    const event = this.generateEvent(req, { id: responseId, kind })
     req.log.info(event, req.audit.description)
   }
 

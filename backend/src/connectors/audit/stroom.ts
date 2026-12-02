@@ -7,7 +7,7 @@ import { type FileInterface, type FileInterfaceDoc, type FileWithScanResultsAggr
 import { type InferenceDoc } from '../../models/Inference.js'
 import { type ModelCardInterface, type ModelDoc, type ModelInterface } from '../../models/Model.js'
 import { type ImageTagRef, type ReleaseDoc } from '../../models/Release.js'
-import { type ResponseInterface } from '../../models/Response.js'
+import { type ReactionKindKeys, type ResponseInterface } from '../../models/Response.js'
 import { type ReviewInterface } from '../../models/Review.js'
 import { type ReviewRoleDoc } from '../../models/ReviewRole.js'
 import { type SchemaDoc, type SchemaInterface } from '../../models/Schema.js'
@@ -246,6 +246,10 @@ export class StroomAuditConnector extends BaseAuditConnector {
     this.auditGenericEvent(req, `${modelId}:${modelCard.version}`)
   }
 
+  async onImportModelCardText(req: Request, modelId: string): Promise<void> {
+    this.auditGenericEvent(req, modelId)
+  }
+
   async onCreateFile(req: Request, file: FileInterfaceDoc): Promise<void> {
     this.auditFileEvent(req, [file])
   }
@@ -307,6 +311,10 @@ export class StroomAuditConnector extends BaseAuditConnector {
   }
 
   async onUpdateResponse(req: Request, responseId: string): Promise<void> {
+    this.auditGenericEvent(req, responseId)
+  }
+
+  async onUpdateResponseReaction(req: Request, responseId: string, _kind: ReactionKindKeys): Promise<void> {
     this.auditGenericEvent(req, responseId)
   }
 

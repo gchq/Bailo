@@ -6,7 +6,7 @@ import { type FileInterface, type FileInterfaceDoc, type FileWithScanResultsAggr
 import { type InferenceDoc } from '../../models/Inference.js'
 import { type ModelCardInterface, type ModelDoc, type ModelInterface } from '../../models/Model.js'
 import { type ImageTagRef, type ReleaseDoc } from '../../models/Release.js'
-import { type ResponseInterface } from '../../models/Response.js'
+import { type ReactionKindKeys, type ResponseInterface } from '../../models/Response.js'
 import { type ReviewInterface } from '../../models/Review.js'
 import { type ReviewRoleDoc } from '../../models/ReviewRole.js'
 import { type SchemaDoc, type SchemaInterface } from '../../models/Schema.js'
@@ -32,6 +32,7 @@ export class SillyAuditConnector extends BaseAuditConnector {
   async onViewModelCard(_req: Request, _modelId: string, _modelCard: ModelCardInterface) {}
   async onViewModelCardRevisions(_req: Request, _modelId: string, _modelCards: ModelCardInterface[]) {}
   async onUpdateModelCard(_req: Request, _modelId: string, _modelCard: ModelCardInterface) {}
+  async onImportModelCardText(_req: Request, _modelId: string) {}
   async onCreateFile(_req: Request, _file: FileInterfaceDoc) {}
   async onViewFile(_req: Request, _file: FileInterfaceDoc) {}
   async onViewFiles(_req: Request, _modelId: string, _files: FileInterface[]) {}
@@ -46,6 +47,7 @@ export class SillyAuditConnector extends BaseAuditConnector {
   async onCreateCommentResponse(_req: Request, _responseInterface: ResponseInterface) {}
   async onViewResponses(_req: Request, _responseInters: ResponseInterface[]) {}
   async onUpdateResponse(_req: Request, _responseId: string) {}
+  async onUpdateResponseReaction(_req: Request, _responseId: string, _kind: ReactionKindKeys) {}
   async onCreateUserToken(_req: Request, _token: TokenDoc) {}
   async onViewUserTokens(_req: Request, _tokens: TokenDoc[]) {}
   async onDeleteUserToken(_req: Request, _token: TokenDoc) {}

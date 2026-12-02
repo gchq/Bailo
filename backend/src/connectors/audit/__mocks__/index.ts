@@ -11,6 +11,7 @@ const audit: Record<string, Mock> = {
   onViewModelCard: vi.fn(),
   onViewModelCardRevisions: vi.fn(),
   onUpdateModelCard: vi.fn(),
+  onImportModelCardText: vi.fn(),
 
   onCreateFile: vi.fn(),
   onViewFile: vi.fn(),
@@ -28,6 +29,7 @@ const audit: Record<string, Mock> = {
   onCreateReviewResponse: vi.fn(),
   onViewResponses: vi.fn(),
   onUpdateResponse: vi.fn(),
+  onUpdateResponseReaction: vi.fn(),
 
   onCreateUserToken: vi.fn(),
   onViewUserTokens: vi.fn(),
