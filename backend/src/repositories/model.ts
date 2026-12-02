@@ -117,7 +117,7 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
               ? { ...query, searchGrams: shortSearch ? { $regex: shortSearch, $options: 'i' } : { $in: queryGrams } }
               : query,
             searchProjection,
-          ).sort({ [params.sort ?? 'createdAt']: -1 })
+          ).sort({ [params.sort ?? 'updatedAt']: -1 })
           if (params.cursor !== undefined) {
             modelQuery.skip(params.cursor)
           }
@@ -168,7 +168,7 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
  */
 export function findModelsCursor(params: Omit<SearchModelsParams, 'cursor' | 'limit'>) {
   const query = buildModelsQuery(params)
-  const modelQuery = ModelModel.find(query, searchProjection).sort({ [params.sort ?? 'createdAt']: -1 })
+  const modelQuery = ModelModel.find(query, searchProjection).sort({ [params.sort ?? 'updatedAt']: -1 })
 
   return modelQuery.lean<ModelInterface>().cursor()
 }
