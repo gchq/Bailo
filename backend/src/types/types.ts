@@ -396,7 +396,7 @@ export type PaginationSortKind = (typeof PaginationSortKind)[number]
 export interface SearchPagination {
   sort?: PaginationSortKind
   cursor?: number
-  limit?: number
+  limit?: number | null
 }
 
 export type EntrySearchOptionsParams = Optional<EntrySearchOptions & SearchPagination>
@@ -418,7 +418,7 @@ export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown
   visibility: z.enum(EntryVisibility).optional(),
   sort: z.enum(PaginationSortKind).default('createdAt'),
   cursor: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().positive().max(100).default(20),
+  limit: z.coerce.number().int().positive().max(100).nullable().default(null),
 })
 
 export const EntryFilter = {

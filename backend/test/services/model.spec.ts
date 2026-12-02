@@ -394,6 +394,8 @@ describe('services > model', () => {
         schemaId: 'schema',
         allowTemplating: true,
         visibility: 'public',
+        cursor: 0,
+        limit: 20,
       })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith({
@@ -417,7 +419,7 @@ describe('services > model', () => {
     })
 
     test('passes titleOnly to the repository', async () => {
-      await searchModels({ dn: 'test' } as any, { search: 'search', titleOnly: true })
+      await searchModels({ dn: 'test' } as any, { search: 'search', titleOnly: true, cursor: 0, limit: 20 })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(expect.objectContaining({ titleOnly: true }))
     })
@@ -429,7 +431,7 @@ describe('services > model', () => {
       ])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true } as any])
 
-      const result = await searchModels(user, { search: 'a' })
+      const result = await searchModels(user, { search: 'a', cursor: 0, limit: 20 })
 
       expect(result.models).toMatchObject([{ id: 'a', name: 'A', tags: ['tag'], sourceModelId: 'source' }])
     })
@@ -441,7 +443,7 @@ describe('services > model', () => {
         { id: 'denied', settings: { mirror: {} } },
       ])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }, { success: false }] as any)
-      const result = await searchModels(user, {})
+      const result = await searchModels(user, { cursor: 0, limit: 20 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['allowed'])
     })
@@ -516,7 +518,7 @@ describe('services > model', () => {
       repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'a', settings: { mirror: {} } }])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
 
-      const result = await searchModels({ dn: 'test' } as any, { limit: 1 })
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 1 })
 
       expect(result.cursor).toBeNull()
     })
@@ -529,7 +531,7 @@ describe('services > model', () => {
       repositoryMocks.findModels.mockResolvedValueOnce([])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }, { success: false }] as any)
 
-      const result = await searchModels({ dn: 'test' } as any, { limit: 2 })
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 2 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['a'])
       expect(result.cursor).toBeNull()
@@ -554,7 +556,7 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntities.mockReturnValueOnce(['user:test', 'group:devs'])
 
-      await searchModels(user, { filters: ['mine'] })
+      await searchModels(user, { filters: ['mine'], cursor: 0, limit: 20 })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -567,7 +569,7 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntities.mockReturnValueOnce(['user:test'])
 
-      await searchModels(user, { filters: ['owner', 'consumer'] })
+      await searchModels(user, { filters: ['owner', 'consumer'], cursor: 0, limit: 20 })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -579,7 +581,7 @@ describe('services > model', () => {
     test('users filter with users only does not look up members', async () => {
       const user: any = { dn: 'test' }
 
-      await searchModels(user, { users: ['user:alice', 'user:bob'] })
+      await searchModels(user, { users: ['user:alice', 'user:bob'], cursor: 0, limit: 20 })
 
       expect(authenticationMocks.getEntityMembers).not.toHaveBeenCalled()
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(
@@ -591,7 +593,7 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntityMembers.mockResolvedValueOnce(['user:bob', 'user:carol'])
 
-      await searchModels(user, { users: ['user:alice', 'group:devs'] })
+      await searchModels(user, { users: ['user:alice', 'group:devs'], cursor: 0, limit: 20 })
 
       expect(authenticationMocks.getEntityMembers).toHaveBeenCalledTimes(1)
       expect(authenticationMocks.getEntityMembers).toHaveBeenCalledWith('group:devs')
@@ -609,7 +611,7 @@ describe('services > model', () => {
         Promise.resolve(entity === 'group:a' ? ['user:x'] : ['user:y']),
       )
 
-      await searchModels(user, { users: ['user:alice', 'group:a', 'group:b'] })
+      await searchModels(user, { users: ['user:alice', 'group:a', 'group:b'], cursor: 0, limit: 20 })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -626,7 +628,7 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntityMembers.mockResolvedValueOnce([])
 
-      await searchModels(user, { users: ['group:empty'] })
+      await searchModels(user, { users: ['group:empty'], cursor: 0, limit: 20 })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(
         expect.objectContaining({ collaboratorEntities: [], collaboratorGroups: [['group:empty']] }),
@@ -638,7 +640,12 @@ describe('services > model', () => {
       authenticationMocks.getEntityMembers.mockResolvedValueOnce(['user:bob'])
       authenticationMocks.getEntities.mockReturnValueOnce(['user'])
 
-      await searchModels(user, { users: ['user:alice', 'group:devs'], filters: ['mine'] })
+      await searchModels(user, {
+        users: ['user:alice', 'group:devs'],
+        filters: ['mine'],
+        cursor: 0,
+        limit: 20,
+      })
 
       expect(repositoryMocks.findModels).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -653,7 +660,9 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntityMembers.mockRejectedValueOnce(new Error('Unable to get members'))
 
-      await expect(searchModels(user, { users: ['group:devs'] })).rejects.toThrow('Unable to get members')
+      await expect(searchModels(user, { users: ['group:devs'], cursor: 0, limit: 20 })).rejects.toThrow(
+        'Unable to get members',
+      )
       expect(repositoryMocks.findModels).not.toHaveBeenCalled()
     })
 
@@ -672,7 +681,7 @@ describe('services > model', () => {
       authenticationMocks.hasRole.mockImplementation(() => true)
       repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'a', settings: { mirror: {} } }])
 
-      const result = await searchModels(user, { adminAccess: true })
+      const result = await searchModels(user, { adminAccess: true, cursor: 0, limit: 20 })
 
       expect(authorisation.models).not.toHaveBeenCalled()
       expect(result.models.map((model) => model.id)).toStrictEqual(['a'])

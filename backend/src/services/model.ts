@@ -390,8 +390,31 @@ async function searchLocalModels(
       }
     : undefined
 
-  const limit = opts.limit ?? 20
-  const pageCursor = opts.cursor ?? 0
+  const limit = opts.limit!
+  const pageCursor = opts.cursor!
+
+  if (limit === null) {
+    const allModels = await findModels({
+      kind: opts.kind,
+      organisations: opts.organisations,
+      states: opts.states,
+      libraries: opts.libraries,
+      task: opts.task,
+      schemaId: opts.schemaId,
+      allowTemplating: opts.allowTemplating,
+      visibility: opts.visibility,
+      collaboratorEntities,
+      collaboratorGroups,
+      collaboratorMatch,
+      search: opts.search,
+      titleOnly: opts.titleOnly,
+      sort: opts.sort,
+    })
+    const auths = opts.adminAccess ? [] : await authorisation.models(user, allModels, ModelAction.View)
+    const models = opts.adminAccess ? allModels : allModels.filter((_, i) => auths[i]?.success)
+    return { models, cursor: null }
+  }
+
   const pageOffset = pageCursor * limit
   let databaseCursor = 0
   let authorisedSkipped = 0
