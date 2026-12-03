@@ -1,5 +1,7 @@
 import { type Request, type Response } from 'express'
 
+import { AuditInfo } from '../../../connectors/audit/Base.js'
+import audit from '../../../connectors/audit/index.js'
 import { z } from '../../../lib/zod.js'
 import { ReactionKind, type ResponseInterface } from '../../../models/Response.js'
 import { updateResponseReaction } from '../../../services/response.js'
@@ -39,11 +41,13 @@ interface PatchResponseReactionResponse {
 
 export const patchResponseReaction = [
   async (req: Request, res: Response<PatchResponseReactionResponse>): Promise<void> => {
+    req.audit = AuditInfo.UpdateResponseReaction
     const {
       params: { responseId, kind },
     } = parse(req, patchResponseReactionSchema)
 
     const response = await updateResponseReaction(req.user, responseId, kind)
+    await audit.onUpdateResponseReaction(req, responseId, kind)
 
     res.json({
       response,

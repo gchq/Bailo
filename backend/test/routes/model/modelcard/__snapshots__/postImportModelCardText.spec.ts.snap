@@ -1,0 +1,34 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`routes > model > modelcard > postImportModelCardText > 200 > ok 1`] = `
+{
+  "metadata": {
+    "overview": {
+      "name": "My Model",
+    },
+  },
+  "warnings": [],
+}
+`;
+
+exports[`routes > model > modelcard > postImportModelCardText > 400 > missing text 1`] = `
+{
+  "error": {
+    "context": {
+      "errors": [
+        {
+          "code": "invalid_type",
+          "expected": "string",
+          "message": "Must provide model card text to import",
+          "path": [
+            "body",
+            "text",
+          ],
+        },
+      ],
+    },
+    "message": "Path: body.text - Message: Must provide model card text to import",
+    "name": "Bailo Error",
+  },
+}
+`;
