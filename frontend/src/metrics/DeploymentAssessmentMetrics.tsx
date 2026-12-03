@@ -7,7 +7,7 @@ import { type CellRenderFunction, MetricsBreakdownTable } from 'src/metrics/comp
 import { type DeploymentAssessmentSummary } from 'types/types'
 import { formatDateStringWithMinutes } from 'utils/dateUtils'
 
-const headers = ['DA ID', 'Name', 'Date Created', 'Deployment Risk Owner']
+const headers = ['Deployment Assessment ID', 'Name', 'Date Created', 'Deployment Risk Owner']
 
 type DARowType = Pick<DeploymentAssessmentSummary, 'id' | 'name' | 'createdAt' | 'owner'>
 
