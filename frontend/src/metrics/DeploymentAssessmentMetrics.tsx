@@ -5,15 +5,15 @@ import renderQueryState from 'src/common/renderQueryState'
 import UserDisplay from 'src/common/UserDisplay'
 import { type CellRenderFunction, MetricsBreakdownTable } from 'src/metrics/components/MetricsBreakdownTable'
 import { type DeploymentAssessmentSummary } from 'types/types'
-import { formatDateStringWithMinutes } from 'utils/dateUtils'
+import { formatDateString } from 'utils/dateUtils'
 
-const headers = ['Deployment Assessment ID', 'Name', 'Date Created', 'Deployment Risk Owner']
+const headers = ['Name', 'Date Created', 'Deployment Risk Owner', 'Draft Status']
 
-type DARowType = Pick<DeploymentAssessmentSummary, 'id' | 'name' | 'createdAt' | 'owner'>
+type DARowType = Pick<DeploymentAssessmentSummary, 'id' | 'draft' | 'name' | 'createdAt' | 'owner'>
 
 const tableRowFormat: CellRenderFunction<DARowType>[] = [
   (row) => (
-    <TableCell key={`${row.id}-id`} component='th' scope='row'>
+    <TableCell key={`${row.id}-id-name`} component='th' scope='row'>
       <Typography sx={{ maxWidth: '500px' }}>
         <Link
           href={`/deployment-assessments/${row.id}`}
@@ -21,13 +21,12 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
           rel='noopener noreferrer'
           sx={{ wordBreak: 'break-word' }}
         >
-          {row.id}
+          {row.name}
         </Link>
       </Typography>
     </TableCell>
   ),
-  (row) => <TableCell key={`${row.id}-name`}>{row.name}</TableCell>,
-  (row) => <TableCell key={`${row.id}-createdAt`}>{formatDateStringWithMinutes(row.createdAt)}</TableCell>,
+  (row) => <TableCell key={`${row.id}-createdAt`}>{formatDateString(row.createdAt)}</TableCell>,
   (row) => (
     <TableCell key={`${row.id}-owner`}>
       {row.owner && row.owner.length ? (
@@ -37,6 +36,7 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
       )}
     </TableCell>
   ),
+  (row) => <TableCell key={`${row.id}-draft`}>{row.draft ? 'Draft' : 'Published'}</TableCell>,
 ]
 
 export default function DeploymentAssessmentMetrics() {
@@ -52,6 +52,7 @@ export default function DeploymentAssessmentMetrics() {
         name: da.name,
         createdAt: da.createdAt,
         owner: da.owner,
+        draft: da.draft,
       })),
     [deploymentAssessments],
   )
