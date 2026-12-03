@@ -24,7 +24,7 @@ describe('routes > model > getModelsSearch', () => {
   })
 
   test('audit > expected call', async () => {
-    const fixture = createFixture(getModelsSearchSchema)
+    const fixture = createFixture(getModelsSearchSchema, { query: { allowTemplating: 'true', titleOnly: 'false' } })
     const res = await testGet(`/api/v2/models/search?${querystring.stringify(fixture.query)}`)
 
     expect(res.statusCode).toBe(200)

@@ -27,6 +27,9 @@ export interface SearchModelsParams {
   search?: string
   /** Skips the full text pass, so a search term only matches on name, description and tags. */
   titleOnly?: boolean
+  sort?: 'createdAt' | 'updatedAt'
+  cursor?: number
+  limit?: number
 }
 
 const searchProjection: ProjectionType<ModelDoc> = {
@@ -108,14 +111,21 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
   let results: ModelInterface[] =
     params.search && !queryGrams.length
       ? []
-      : await ModelModel.find(
-          queryGrams.length
-            ? { ...query, searchGrams: shortSearch ? { $regex: shortSearch, $options: 'i' } : { $in: queryGrams } }
-            : query,
-          searchProjection,
-        )
-          .sort({ updatedAt: -1 })
-          .lean<ModelInterface[]>()
+      : await ((): Promise<ModelInterface[]> => {
+          const modelQuery = ModelModel.find(
+            queryGrams.length
+              ? { ...query, searchGrams: shortSearch ? { $regex: shortSearch, $options: 'i' } : { $in: queryGrams } }
+              : query,
+            searchProjection,
+          ).sort({ [params.sort ?? 'updatedAt']: -1 })
+          if (params.cursor !== undefined) {
+            modelQuery.skip(params.cursor)
+          }
+          if (params.limit !== undefined) {
+            modelQuery.limit(params.limit)
+          }
+          return modelQuery.lean<ModelInterface[]>()
+        })()
 
   if (queryGrams.length) {
     results = results
@@ -132,13 +142,35 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
   }
 
   if (params.search && !params.titleOnly) {
-    const fullTextResults = await ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection)
-      .sort({ score: { $meta: 'textScore' } })
-      .lean<ModelInterface[]>()
+    const fullTextResults = await ((): Promise<ModelInterface[]> => {
+      const modelQuery = ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection).sort({
+        score: { $meta: 'textScore' },
+      })
+      if (params.cursor !== undefined) {
+        modelQuery.skip(params.cursor)
+      }
+      if (params.limit !== undefined) {
+        modelQuery.limit(params.limit)
+      }
+      return modelQuery.lean<ModelInterface[]>()
+    })()
 
     const alreadyFound = new Set(results.map((model) => model.id))
     results = results.concat(fullTextResults.filter((model) => !alreadyFound.has(model.id)))
   }
 
   return results
+}
+
+/**
+ * Streams models matching the filters in sort order. This is intended for
+ * consumers that need to inspect a large result set without materialising it.
+ *
+ * Note, this does not apply when using fuzzy search.
+ */
+export function findModelsCursor(params: Omit<SearchModelsParams, 'cursor' | 'limit'>) {
+  const query = buildModelsQuery(params)
+  const modelQuery = ModelModel.find(query, searchProjection).sort({ [params.sort ?? 'updatedAt']: -1 })
+
+  return modelQuery.lean<ModelInterface>().cursor()
 }
