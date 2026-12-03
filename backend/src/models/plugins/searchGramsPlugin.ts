@@ -130,4 +130,16 @@ export function searchGramsPlugin(schema: Schema, { fields }: SearchGramsOptions
       }
     }
   })
+
+  // searchGrams is internal search data, so keep it out of API responses, logs and audit events
+  // shortcut: replaces any existing transform on the schema, chain it here if a schema using this plugin ever needs one
+  for (const option of ['toJSON', 'toObject'] as const) {
+    schema.set(option, {
+      ...schema.get(option),
+      transform: (_doc, ret) => {
+        delete ret.searchGrams
+        return ret
+      },
+    })
+  }
 }
