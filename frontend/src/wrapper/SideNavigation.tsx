@@ -81,7 +81,8 @@ export default function SideNavigation({
   pageTopStyling = {},
 }: SideNavigationProps) {
   const [reviewCount, setReviewCount] = useState(0)
-  const { reviewCountHeader, isReviewsLoading, isReviewsError } = useHeadReviewRequestsForUser({
+  // The review count is only used for the badge, so loading and errors don't block or replace the navigation.
+  const { reviewCountHeader } = useHeadReviewRequestsForUser({
     open: true,
     kinds: [ReviewKind.RELEASE, ReviewKind.ACCESS],
   })
@@ -95,10 +96,6 @@ export default function SideNavigation({
     setReviewCount(reviewCountHeader)
   }, [onResetErrorMessage, reviewCountHeader, responses])
 
-  if (isReviewsError) {
-    return <MessageAlert message={isReviewsError.info.message} severity='error' />
-  }
-
   if (isResponsesError) {
     return <MessageAlert message={isResponsesError.info.message} severity='error' />
   }
@@ -107,7 +104,7 @@ export default function SideNavigation({
     <>
       {(isSmOrLarger || drawerOpen) && (
         <Drawer sx={pageTopStyling} variant='permanent' open={drawerOpen}>
-          {(isReviewsLoading || isResponsesLoading) && <Loading />}
+          {isResponsesLoading && <Loading />}
           <Toolbar
             sx={(theme) => ({
               marginTop: bannerVisible ? 4 : 0,
