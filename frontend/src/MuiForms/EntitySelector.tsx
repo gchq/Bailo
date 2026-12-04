@@ -3,15 +3,15 @@ import Autocomplete from '@mui/material/Autocomplete'
 import { useTheme } from '@mui/material/styles'
 import { type Registry, type RJSFSchema } from '@rjsf/utils'
 import { debounce } from 'lodash-es'
-import { type KeyboardEvent, type SyntheticEvent, useCallback, useMemo, useState } from 'react'
+import { type KeyboardEvent, type SyntheticEvent, useCallback, useContext, useState } from 'react'
 import CompareField from 'src/common/CompareField'
 import LimitedTextField from 'src/common/LimitedTextField'
 import UserDisplay from 'src/common/UserDisplay'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import getCompareFieldState from 'src/hooks/useCompareField'
 import { type EntityObject } from 'types/types'
 
-import { useGetCurrentUser, useListEntities } from '../../actions/user'
-import Loading from '../common/Loading'
+import { useListEntities } from '../../actions/user'
 import MessageAlert from '../MessageAlert'
 
 interface EntitySelectorProps {
@@ -52,15 +52,13 @@ export default function EntitySelector({
   const [userListQuery, setUserListQuery] = useState('')
 
   const { users, isUsersLoading, isUsersError } = useListEntities(userListQuery)
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
 
   const theme = useTheme()
 
-  const currentUserId = useMemo(() => (currentUser ? currentUser?.dn : ''), [currentUser])
-
   function defaultSelectedEntities(): EntityObject[] {
     if (registry && registry.formContext && registry.formContext.defaultCurrentUser) {
-      return [{ id: currentUserId, kind: 'user' }]
+      return [{ id: currentUser.dn, kind: 'user' }]
     }
     if (currentValue) {
       const updatedEntities: EntityObject[] = currentValue.filter(Boolean).map((value) => {
@@ -90,10 +88,6 @@ export default function EntitySelector({
     handleInputChange(event, value)
   }, 500)
 
-  if (isCurrentUserError) {
-    return <MessageAlert message={isCurrentUserError.info.message} severity='error' />
-  }
-
   if (isUsersError) {
     if (isUsersError.status !== 413) {
       return <MessageAlert message={isUsersError.info.message} severity='error' />
@@ -107,10 +101,6 @@ export default function EntitySelector({
   const compare = getCompareFieldState<string[]>(id, registry.formContext)
 
   const formatEntity = (val?: unknown): string | undefined => formatEntityValue(val as string[] | undefined)
-
-  if (isCurrentUserLoading) {
-    return <Loading />
-  }
 
   const filteredCurrentValue = currentValue.filter(Boolean)
 
@@ -128,7 +118,7 @@ export default function EntitySelector({
       {isUsersError && isUsersError.status === 413 && (
         <Typography color={theme.palette.error.main}>Too many results. Please refine your search.</Typography>
       )}
-      {currentUser && compare.editMode ? (
+      {compare.editMode ? (
         <>
           <Autocomplete<EntityObject, true, true>
             multiple
