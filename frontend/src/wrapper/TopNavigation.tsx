@@ -35,14 +35,14 @@ import ChristmasLights from 'src/wrapper/ChristmasLights'
 import Snowfall from 'src/wrapper/Snowfall'
 
 import bailoLogo from '../../public/logo-horizontal-light.png'
-import { type User } from '../../types/types'
+import { type UserV3 } from '../../types/types'
 import ExpandableButton from '../common/ExpandableButton'
 import Link from '../Link'
 
 export type TopNavigationProps = {
   toggleDrawer: () => void
   pageTopStyling?: CSSProperties
-  currentUser: User
+  currentUser: UserV3
 }
 
 interface AppBarProps extends MuiAppBarProps {
