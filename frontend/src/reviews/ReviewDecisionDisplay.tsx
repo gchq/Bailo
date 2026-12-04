@@ -23,7 +23,7 @@ type ReviewDecisionDisplayProps = {
   modelId: string
   onReplyButtonClick: (value: string) => void
   showReplyButton?: boolean
-  currentUser: UserV3 | undefined
+  currentUser: UserV3
   mutateResponses: () => void
 }
 
@@ -166,7 +166,7 @@ export default function ReviewDecisionDisplay({
             <Stack direction='row' sx={{ alignItems: 'center' }} spacing={1}>
               <Typography sx={{ fontWeight: 'bold' }}>{formatDateString(response.createdAt)}</Typography>
               {showReplyButton ||
-                (currentUser && currentUser.dn === username && (
+                (currentUser.dn === username && (
                   <IconButton onClick={(event) => setAnchorEl(event.currentTarget)} aria-label='Actions'>
                     <MoreHorizIcon />
                   </IconButton>
@@ -189,7 +189,7 @@ export default function ReviewDecisionDisplay({
       </Stack>
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
         {showReplyButton && <MenuItem onClick={() => handleReplyOnClick(comment)}>Reply</MenuItem>}
-        {currentUser && currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit comment</MenuItem>}
+        {currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit comment</MenuItem>}
       </Menu>
     </>
   )

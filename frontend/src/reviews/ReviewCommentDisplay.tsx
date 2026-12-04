@@ -16,7 +16,7 @@ type ReviewCommentDisplayProps = {
   response: ResponseInterface
   onReplyButtonClick: (value: string) => void
   showReplyButton?: boolean
-  currentUser: UserV3 | undefined
+  currentUser: UserV3
   mutateResponses: () => void
 }
 
@@ -148,7 +148,7 @@ export default function ReviewCommentDisplay({
       </Stack>
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
         {showReplyButton && <MenuItem onClick={() => handleReplyOnClick(comment)}>Reply</MenuItem>}
-        {currentUser && currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit</MenuItem>}
+        {currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit</MenuItem>}
       </Menu>
     </>
   )
