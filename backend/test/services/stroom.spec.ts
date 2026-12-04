@@ -4,6 +4,7 @@ import { type StroomEventObject } from '../../src/models/StroomEvent.js'
 import { processBatch, saveEvent } from '../../src/services/stroom.js'
 import config from '../../src/utils/config.js'
 import { getTypedModelMock } from '../testUtils/setupMongooseModelMocks.js'
+import { setTestConfig } from '../testUtils/setupTestConfig.js'
 
 const StroomEventModelMock = getTypedModelMock('StroomEventModel')
 
@@ -21,11 +22,6 @@ const mockStroomClient = vi.hoisted(() => ({
   sendEvents: vi.fn(),
 }))
 vi.mock('../../src/clients/stroom.js', () => mockStroomClient)
-
-const xmlMock = vi.hoisted(() => ({
-  create: vi.fn((_xmlObject?: unknown) => ({ end: vi.fn(() => '<Events />') })),
-}))
-vi.mock('xmlbuilder2', () => xmlMock)
 
 const idMock = vi.hoisted(() => ({
   longId: vi.fn(() => 'mock-batch-id'),
@@ -82,16 +78,15 @@ describe('services > stroom', () => {
 
     await processBatch()
 
-    expect(xmlMock.create).toHaveBeenCalledWith({
-      Events: {
-        '@xmlns': config.stroom.xmlns,
-        '@xmlns:stroom': 'stroom',
-        '@xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
-        '@xsi:schemaLocation': config.stroom.schemaLocation,
-        '@Version': config.stroom.version,
-        Event: [event, event],
-      },
-    })
+    expect(mockStroomClient.sendEvents).toHaveBeenCalledOnce()
+    const xml: string = mockStroomClient.sendEvents.mock.calls[0][0]
+    expect(xml).toContain(`<Events xmlns="${config.stroom.xmlns}"`)
+    expect(xml).toContain('xmlns:stroom="stroom"')
+    expect(xml).toContain('xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"')
+    expect(xml).toContain(`xsi:schemaLocation="${config.stroom.schemaLocation}"`)
+    expect(xml).toContain(`Version="${config.stroom.version}"`)
+    expect(xml.match(/<Event>/g)).toHaveLength(2)
+    expect(xml).toContain('<TypeId>ViewUserToken</TypeId>')
   })
 
   test('processBatch > log on failed events', async () => {
@@ -184,8 +179,8 @@ describe('services > stroom', () => {
       { _id: { $in: ['event-2'] }, batchId: 'mock-batch-id' },
       { batchId: '', inFlight: false, attempts: 4 },
     )
-    expect(xmlMock.create).toHaveBeenLastCalledWith({ Events: expect.objectContaining({ Event: [event] }) })
     expect(mockStroomClient.sendEvents).toHaveBeenCalledOnce()
+    expect(mockStroomClient.sendEvents.mock.calls[0][0].match(/<Event>/g)).toHaveLength(1)
     expect(StroomEventModelMock.deleteMany).toHaveBeenCalledWith({ batchId: 'mock-batch-id' })
     expect(logMock.error).toHaveBeenCalledWith(
       { error: expect.any(SyntaxError), stroomEventId: 'event-2' },
@@ -196,14 +191,6 @@ describe('services > stroom', () => {
 
   test('processBatch > sends the rest of the batch when an event is not well-formed XML', async () => {
     const invalidEvent = { EventDetail: { TypeId: 'invalid\u0001' } } as StroomEventObject
-    xmlMock.create.mockImplementation((xmlObject?: unknown) => ({
-      end: vi.fn(() => {
-        if (JSON.stringify(xmlObject).includes('\\u0001')) {
-          throw new Error('Text data contains invalid characters (well-formed required).')
-        }
-        return '<Events />'
-      }),
-    }))
     StroomEventModelMock.countDocuments.mockReturnValueOnce(0)
     StroomEventModelMock.lean.mockReturnValueOnce([
       { _id: 'event-0', event: JSON.stringify(invalidEvent) },
@@ -217,8 +204,10 @@ describe('services > stroom', () => {
       { _id: { $in: ['event-0'] }, batchId: 'mock-batch-id' },
       { batchId: '', inFlight: false, attempts: 4 },
     )
-    expect(xmlMock.create).toHaveBeenLastCalledWith({ Events: expect.objectContaining({ Event: [event] }) })
-    expect(mockStroomClient.sendEvents).toHaveBeenCalledWith('<Events />')
+    expect(mockStroomClient.sendEvents).toHaveBeenCalledOnce()
+    const xml: string = mockStroomClient.sendEvents.mock.calls[0][0]
+    expect(xml.match(/<Event>/g)).toHaveLength(1)
+    expect(xml).not.toContain('invalid')
     expect(StroomEventModelMock.deleteMany).toHaveBeenCalledWith({ batchId: 'mock-batch-id' })
     expect(logMock.warn).not.toHaveBeenCalled()
   })
@@ -238,17 +227,20 @@ describe('services > stroom', () => {
     expect(StroomEventModelMock.deleteMany).not.toHaveBeenCalled()
   })
 
-  test('processBatch > requires the batch XML to be well-formed', async () => {
-    const end = vi.fn(() => '<Events />')
-    xmlMock.create.mockReturnValue({ end })
+  test('processBatch > counts a batch XML build failure as a failed attempt', async () => {
+    setTestConfig({ stroom: { version: 'invalid\u0001' } })
     StroomEventModelMock.countDocuments.mockReturnValueOnce(0)
     StroomEventModelMock.lean.mockReturnValueOnce(candidateEvents)
     StroomEventModelMock.updateMany.mockReturnValueOnce({ matchedCount: 1 })
 
     await processBatch()
 
-    expect(end).toHaveBeenCalledWith({ wellFormed: true })
-    expect(end).not.toHaveBeenCalledWith()
+    expect(mockStroomClient.sendEvents).not.toHaveBeenCalled()
+    expect(StroomEventModelMock.updateMany).toHaveBeenLastCalledWith(
+      { batchId: 'mock-batch-id' },
+      { batchId: '', inFlight: false, $inc: { attempts: 1 } },
+    )
+    expect(StroomEventModelMock.deleteMany).not.toHaveBeenCalled()
   })
 
   test('processBatch > skips overlapping runs within the same process', async () => {
