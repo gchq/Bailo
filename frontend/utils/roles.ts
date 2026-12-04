@@ -1,4 +1,4 @@
-import { type EntryInterface, type EntryRole, type RoleKeys, type User, type UserV3 } from 'types/types'
+import { type EntryRole, type RoleKeys, type UserV3 } from 'types/types'
 
 export function getRoleDisplayName(roleShortName: string, entryRoles: EntryRole[]) {
   const role = entryRoles.find((role) => role.shortName === roleShortName)
@@ -6,10 +6,6 @@ export function getRoleDisplayName(roleShortName: string, entryRoles: EntryRole[
     return role.name
   }
   return roleShortName
-}
-
-export const getCurrentUserRoles = (entry: EntryInterface | undefined, currentUser: User | undefined) => {
-  return entry?.collaborators.find((collaborator) => collaborator.entity.split(':')[1] === currentUser?.dn)?.roles || []
 }
 
 export const isAuthorisedToCreateUntrustedModel = (currentUser: UserV3, requiredRole: RoleKeys): boolean => {
