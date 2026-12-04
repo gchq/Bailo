@@ -81,37 +81,22 @@ export default function SideNavigation({
   pageTopStyling = {},
 }: SideNavigationProps) {
   const [reviewCount, setReviewCount] = useState(0)
-  const {
-    reviewCountHeader: releaseReviewCountHeader,
-    isReviewsLoading: isReleaseReviewsLoading,
-    isReviewsError: isReleaseReviewsError,
-  } = useHeadReviewRequestsForUser(true, ReviewKind.RELEASE)
-  const {
-    reviewCountHeader: accessRequestReviewCountHeader,
-    isReviewsLoading: isAccessRequestReviewsLoading,
-    isReviewsError: isAccessRequestReviewsError,
-  } = useHeadReviewRequestsForUser(true, ReviewKind.ACCESS)
+  const { reviewCountHeader, isReviewsLoading, isReviewsError } = useHeadReviewRequestsForUser({
+    open: true,
+    kinds: [ReviewKind.RELEASE, ReviewKind.ACCESS],
+  })
   const { responses, isResponsesLoading, isResponsesError } = useGetUserResponses()
 
   const theme = useTheme()
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
   useEffect(() => {
-    async function fetchReviewCount() {
-      onResetErrorMessage()
-      const releaseCount = releaseReviewCountHeader ?? 0
-      const accessCount = accessRequestReviewCountHeader ?? 0
-      setReviewCount(releaseCount + accessCount)
-    }
-    fetchReviewCount()
-  }, [accessRequestReviewCountHeader, onResetErrorMessage, releaseReviewCountHeader, responses])
+    onResetErrorMessage()
+    setReviewCount(reviewCountHeader)
+  }, [onResetErrorMessage, reviewCountHeader, responses])
 
-  if (isReleaseReviewsError) {
-    return <MessageAlert message={isReleaseReviewsError.info.message} severity='error' />
-  }
-
-  if (isAccessRequestReviewsError) {
-    return <MessageAlert message={isAccessRequestReviewsError.info.message} severity='error' />
+  if (isReviewsError) {
+    return <MessageAlert message={isReviewsError.info.message} severity='error' />
   }
 
   if (isResponsesError) {
@@ -122,7 +107,7 @@ export default function SideNavigation({
     <>
       {(isSmOrLarger || drawerOpen) && (
         <Drawer sx={pageTopStyling} variant='permanent' open={drawerOpen}>
-          {(isReleaseReviewsLoading || isAccessRequestReviewsLoading || isResponsesLoading) && <Loading />}
+          {(isReviewsLoading || isResponsesLoading) && <Loading />}
           <Toolbar
             sx={(theme) => ({
               marginTop: bannerVisible ? 4 : 0,
