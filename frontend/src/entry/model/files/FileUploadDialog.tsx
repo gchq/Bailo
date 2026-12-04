@@ -1,7 +1,7 @@
 import styled from '@emotion/styled'
 import FileUpload from '@mui/icons-material/FileUpload'
 import FolderOpen from '@mui/icons-material/FolderOpen'
-import { Alert, Box, Button, Dialog, DialogContent, Divider, LinearProgress, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Dialog, DialogContent, Divider, Stack, Typography } from '@mui/material'
 import { postFileForModelId } from 'actions/file'
 import { type AxiosProgressEvent } from 'axios'
 import { type ChangeEvent, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -29,6 +29,7 @@ import {
   getFileUploadName,
   joinUploadPath,
   validateFolderPath,
+  validateUploadPath,
 } from 'utils/fileTreeUtils'
 import { plural } from 'utils/stringUtils'
 
@@ -67,8 +68,7 @@ export default function FileUploadDialog({
   const [failedFileUploads, setFailedFileUploads] = useState<FailedFileUpload[]>([])
   const [isFilesUploading, setIsFilesUploading] = useState(false)
   const [stagedFiles, setStagedFiles] = useState<StagedFileUpload[]>([])
-  const [currentFileUploadProgress, setCurrentFileUploadProgress] = useState<FileUploadProgress | undefined>(undefined)
-  const [uploadedFiles, setUploadedFiles] = useState<string[]>([])
+  const [uploadProgress, setUploadProgress] = useState<FileUploadProgress | undefined>(undefined)
   const [destinationPath, setDestinationPath] = useState(initialUploadPath)
   const folderInputRef = useRef<HTMLInputElement>(null)
 
@@ -85,6 +85,35 @@ export default function FileUploadDialog({
   }, [open, initialUploadPath])
 
   const destinationPathError = useMemo(() => validateFolderPath(destinationPath), [destinationPath])
+
+  // Validated against the path relative to the destination, as the destination is checked separately above
+  const uploadPathErrors = useMemo(() => {
+    const errors = new Map<string, string>()
+    for (const { relativePath } of stagedFiles) {
+      const error = validateUploadPath(relativePath)
+      if (error) {
+        errors.set(relativePath, error)
+      }
+    }
+    return errors
+  }, [stagedFiles])
+
+  // Closing the dialog mid-upload would leave the upload running in the background while the files it is
+  // writing can be deleted from the page, so the dialog stays open, and leaving the page asks first.
+  const handleDialogClose = useCallback(() => {
+    if (!isFilesUploading) {
+      onDialogClose()
+    }
+  }, [isFilesUploading, onDialogClose])
+
+  useEffect(() => {
+    if (!isFilesUploading) {
+      return
+    }
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
+  }, [isFilesUploading])
 
   const filesToBeUploaded: FileUploadWithMetadata[] = useMemo(
     () =>
@@ -141,12 +170,33 @@ export default function FileUploadDialog({
       setIsFilesUploading(true)
       setFailedFileUploads([])
 
-      for (const fileItem of filesToProcess) {
+      // Fixed when the upload starts, so the count and the bar describe the whole batch even as
+      // uploaded files are removed from the staged list
+      const totalFiles = filesToProcess.length
+      const totalBytes = filesToProcess.reduce((sum, fileItem) => sum + fileItem.file.size, 0)
+      let completedBytes = 0
+      const overallProgress = (bytesSent: number) =>
+        totalBytes > 0 ? Math.min(100, Math.floor(((completedBytes + bytesSent) * 100) / totalBytes)) : 0
+
+      for (const [index, fileItem] of filesToProcess.entries()) {
+        const fileName = fileItem.uploadPath || fileItem.file.name
+        const fileSize = fileItem.file.size
+        setUploadProgress({
+          fileName,
+          fileNumber: index + 1,
+          totalFiles,
+          awaitingResponse: false,
+          overallProgress: overallProgress(0),
+        })
         const handleUploadProgress = (progressEvent: AxiosProgressEvent) => {
-          if (progressEvent.total) {
-            const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-            setCurrentFileUploadProgress({ fileName: fileItem.file.name, uploadProgress: percentCompleted })
-          }
+          const bytesSent = Math.min(progressEvent.loaded, fileSize)
+          setUploadProgress({
+            fileName,
+            fileNumber: index + 1,
+            totalFiles,
+            awaitingResponse: progressEvent.total ? progressEvent.loaded >= progressEvent.total : false,
+            overallProgress: overallProgress(bytesSent),
+          })
         }
 
         try {
@@ -157,27 +207,24 @@ export default function FileUploadDialog({
             fileItem.metadata,
             fileItem.uploadPath,
           )
-          setCurrentFileUploadProgress(undefined)
           if (fileUploadResponse) {
             successfulFiles.push(fileUploadResponse.data.file)
-            setUploadedFiles((prev) => [...prev, fileItem.file.name])
             setStagedFiles((prev) => prev.filter((f) => f.relativePath !== fileItem.relativePath))
             mutateModelFiles()
-          } else {
-            setCurrentFileUploadProgress(undefined)
           }
         } catch (e) {
           const message = e instanceof Error ? e.message : 'Unknown upload error'
-          const failed = { fileName: fileItem.file.name, error: message }
+          const failed = { fileName, error: message }
           failedFiles.push(failed)
           setFailedFileUploads((prev) => [...prev, failed])
-          setCurrentFileUploadProgress(undefined)
         }
+        // A failed file still counts as processed, so the bar keeps moving towards the end of the batch
+        completedBytes += fileSize
       }
+      setUploadProgress(undefined)
       if (successfulFiles.length > 0) {
         onFilesUploaded?.(successfulFiles)
       }
-      setUploadedFiles([])
       setFailedFileUploads(failedFiles)
       setIsFilesUploading(false)
       if (failedFiles.length === 0) {
@@ -227,11 +274,19 @@ export default function FileUploadDialog({
       <FileToBeUploaded
         key={fileWithMetadata.uploadPath || fileWithMetadata.file.name}
         fileWithMetadata={fileWithMetadata}
+        error={uploadPathErrors.get(fileWithMetadata.relativePath)}
+        disabled={isFilesUploading}
         onFileMetadataChange={handleFileMetadataOnChange}
         onDelete={handleDeleteFileFromUploadList}
       />
     ))
-  }, [filesToBeUploaded, handleFileMetadataOnChange, handleDeleteFileFromUploadList])
+  }, [
+    filesToBeUploaded,
+    uploadPathErrors,
+    isFilesUploading,
+    handleFileMetadataOnChange,
+    handleDeleteFileFromUploadList,
+  ])
 
   const failedFileList = useMemo(
     () =>
@@ -252,7 +307,7 @@ export default function FileUploadDialog({
   )
 
   return (
-    <Dialog open={open} onClose={onDialogClose} maxWidth='md' fullWidth slots={{ transition: Transition }}>
+    <Dialog open={open} onClose={handleDialogClose} maxWidth='md' fullWidth slots={{ transition: Transition }}>
       <DialogContent>
         <Stack spacing={2}>
           <LimitedTextField
@@ -357,22 +412,10 @@ export default function FileUploadDialog({
               <Stack divider={<Divider />} spacing={1}>
                 {fileListToUpload}
               </Stack>
-              {currentFileUploadProgress && (
-                <>
-                  <LinearProgress
-                    variant={currentFileUploadProgress.uploadProgress < 100 ? 'determinate' : 'indeterminate'}
-                    value={currentFileUploadProgress.uploadProgress}
-                  />
-                  <FileUploadProgressDisplay
-                    currentFileUploadProgress={currentFileUploadProgress}
-                    uploadedFiles={uploadedFiles.length}
-                    totalFilesToUpload={filesToBeUploaded.length}
-                  />
-                </>
-              )}
+              {uploadProgress && <FileUploadProgressDisplay progress={uploadProgress} />}
               <Box sx={{ width: '100%' }}>
                 <Button
-                  disabled={filesToBeUploaded.length === 0 || !!destinationPathError}
+                  disabled={filesToBeUploaded.length === 0 || !!destinationPathError || uploadPathErrors.size > 0}
                   loading={isFilesUploading}
                   onClick={handleUploadClick}
                   variant='contained'
