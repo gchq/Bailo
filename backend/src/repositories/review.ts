@@ -13,6 +13,7 @@ export interface CountReviewsByModelParams {
 }
 
 export interface ModelReviewCount {
+  /** Projected to exactly the fields authorisation needs, so rows can be passed to `authorisation.models`. */
   model: Pick<ModelInterface, 'id' | 'kind' | 'visibility' | 'collaborators'>
   count: number
 }

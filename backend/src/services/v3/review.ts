@@ -106,7 +106,7 @@ export async function countReviewsForUser(
 
   const auths = await authorisation.models(
     user,
-    modelCounts.map(({ model }) => model as ModelInterface),
+    modelCounts.map(({ model }) => model),
     ModelAction.View,
   )
 
