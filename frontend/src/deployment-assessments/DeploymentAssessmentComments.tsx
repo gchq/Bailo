@@ -1,10 +1,9 @@
 import { Box, Button, Stack } from '@mui/material'
 import { postDeploymentAssessmentComment } from 'actions/deploymentAssessment'
-import { useGetCurrentUser } from 'actions/user'
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import Paginate from 'src/common/Paginate'
-import renderQueryState from 'src/common/renderQueryState'
 import RichTextEditor from 'src/common/RichTextEditor'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import MessageAlert from 'src/MessageAlert'
 import ReviewCommentDisplay from 'src/reviews/ReviewCommentDisplay'
 import { type ResponseInterface, ResponseKind } from 'types/types'
@@ -27,7 +26,7 @@ export default function DeploymentAssessmentComments({
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitLoading, setIsSubmitLoading] = useState(false)
 
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
 
   const comments = useMemo(() => responses.filter((response) => response.kind === ResponseKind.Comment), [responses])
 
@@ -42,11 +41,6 @@ export default function DeploymentAssessmentComments({
       setErrorMessage(await getErrorMessage(res))
     }
     setIsSubmitLoading(false)
-  }
-
-  const queryState = renderQueryState([isCurrentUserError], isCurrentUserLoading)
-  if (queryState) {
-    return queryState
   }
 
   return (

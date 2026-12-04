@@ -16,7 +16,6 @@ import {
 import { useGetEntry } from 'actions/entry'
 import { postFromSchema } from 'actions/modelCard'
 import { useGetSchemas } from 'actions/schema'
-import { useGetCurrentUser } from 'actions/user'
 import { useRouter } from 'next/router'
 import { useMemo, useState } from 'react'
 import EmptyBlob from 'src/common/EmptyBlob'
@@ -54,18 +53,12 @@ export default function SchemaSelect({ schemaKind, entry }: SchemaSelectProps) {
   const [loadingSchemaId, setLoadingSchemaId] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
   const { schemas, isSchemasLoading, isSchemasError } = useGetSchemas(schemaKind, false)
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
 
   // workaround different callers having different SWR cache keys
   const entryKind =
     entry?.kind && (MODEL_ENTRY_KINDS as EntryKindKeys[]).includes(entry.kind) ? MODEL_ENTRY_KINDS : entry?.kind
   // `useGetEntry(entry.id, MODEL_ENTRY_KINDS)` === `useGetModel(entry.id)`
   const { mutateEntry } = useGetEntry(entry?.id, entryKind)
-
-  const isLoadingData = useMemo(
-    () => isSchemasLoading || isCurrentUserLoading,
-    [isCurrentUserLoading, isSchemasLoading],
-  )
 
   const activeSchemas = useMemo(() => schemas.filter((schema) => schema.active), [schemas])
   const inactiveSchemas = useMemo(() => schemas.filter((schema) => !schema.active), [schemas])
@@ -91,24 +84,22 @@ export default function SchemaSelect({ schemaKind, entry }: SchemaSelectProps) {
       }
     }
     return async (newSchema: SchemaInterface) => {
-      if (currentUser) {
-        setErrorMessage('')
-        setLoadingSchemaId(newSchema.id)
+      setErrorMessage('')
+      setLoadingSchemaId(newSchema.id)
 
-        const response = await postFromSchema(entry.id, newSchema.id)
+      const response = await postFromSchema(entry.id, newSchema.id)
 
-        if (response.status && response.status < 400) {
-          await mutateEntry()
-          router.push(`/${entryKindForRedirect(entry.kind)}/${entry.id}`)
-        } else {
-          setErrorMessage(
-            typeof response.data === 'string' ? response.data : 'Unable to set up the schema. Please try again.',
-          )
-          setLoadingSchemaId(null)
-        }
+      if (response.status && response.status < 400) {
+        await mutateEntry()
+        router.push(`/${entryKindForRedirect(entry.kind)}/${entry.id}`)
+      } else {
+        setErrorMessage(
+          typeof response.data === 'string' ? response.data : 'Unable to set up the schema. Please try again.',
+        )
+        setLoadingSchemaId(null)
       }
     }
-  }, [schemaKind, entry, currentUser, mutateEntry, router])
+  }, [schemaKind, entry, mutateEntry, router])
 
   const activeSchemaButtons = useMemo(
     () =>
@@ -163,7 +154,6 @@ export default function SchemaSelect({ schemaKind, entry }: SchemaSelectProps) {
 
   const error = MultipleErrorWrapper(`Unable to load schema page`, {
     isSchemasError,
-    isCurrentUserError,
   })
   if (error) {
     return error
@@ -171,8 +161,8 @@ export default function SchemaSelect({ schemaKind, entry }: SchemaSelectProps) {
 
   return (
     <>
-      {isLoadingData && <Loading />}
-      {schemas && !isLoadingData && (
+      {isSchemasLoading && <Loading />}
+      {schemas && !isSchemasLoading && (
         <Container maxWidth='md'>
           <Paper sx={{ mx: 'auto', my: 4, p: 4 }}>
             <Link href={link}>
