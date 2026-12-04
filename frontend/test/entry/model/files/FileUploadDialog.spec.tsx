@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { deleteEntryFile } from 'actions/entry'
 import { postFileForModelId } from 'actions/file'
 import UserPermissionsContext from 'src/contexts/userPermissionsContext'
@@ -227,6 +227,124 @@ describe('FileUploadDialog', () => {
     })
 
     resolveUpload({ data: { file: { _id: 'abc' } } })
+  })
+
+  it('rejects a staged file whose name the backend would not accept, before anything is sent', async () => {
+    renderDialog('')
+
+    selectFile('weights\\test')
+
+    expect(await screen.findByText('Path should not contain backslashes')).toBeTruthy()
+    const uploadButton = screen.getByText('Upload files').closest('button') as HTMLButtonElement
+    expect(uploadButton.disabled).toBe(true)
+    fireEvent.click(uploadButton)
+    expect(postFileForModelId).not.toHaveBeenCalled()
+  })
+
+  it('allows the upload once the invalid file has been removed', async () => {
+    renderDialog('')
+
+    selectFile('weights\\test')
+    selectFile('model.bin')
+    fireEvent.click(await screen.findByLabelText('remove weights\\test from files to upload'))
+
+    const uploadButton = screen.getByText('Upload files').closest('button') as HTMLButtonElement
+    await waitFor(() => expect(uploadButton.disabled).toBe(false))
+  })
+
+  describe('while an upload is in progress', () => {
+    // Each upload waits until the test resolves it, so progress can be checked between files
+    function deferUploads() {
+      const pending: { resolve: () => void; reportProgress: (loaded: number, total: number) => void }[] = []
+      vi.mocked(postFileForModelId).mockImplementation(
+        (_modelId, _file, onUploadProgress, _metadata, uploadName) =>
+          new Promise((resolve) => {
+            pending.push({
+              resolve: () => resolve({ data: { file: { _id: uploadName, name: uploadName } } } as never),
+              reportProgress: (loaded, total) =>
+                onUploadProgress({ loaded, total, bytes: loaded, lengthComputable: true }),
+            })
+          }) as never,
+      )
+      return pending
+    }
+
+    it('keeps the total file count fixed as files finish uploading', async () => {
+      const pending = deferUploads()
+      renderDialog('')
+
+      selectFolder(['weights/a.bin', 'weights/b.bin', 'weights/c.bin'])
+      fireEvent.click(await screen.findByText('Upload files'))
+
+      expect(await screen.findByText('File 1 / 3 -')).toBeTruthy()
+      pending[0].resolve()
+      expect(await screen.findByText('File 2 / 3 -')).toBeTruthy()
+      pending[1].resolve()
+      expect(await screen.findByText('File 3 / 3 -')).toBeTruthy()
+      pending[2].resolve()
+    })
+
+    it('shows progress across the whole batch rather than the current file', async () => {
+      const pending = deferUploads()
+      renderDialog('')
+
+      // Every test file holds 13 bytes ('test contents'), so each is a third of the batch
+      selectFolder(['weights/a.bin', 'weights/b.bin', 'weights/c.bin'])
+      fireEvent.click(await screen.findByText('Upload files'))
+
+      await waitFor(() => expect(pending).toHaveLength(1))
+      act(() => pending[0].reportProgress(13, 13))
+      expect((await screen.findByTestId('overallUploadProgress')).textContent).toBe('33% complete')
+      expect(screen.getByText('waiting for response from server...')).toBeTruthy()
+
+      pending[0].resolve()
+      await waitFor(() => expect(pending).toHaveLength(2))
+      act(() => pending[1].reportProgress(13, 13))
+      await waitFor(() => expect(screen.getByTestId('overallUploadProgress').textContent).toBe('66% complete'))
+
+      pending[1].resolve()
+      await waitFor(() => expect(pending).toHaveLength(3))
+      pending[2].resolve()
+    })
+
+    it('cannot be closed until the upload finishes', async () => {
+      const pending = deferUploads()
+      const onDialogClose = vi.fn()
+      render(
+        <FileUploadDialog
+          model={testV2Model}
+          open
+          onDialogClose={onDialogClose}
+          mutateModelFiles={vi.fn()}
+          initialUploadPath=''
+        />,
+      )
+
+      selectFile('model.bin')
+      fireEvent.click(await screen.findByText('Upload files'))
+      await waitFor(() => expect(pending).toHaveLength(1))
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+      expect(onDialogClose).not.toHaveBeenCalled()
+
+      pending[0].resolve()
+      // A successful upload closes the dialog itself
+      await waitFor(() => expect(onDialogClose).toHaveBeenCalledTimes(1))
+    })
+
+    it('stops staged files being removed', async () => {
+      deferUploads()
+      renderDialog('')
+
+      selectFile('model.bin')
+      fireEvent.click(await screen.findByText('Upload files'))
+
+      await waitFor(() =>
+        expect((screen.getByLabelText('remove model.bin from files to upload') as HTMLButtonElement).disabled).toBe(
+          true,
+        ),
+      )
+    })
   })
 
   describe('uploading a file that already exists', () => {
