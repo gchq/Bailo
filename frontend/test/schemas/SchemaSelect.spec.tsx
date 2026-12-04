@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   useGetSchemas: vi.fn(),
-  useGetCurrentUser: vi.fn(),
   postFromSchema: vi.fn(),
   mutateEntry: vi.fn(),
   push: vi.fn(),
@@ -13,10 +12,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('actions/schema', () => ({
   useGetSchemas: mocks.useGetSchemas,
-}))
-
-vi.mock('actions/user', () => ({
-  useGetCurrentUser: mocks.useGetCurrentUser,
 }))
 
 vi.mock('actions/entry', () => ({
@@ -45,11 +40,6 @@ describe('SchemaSelect', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.useGetSchemas.mockReturnValue({ schemas: [schema], isSchemasLoading: false, isSchemasError: undefined })
-    mocks.useGetCurrentUser.mockReturnValue({
-      currentUser: { dn: 'user' },
-      isCurrentUserLoading: false,
-      isCurrentUserError: undefined,
-    })
     mocks.mutateEntry.mockResolvedValue(undefined)
   })
 
