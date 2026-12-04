@@ -12,9 +12,8 @@ import ListAltIcon from '@mui/icons-material/ListAlt'
 import { Divider, List, ListItem, ListItemButton, ListItemIcon, Stack, Toolbar, useMediaQuery } from '@mui/material'
 import MuiDrawer from '@mui/material/Drawer'
 import { styled, useTheme } from '@mui/material/styles'
-import { useGetUserResponses } from 'actions/response'
 import { useHeadReviewRequestsForUser } from 'actions/review'
-import { type CSSProperties, useEffect, useState } from 'react'
+import { type CSSProperties } from 'react'
 import Loading from 'src/common/Loading'
 import PythonIcon from 'src/common/PythonIcon'
 import MessageAlert from 'src/MessageAlert'
@@ -66,8 +65,6 @@ export interface SideNavigationProps {
   page: string
   bannerVisible: boolean
   toggleDrawer: () => void
-  onError: (errorMessage: string) => void
-  onResetErrorMessage: () => void
   drawerOpen?: boolean
   pageTopStyling?: CSSProperties
 }
@@ -76,11 +73,9 @@ export default function SideNavigation({
   page,
   bannerVisible,
   toggleDrawer,
-  onResetErrorMessage,
   drawerOpen = false,
   pageTopStyling = {},
 }: SideNavigationProps) {
-  const [reviewCount, setReviewCount] = useState(0)
   const {
     reviewCountHeader: releaseReviewCountHeader,
     isReviewsLoading: isReleaseReviewsLoading,
@@ -91,20 +86,11 @@ export default function SideNavigation({
     isReviewsLoading: isAccessRequestReviewsLoading,
     isReviewsError: isAccessRequestReviewsError,
   } = useHeadReviewRequestsForUser(true, ReviewKind.ACCESS)
-  const { responses, isResponsesLoading, isResponsesError } = useGetUserResponses()
 
   const theme = useTheme()
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
-  useEffect(() => {
-    async function fetchReviewCount() {
-      onResetErrorMessage()
-      const releaseCount = releaseReviewCountHeader ?? 0
-      const accessCount = accessRequestReviewCountHeader ?? 0
-      setReviewCount(releaseCount + accessCount)
-    }
-    fetchReviewCount()
-  }, [accessRequestReviewCountHeader, onResetErrorMessage, releaseReviewCountHeader, responses])
+  const reviewCount = releaseReviewCountHeader + accessRequestReviewCountHeader
 
   if (isReleaseReviewsError) {
     return <MessageAlert message={isReleaseReviewsError.info.message} severity='error' />
@@ -114,15 +100,11 @@ export default function SideNavigation({
     return <MessageAlert message={isAccessRequestReviewsError.info.message} severity='error' />
   }
 
-  if (isResponsesError) {
-    return <MessageAlert message={isResponsesError.info.message} severity='error' />
-  }
-
   return (
     <>
       {(isSmOrLarger || drawerOpen) && (
         <Drawer sx={pageTopStyling} variant='permanent' open={drawerOpen}>
-          {(isReleaseReviewsLoading || isAccessRequestReviewsLoading || isResponsesLoading) && <Loading />}
+          {(isReleaseReviewsLoading || isAccessRequestReviewsLoading) && <Loading />}
           <Toolbar
             sx={(theme) => ({
               marginTop: bannerVisible ? 4 : 0,
