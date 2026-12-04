@@ -18,7 +18,6 @@ import {
   Stack,
   Toolbar,
   Tooltip,
-  Typography,
 } from '@mui/material'
 import MuiAppBar, { type AppBarProps as MuiAppBarProps } from '@mui/material/AppBar'
 import { alpha, styled, useTheme } from '@mui/material/styles'
@@ -200,58 +199,52 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
                   </IconButton>
                 </Tooltip>
                 {showChristmas && snowToggleButton}
-                {currentUser ? (
-                  <>
-                    <Tooltip title='User settings'>
-                      <IconButton
-                        sx={{
-                          color: 'white',
-                          backgroundColor: alpha(theme.palette.common.white, 0.15),
-                          '&:hover, &:focus': {
-                            backgroundColor: alpha(theme.palette.common.white, 0.25),
-                          },
-                          textTransform: 'capitalize',
-                          height: 'max-content',
-                        }}
-                        onClick={handleUserMenuClicked}
-                        data-test='userMenuButton'
-                        aria-label='User menu dropdown button'
-                      >
-                        <Person />
-                      </IconButton>
-                    </Tooltip>
-                    <Menu
-                      disableScrollLock
-                      anchorEl={userMenuAnchorEl}
-                      open={actionOpen}
-                      onClose={handleMenuClose}
-                      role='menu'
-                    >
-                      <MenuItem component='a' data-test='settingsLink' role='menuitem' href='/settings'>
-                        <ListItemIcon>
-                          <Settings fontSize='small' />
-                        </ListItemIcon>
-                        <ListItemText>Settings</ListItemText>
-                      </MenuItem>
-                      {uiConfig.syOps.enabled && (
-                        <MenuItem component='a' href={uiConfig.syOps.href} data-test='syOpsLink' role='menuitem'>
-                          <ListItemIcon>
-                            <SettingsSuggestTwoToneIcon fontSize='small' />
-                          </ListItemIcon>
-                          <ListItemText>SyOps</ListItemText>
-                        </MenuItem>
-                      )}
-                      <MenuItem component='a' href='/api/logout' data-test='logoutLink' role='menuitem'>
-                        <ListItemIcon>
-                          <LogoutIcon fontSize='small' />
-                        </ListItemIcon>
-                        <ListItemText>Sign out</ListItemText>
-                      </MenuItem>
-                    </Menu>
-                  </>
-                ) : (
-                  <Typography variant='caption'>Loading...</Typography>
-                )}
+                <Tooltip title='User settings'>
+                  <IconButton
+                    sx={{
+                      color: 'white',
+                      backgroundColor: alpha(theme.palette.common.white, 0.15),
+                      '&:hover, &:focus': {
+                        backgroundColor: alpha(theme.palette.common.white, 0.25),
+                      },
+                      textTransform: 'capitalize',
+                      height: 'max-content',
+                    }}
+                    onClick={handleUserMenuClicked}
+                    data-test='userMenuButton'
+                    aria-label='User menu dropdown button'
+                  >
+                    <Person />
+                  </IconButton>
+                </Tooltip>
+                <Menu
+                  disableScrollLock
+                  anchorEl={userMenuAnchorEl}
+                  open={actionOpen}
+                  onClose={handleMenuClose}
+                  role='menu'
+                >
+                  <MenuItem component='a' data-test='settingsLink' role='menuitem' href='/settings'>
+                    <ListItemIcon>
+                      <Settings fontSize='small' />
+                    </ListItemIcon>
+                    <ListItemText>Settings</ListItemText>
+                  </MenuItem>
+                  {uiConfig.syOps.enabled && (
+                    <MenuItem component='a' href={uiConfig.syOps.href} data-test='syOpsLink' role='menuitem'>
+                      <ListItemIcon>
+                        <SettingsSuggestTwoToneIcon fontSize='small' />
+                      </ListItemIcon>
+                      <ListItemText>SyOps</ListItemText>
+                    </MenuItem>
+                  )}
+                  <MenuItem component='a' href='/api/logout' data-test='logoutLink' role='menuitem'>
+                    <ListItemIcon>
+                      <LogoutIcon fontSize='small' />
+                    </ListItemIcon>
+                    <ListItemText>Sign out</ListItemText>
+                  </MenuItem>
+                </Menu>
               </Stack>
             </Stack>
           </Box>
@@ -296,60 +289,54 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
                 />
                 {showChristmas && snowToggleButton}
                 <DocsSearch renderDialog={false} onOpen={() => setDocsSearchOpen(true)} />
-                {currentUser ? (
-                  <>
-                    <Button
-                      startIcon={<Person />}
-                      endIcon={actionOpen ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
-                      sx={{
-                        color: 'white',
-                        backgroundColor: alpha(theme.palette.common.white, 0.15),
-                        '&:hover, &:focus': {
-                          backgroundColor: alpha(theme.palette.common.white, 0.25),
-                        },
-                        textTransform: 'capitalize',
-                      }}
-                      onClick={handleUserMenuClicked}
-                      data-test='userMenuButton'
-                      aria-describedby='user-menu-button-description'
-                    >
-                      <UserDisplay dn={currentUser.dn} hidePopover />
-                      <Box component='span' id='user-menu-button-description' sx={visuallyHidden}>
-                        user menu dropdown button
-                      </Box>
-                    </Button>
-                    <Menu
-                      disableScrollLock
-                      anchorEl={userMenuAnchorEl}
-                      open={actionOpen}
-                      onClose={handleMenuClose}
-                      role='menu'
-                    >
-                      <MenuItem component='a' data-test='settingsLink' role='menuitem' href='/settings'>
-                        <ListItemIcon>
-                          <Settings fontSize='small' />
-                        </ListItemIcon>
-                        <ListItemText>Settings</ListItemText>
-                      </MenuItem>
-                      {uiConfig.syOps.enabled && (
-                        <MenuItem component='a' href={uiConfig.syOps.href} data-test='syOpsLink' role='menuitem'>
-                          <ListItemIcon>
-                            <SettingsSuggestTwoToneIcon fontSize='small' />
-                          </ListItemIcon>
-                          <ListItemText>SyOps</ListItemText>
-                        </MenuItem>
-                      )}
-                      <MenuItem component='a' href='/api/logout' data-test='logoutLink' role='menuitem'>
-                        <ListItemIcon>
-                          <LogoutIcon fontSize='small' />
-                        </ListItemIcon>
-                        <ListItemText>Sign out</ListItemText>
-                      </MenuItem>
-                    </Menu>
-                  </>
-                ) : (
-                  <Typography variant='caption'>Loading...</Typography>
-                )}
+                <Button
+                  startIcon={<Person />}
+                  endIcon={actionOpen ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
+                  sx={{
+                    color: 'white',
+                    backgroundColor: alpha(theme.palette.common.white, 0.15),
+                    '&:hover, &:focus': {
+                      backgroundColor: alpha(theme.palette.common.white, 0.25),
+                    },
+                    textTransform: 'capitalize',
+                  }}
+                  onClick={handleUserMenuClicked}
+                  data-test='userMenuButton'
+                  aria-describedby='user-menu-button-description'
+                >
+                  <UserDisplay dn={currentUser.dn} hidePopover />
+                  <Box component='span' id='user-menu-button-description' sx={visuallyHidden}>
+                    user menu dropdown button
+                  </Box>
+                </Button>
+                <Menu
+                  disableScrollLock
+                  anchorEl={userMenuAnchorEl}
+                  open={actionOpen}
+                  onClose={handleMenuClose}
+                  role='menu'
+                >
+                  <MenuItem component='a' data-test='settingsLink' role='menuitem' href='/settings'>
+                    <ListItemIcon>
+                      <Settings fontSize='small' />
+                    </ListItemIcon>
+                    <ListItemText>Settings</ListItemText>
+                  </MenuItem>
+                  {uiConfig.syOps.enabled && (
+                    <MenuItem component='a' href={uiConfig.syOps.href} data-test='syOpsLink' role='menuitem'>
+                      <ListItemIcon>
+                        <SettingsSuggestTwoToneIcon fontSize='small' />
+                      </ListItemIcon>
+                      <ListItemText>SyOps</ListItemText>
+                    </MenuItem>
+                  )}
+                  <MenuItem component='a' href='/api/logout' data-test='logoutLink' role='menuitem'>
+                    <ListItemIcon>
+                      <LogoutIcon fontSize='small' />
+                    </ListItemIcon>
+                    <ListItemText>Sign out</ListItemText>
+                  </MenuItem>
+                </Menu>
               </Stack>
             </Stack>
           </Box>
