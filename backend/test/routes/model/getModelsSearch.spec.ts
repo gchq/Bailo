@@ -37,6 +37,11 @@ describe('routes > model > getModelsSearch', () => {
     const res = await testGet('/api/v2/models/search?search=model&limit=5&cursor=10')
 
     expect(res.statusCode).toBe(200)
-    expect(searchModels).toHaveBeenCalledWith(expect.anything(), { search: 'model' })
+    expect(searchModels).toHaveBeenCalledWith(expect.anything(), {
+      search: 'model',
+      sort: 'updatedAt',
+      cursor: 0,
+      limit: null,
+    })
   })
 })

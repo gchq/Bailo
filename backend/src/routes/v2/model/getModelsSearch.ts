@@ -4,7 +4,12 @@ import { EntrySearchOptionsWithoutPaginationSchema } from '../../../types/types.
 import { createGetModelsSearch, getModelsSearchPathSpec } from '../../v3/model/getModelsSearch.js'
 
 const getModelsSearchSchema = z.object({
-  query: EntrySearchOptionsWithoutPaginationSchema,
+  query: EntrySearchOptionsWithoutPaginationSchema.transform((query) => ({
+    ...query,
+    sort: 'updatedAt' as const,
+    cursor: 0,
+    limit: null,
+  })),
 })
 
 const getModelsSearchPathSpecV2 = {
