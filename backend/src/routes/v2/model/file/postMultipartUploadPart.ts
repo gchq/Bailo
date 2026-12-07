@@ -50,7 +50,7 @@ interface PostMultipartUploadPart {
 
 export const postMultipartUploadPart = [
   async (req: Request, res: Response<PostMultipartUploadPart>): Promise<void> => {
-    req.audit = AuditInfo.CreateFile
+    req.audit = AuditInfo.UpdateFile
     const {
       params: { modelId },
       query: { fileId, uploadId, partNumber },

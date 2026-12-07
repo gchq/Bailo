@@ -6,7 +6,7 @@ import { type FileInterface, type FileWithScanResultsAggregate } from '../../mod
 import { type InferenceDoc } from '../../models/Inference.js'
 import { type ModelCardInterface, type ModelDoc, type ModelInterface } from '../../models/Model.js'
 import { type ImageTagRef, type ReleaseDoc } from '../../models/Release.js'
-import { type ResponseInterface } from '../../models/Response.js'
+import { type ReactionKindKeys, type ResponseInterface } from '../../models/Response.js'
 import { type ReviewInterface } from '../../models/Review.js'
 import { type ReviewRoleDoc } from '../../models/ReviewRole.js'
 import { type SchemaDoc, type SchemaInterface } from '../../models/Schema.js'
@@ -111,7 +111,7 @@ export const AuditInfo = {
   ImportModelCardText: {
     typeId: 'ImportModelCardText',
     description: 'Model Card Text Imported',
-    auditKind: AuditKind.Update,
+    auditKind: AuditKind.View,
     resourceKind: ResourceKind.ModelCard,
   },
 
@@ -394,6 +394,12 @@ export const AuditInfo = {
     auditKind: AuditKind.Update,
     resourceKind: ResourceKind.Response,
   },
+  UpdateResponseReaction: {
+    typeId: 'UpdateResponseReaction',
+    description: 'Updated a reaction on a response',
+    auditKind: AuditKind.Update,
+    resourceKind: ResourceKind.Response,
+  },
   CreateReviewRole: {
     typeId: 'CreateReviewRole',
     description: 'Created a new review role',
@@ -535,6 +541,7 @@ export abstract class BaseAuditConnector {
   abstract onViewModelCard(req: Request, modelId: string, modelCard: ModelCardInterface): Promise<void>
   abstract onViewModelCardRevisions(req: Request, modelId: string, modelCards: ModelCardInterface[]): Promise<void>
   abstract onUpdateModelCard(req: Request, modelId: string, modelCard: ModelCardInterface): Promise<void>
+  abstract onImportModelCardText(req: Request, modelId: string): Promise<void>
 
   abstract onCreateFile(req: Request, file: FileInterface): Promise<void>
   abstract onViewFile(req: Request, file: FileInterface): Promise<void>
@@ -552,6 +559,7 @@ export abstract class BaseAuditConnector {
   abstract onCreateReviewResponse(req: Request, response: ResponseInterface): Promise<void>
   abstract onViewResponses(req: Request, responseInterfaces: ResponseInterface[]): Promise<void>
   abstract onUpdateResponse(req: Request, responseId: string): Promise<void>
+  abstract onUpdateResponseReaction(req: Request, responseId: string, kind: ReactionKindKeys): Promise<void>
 
   abstract onCreateUserToken(req: Request, token: TokenDoc): Promise<void>
   abstract onViewUserTokens(req: Request, tokens: TokenDoc[]): Promise<void>

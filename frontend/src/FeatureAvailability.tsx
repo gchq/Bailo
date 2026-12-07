@@ -7,7 +7,13 @@ import MessageAlert from 'src/MessageAlert'
 import { ArtefactKind, FederationState, type ScanInfoInterface, type UiConfig } from 'types/types'
 
 type ConfigFeatureKey =
-  'inference' | 'modelMirrorImport' | 'untrustedModel' | 'llmImport' | 'fileScanning' | 'imageScanning'
+  | 'inference'
+  | 'modelMirrorImport'
+  | 'modelMirrorExport'
+  | 'untrustedModel'
+  | 'llmImport'
+  | 'fileScanning'
+  | 'imageScanning'
 
 export type FeatureKey = ConfigFeatureKey | 'federation'
 
@@ -18,7 +24,14 @@ type FeatureDetails = {
 
 const features: Record<ConfigFeatureKey, FeatureDetails> = {
   inference: { name: 'Inferencing', isEnabled: (uiConfig) => !!uiConfig.inference?.enabled },
-  modelMirrorImport: { name: 'Model mirroring', isEnabled: (uiConfig) => !!uiConfig.modelMirror?.import?.enabled },
+  modelMirrorImport: {
+    name: 'Model mirror importing',
+    isEnabled: (uiConfig) => !!uiConfig.modelMirror?.import?.enabled,
+  },
+  modelMirrorExport: {
+    name: 'Model mirror exporting',
+    isEnabled: (uiConfig) => !!uiConfig.modelMirror?.export?.enabled,
+  },
   untrustedModel: { name: 'Untrusted models', isEnabled: (uiConfig) => !!uiConfig.untrustedModel?.enabled },
   llmImport: { name: 'LLM import', isEnabled: (uiConfig) => !!uiConfig.llmImport?.enabled },
   fileScanning: {

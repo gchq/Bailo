@@ -8,7 +8,7 @@ import UserAvatar from 'src/common/UserAvatar'
 import UserDisplay from 'src/common/UserDisplay'
 import MessageAlert from 'src/MessageAlert'
 import EditableReviewComment from 'src/reviews/EditableReviewComment'
-import { type EntityKind, type ResponseInterface, type User } from 'types/types'
+import { type EntityKind, type ResponseInterface, type UserV3 } from 'types/types'
 import { formatDateString } from 'utils/dateUtils'
 import { getErrorMessage } from 'utils/fetcher'
 
@@ -16,7 +16,7 @@ type ReviewCommentDisplayProps = {
   response: ResponseInterface
   onReplyButtonClick: (value: string) => void
   showReplyButton?: boolean
-  currentUser: User | undefined
+  currentUser: UserV3
   mutateResponses: () => void
 }
 
@@ -148,7 +148,7 @@ export default function ReviewCommentDisplay({
       </Stack>
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
         {showReplyButton && <MenuItem onClick={() => handleReplyOnClick(comment)}>Reply</MenuItem>}
-        {currentUser && currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit</MenuItem>}
+        {currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit</MenuItem>}
       </Menu>
     </>
   )

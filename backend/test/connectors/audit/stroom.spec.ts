@@ -187,6 +187,11 @@ describe('connectors > audit > stroom', () => {
     expect(mockStroomService.saveEvent.mock.calls.at(0)).toMatchSnapshot()
   })
 
+  test('onImportModelCardText > save expected event', async () => {
+    await connector.onImportModelCardText(viewEventRequest, 'test-model')
+    expect(mockStroomService.saveEvent.mock.calls.at(0)).toMatchSnapshot()
+  })
+
   test('onCreateFile > save expected event', async () => {
     await connector.onCreateFile(createEventRequest, {
       _id: 'test-file',
@@ -259,6 +264,11 @@ describe('connectors > audit > stroom', () => {
   })
   test('onUpdateResponse > save expected event', async () => {
     await connector.onUpdateResponse(updateEventRequest, 'acb')
+    expect(mockStroomService.saveEvent.mock.calls.at(0)).toMatchSnapshot()
+  })
+
+  test('onUpdateResponseReaction > save expected event', async () => {
+    await connector.onUpdateResponseReaction(updateEventRequest, 'acb', 'like')
     expect(mockStroomService.saveEvent.mock.calls.at(0)).toMatchSnapshot()
   })
 

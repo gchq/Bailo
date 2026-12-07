@@ -1140,6 +1140,39 @@ exports[`connectors > audit > stroom > onError > save expected event for View er
 ]
 `;
 
+exports[`connectors > audit > stroom > onImportModelCardText > save expected event 1`] = `
+[
+  {
+    "EventDetail": {
+      "TypeId": "TestType",
+      "View": {
+        "Object": {
+          "Description": "test description",
+          "Id": "test-model",
+          "Name": "testKind",
+        },
+      },
+    },
+    "EventSource": {
+      "Device": {
+        "IPAddress": "127.0.0.1",
+      },
+      "Generator": "Generator",
+      "System": {
+        "Environment": "local",
+        "Name": "bailo",
+      },
+      "User": {
+        "Id": "test-dn",
+      },
+    },
+    "EventTime": {
+      "TimeCreated": "1970-01-01T00:00:00.000Z",
+    },
+  },
+]
+`;
+
 exports[`connectors > audit > stroom > onSearchModel > save expected event 1`] = `
 [
   {
@@ -1442,6 +1475,41 @@ exports[`connectors > audit > stroom > onUpdateRelease > save expected event 1`]
 `;
 
 exports[`connectors > audit > stroom > onUpdateResponse > save expected event 1`] = `
+[
+  {
+    "EventDetail": {
+      "TypeId": "TestType",
+      "Update": {
+        "After": {
+          "Object": {
+            "Description": "test description",
+            "Id": "acb",
+            "Name": "testKind",
+          },
+        },
+      },
+    },
+    "EventSource": {
+      "Device": {
+        "IPAddress": "127.0.0.1",
+      },
+      "Generator": "Generator",
+      "System": {
+        "Environment": "local",
+        "Name": "bailo",
+      },
+      "User": {
+        "Id": "test-dn",
+      },
+    },
+    "EventTime": {
+      "TimeCreated": "1970-01-01T00:00:00.000Z",
+    },
+  },
+]
+`;
+
+exports[`connectors > audit > stroom > onUpdateResponseReaction > save expected event 1`] = `
 [
   {
     "EventDetail": {
