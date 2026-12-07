@@ -15,14 +15,18 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
   (row) => (
     <TableCell key={`${row.id}-id-name`} component='th' scope='row'>
       <Typography sx={{ maxWidth: '500px' }}>
-        <Link
-          href={`/deployment-assessments/${row.id}`}
-          target='_blank'
-          rel='noopener noreferrer'
-          sx={{ wordBreak: 'break-word' }}
-        >
-          {row.name}
-        </Link>
+        {row.draft ? (
+          row.name
+        ) : (
+          <Link
+            href={`/deployment-assessments/${row.id}`}
+            target='_blank'
+            rel='noopener noreferrer'
+            sx={{ wordBreak: 'break-word' }}
+          >
+            {row.name}
+          </Link>
+        )}
       </Typography>
     </TableCell>
   ),
