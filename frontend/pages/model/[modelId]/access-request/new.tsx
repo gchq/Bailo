@@ -3,9 +3,9 @@ import { Typography } from '@mui/material'
 import { postAccessRequest } from 'actions/accessRequest'
 import { useGetModel } from 'actions/entry'
 import { useGetSchema } from 'actions/schema'
-import { useGetCurrentUser } from 'actions/user'
 import { useRouter } from 'next/router'
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import MultipleErrorWrapper from 'src/errors/MultipleErrorWrapper'
 import SchemaFormPage from 'src/schemas/SchemaFormPage'
 import { type SplitSchemaNoRender } from 'types/types'
@@ -18,20 +18,17 @@ export default function NewAccessRequest() {
   const { modelId, schemaId }: { modelId?: string; schemaId?: string } = router.query
   const { entry: model, isEntryLoading: isModelLoading, isEntryError: isModelError } = useGetModel(modelId)
   const { schema, isSchemaLoading, isSchemaError } = useGetSchema(schemaId || '')
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
 
   const [splitSchema, setSplitSchema] = useState<SplitSchemaNoRender>({ reference: '', steps: [] })
   const [submissionErrorText, setSubmissionErrorText] = useState('')
   const [submitButtonLoading, setSubmitButtonLoading] = useState(false)
   const [formValidationErrorState, setFormValidationErrorState] = useState(false)
 
-  const isLoading = useMemo(
-    () => isSchemaLoading || isModelLoading || isCurrentUserLoading,
-    [isModelLoading, isSchemaLoading, isCurrentUserLoading],
-  )
+  const isLoading = useMemo(() => isSchemaLoading || isModelLoading, [isModelLoading, isSchemaLoading])
 
   useEffect(() => {
-    if (!model || !schema || !currentUser) {
+    if (!model || !schema) {
       return
     }
 
@@ -103,7 +100,6 @@ export default function NewAccessRequest() {
   const error = MultipleErrorWrapper(`Unable to load access request page`, {
     isModelError,
     isSchemaError,
-    isCurrentUserError,
   })
   if (error) {
     return error

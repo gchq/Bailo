@@ -22,10 +22,10 @@ import {
   Typography,
 } from '@mui/material'
 import { postEntry, useGetEntryRoles } from 'actions/entry'
-import { useGetCurrentUser } from 'actions/user'
 import { useRouter } from 'next/router'
 import { type SyntheticEvent, useCallback, useContext, useMemo, useState } from 'react'
 import Loading from 'src/common/Loading'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import UiConfigContext from 'src/contexts/uiConfigContext'
 import EntryDescriptionInput from 'src/entry/EntryDescriptionInput'
 import EntryNameInput from 'src/entry/EntryNameInput'
@@ -57,7 +57,7 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
   const router = useRouter()
 
   const uiConfig = useContext(UiConfigContext)
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
 
   const [name, setName] = useState('')
   const [sourceModelId, setSourceModelId] = useState('')
@@ -67,9 +67,9 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
     createEntryKind !== EntryKind.UNTRUSTED_MODEL ? EntryVisibility.Public : EntryVisibility.Private,
   )
   const { entryRoles, isEntryRolesLoading, isEntryRolesError } = useGetEntryRoles()
-  const [collaborators, setCollaborators] = useState<CollaboratorEntry[]>(
-    currentUser ? [{ entity: `${EntityKind.USER}:${currentUser?.dn}`, roles: ['owner'] }] : [],
-  )
+  const [collaborators, setCollaborators] = useState<CollaboratorEntry[]>([
+    { entity: `${EntityKind.USER}:${currentUser.dn}`, roles: ['owner'] },
+  ])
   const [ungovernedAccess, setUngovernedAccess] = useState(false)
   const [allowTemplating, setAllowTemplating] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -248,17 +248,12 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
     )
   }, [createEntryKind])
 
-  if (isCurrentUserError) {
-    return <ErrorWrapper message={isCurrentUserError.info.message} />
-  }
-
   if (isEntryRolesError) {
     return <ErrorWrapper message={isEntryRolesError.info.message} />
   }
 
   return (
     <>
-      {isCurrentUserLoading && <Loading />}
       <Paper sx={{ p: 4, mb: 4 }}>
         <Stack spacing={1}>
           <Button sx={{ width: 'fit-content' }} startIcon={<ArrowBack />} onClick={() => onBackClick()}>

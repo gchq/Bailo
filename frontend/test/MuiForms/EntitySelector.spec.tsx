@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react'
-import { useGetCurrentUser, useListEntities } from 'actions/user'
+import { useGetUserInformation, useListEntities } from 'actions/user'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import EntitySelector from 'src/MuiForms/EntitySelector'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../actions/user', () => ({
   useListEntities: vi.fn(),
-  useGetCurrentUser: vi.fn(),
   useGetUserInformation: vi.fn(() => ({
     userInformation: {
       email: 'user@example.com',
@@ -20,16 +20,6 @@ function setupUserMocks() {
     isUsersLoading: false,
     isUsersError: undefined,
     mutateUsers: vi.fn(),
-  })
-
-  vi.mocked(useGetCurrentUser).mockReturnValue({
-    currentUser: {
-      dn: 'user:user',
-      isAdmin: false,
-    },
-    isCurrentUserLoading: false,
-    isCurrentUserError: undefined,
-    mutateCurrentUser: vi.fn(),
   })
 }
 
@@ -233,5 +223,21 @@ describe('EntitySelector normalisation', () => {
     )
 
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('preselects the current user from context when defaultCurrentUser is set', () => {
+    render(
+      <CurrentUserContext value={{ dn: 'context-user', systemRoles: [] }}>
+        <EntitySelector
+          id='root_overview_riskOwner'
+          schema={arraySchema}
+          registry={{ formContext: { editMode: true, defaultCurrentUser: true } } as any}
+          value={[]}
+          onChange={vi.fn()}
+        />
+      </CurrentUserContext>,
+    )
+
+    expect(useGetUserInformation).toHaveBeenCalledWith('context-user')
   })
 })

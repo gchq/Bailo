@@ -5,9 +5,8 @@ import ThumbDownTwoTone from '@mui/icons-material/ThumbDownTwoTone'
 import ThumbUpTwoTone from '@mui/icons-material/ThumbUpTwoTone'
 import { IconButton, Popover, Stack } from '@mui/material'
 import { patchResponseReaction } from 'actions/response'
-import { useGetCurrentUser } from 'actions/user'
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import Loading from 'src/common/Loading'
+import { type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import ReactionDisplay from 'src/reviews/ReactionDisplay'
 import { ReactionKind, type ReactionKindKeys, type ResponseInterface } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
@@ -27,13 +26,7 @@ const reactionIcons: Record<ReactionKindKeys, ReactNode> = {
 
 export default function ReactionButtons({ response, mutateResponses, onError }: ReactionButtonsProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
-
-  useEffect(() => {
-    if (isCurrentUserError) {
-      onError(isCurrentUserError.info.message)
-    }
-  }, [isCurrentUserError, onError])
+  const currentUser = useContext(CurrentUserContext)
 
   const handleReactionClick = useCallback(
     async (kind: ReactionKindKeys) => {
@@ -64,7 +57,7 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
   )
 
   const isReactionActive = (kind: ReactionKindKeys) => {
-    if (!response.reactions || !currentUser) {
+    if (!response.reactions) {
       return false
     }
     return !!response.reactions.find((reaction) => reaction.kind === kind)?.users.includes(currentUser.dn)
@@ -72,7 +65,6 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
 
   return (
     <>
-      {isCurrentUserLoading && <Loading />}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         sx={{
