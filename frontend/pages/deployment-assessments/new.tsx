@@ -1,11 +1,11 @@
 import { postDeploymentAssessment } from 'actions/deploymentAssessment'
 import { useGetSchema } from 'actions/schema'
-import { useGetCurrentUser } from 'actions/user'
 import { useRouter } from 'next/router'
-import { type ChangeEvent, useContext, useEffect, useMemo, useState } from 'react'
+import { type ChangeEvent, useContext, useEffect, useState } from 'react'
 import LabelledInput from 'src/common/LabelledInput'
 import LimitedTextField from 'src/common/LimitedTextField'
 import Title from 'src/common/Title'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import UnsavedChangesContext from 'src/contexts/unsavedChangesContext'
 import MultipleErrorWrapper from 'src/errors/MultipleErrorWrapper'
 import SchemaFormPage from 'src/schemas/SchemaFormPage'
@@ -19,7 +19,7 @@ export default function NewDeploymentAssessment() {
   const { schemaId }: { schemaId?: string } = router.query
 
   const { schema, isSchemaLoading, isSchemaError } = useGetSchema(schemaId || '')
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
   const [splitSchema, setSplitSchema] = useState<SplitSchemaNoRender>({ reference: '', steps: [] })
   const [name, setName] = useState('')
   const [errorText, setErrorText] = useState('')
@@ -27,12 +27,12 @@ export default function NewDeploymentAssessment() {
   const [draftButtonLoading, setDraftButtonLoading] = useState(false)
   const [formValidationErrorState, setFormValidationErrorState] = useState(false)
 
-  const isFormLoading = useMemo(() => isSchemaLoading || isCurrentUserLoading, [isSchemaLoading, isCurrentUserLoading])
+  const isFormLoading = isSchemaLoading
 
   const { setUnsavedChanges } = useContext(UnsavedChangesContext)
 
   useEffect(() => {
-    if (!schema || !currentUser) {
+    if (!schema) {
       return
     }
 
@@ -129,7 +129,6 @@ export default function NewDeploymentAssessment() {
 
   const error = MultipleErrorWrapper('Unable to load Deployment Assessment page', {
     isSchemaError,
-    isCurrentUserError,
   })
   if (error) {
     return error

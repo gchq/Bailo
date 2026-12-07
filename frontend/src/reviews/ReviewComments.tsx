@@ -3,13 +3,13 @@ import { postAccessRequestComment } from 'actions/accessRequest'
 import { postReleaseComment } from 'actions/release'
 import { useGetResponses } from 'actions/response'
 import { useGetReviewRequestsForModel } from 'actions/review'
-import { useGetCurrentUser } from 'actions/user'
 import { memoize } from 'lodash-es'
 import { useRouter } from 'next/router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Loading from 'src/common/Loading'
 import Paginate from 'src/common/Paginate'
 import RichTextEditor from 'src/common/RichTextEditor'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import MessageAlert from 'src/MessageAlert'
 import ReviewCommentDisplay from 'src/reviews/ReviewCommentDisplay'
 import ReviewDecisionDisplay from 'src/reviews/ReviewDecisionDisplay'
@@ -44,7 +44,7 @@ export default function ReviewComments({
   const [commentSubmissionError, setCommentSubmissionError] = useState('')
   const [submitButtonLoading, setSubmitButtonLoading] = useState(false)
 
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
 
   const ref = useRef<HTMLDivElement>(null)
   const { asPath } = useRouter()
@@ -168,13 +168,9 @@ export default function ReviewComments({
     return <MessageAlert message={isResponsesError.info.message} severity='error' />
   }
 
-  if (isCurrentUserError) {
-    return <MessageAlert message={isCurrentUserError.info.message} severity='error' />
-  }
-
   return (
     <Stack spacing={2} ref={ref}>
-      {(isReviewsLoading || isResponsesLoading || isCurrentUserLoading) && <Loading />}
+      {(isReviewsLoading || isResponsesLoading) && <Loading />}
       {!isEdit && showComments && (
         <Stack spacing={1} sx={{ justifyContent: 'center', alignItems: 'flex-end', px: 2 }}>
           <Box sx={{ width: '100%' }}>
