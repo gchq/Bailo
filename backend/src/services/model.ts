@@ -402,10 +402,7 @@ async function searchLocalModels(
       }
     : undefined
 
-  const limit = opts.limit!
-  const pageCursor = opts.cursor!
-
-  if (limit === null) {
+  if (opts.limit === null) {
     const allModels = await findModels({
       kind: opts.kind,
       organisations: opts.organisations,
@@ -427,7 +424,7 @@ async function searchLocalModels(
     return { models, hasMore: false }
   }
 
-  const pageOffset = pageCursor * limit
+  const pageOffset = opts.cursor * opts.limit
 
   // A cursor keeps MongoDB and Node from materialising every matching model.
   // Search terms use the existing batched implementation because its fuzzy
@@ -463,7 +460,7 @@ async function searchLocalModels(
         if (authorisedSeen++ < pageOffset) {
           continue
         }
-        if (models.length === limit) {
+        if (models.length === opts.limit) {
           return true
         }
         models.push(model)
@@ -473,7 +470,7 @@ async function searchLocalModels(
 
     for await (const model of cursor) {
       batch.push(model)
-      if (batch.length < limit) {
+      if (batch.length < opts.limit) {
         continue
       }
 
@@ -494,7 +491,7 @@ async function searchLocalModels(
   let authorisedSeen = 0
   const models: ModelInterface[] = []
 
-  while (models.length < limit) {
+  while (models.length < opts.limit) {
     const batch = await findModels({
       kind: opts.kind,
       organisations: opts.organisations,
@@ -511,7 +508,7 @@ async function searchLocalModels(
       titleOnly: opts.titleOnly,
       sort: opts.sort,
       cursor: databaseCursor,
-      limit,
+      limit: opts.limit,
     })
 
     if (batch.length === 0) {
@@ -534,14 +531,14 @@ async function searchLocalModels(
 
     // A short batch is the end of the database results. It can still contain
     // enough authorised models to start the next page after this page is filled.
-    if (batch.length < limit) {
+    if (batch.length < opts.limit) {
       return {
-        models: models.slice(0, limit),
-        hasMore: authorisedSeen > pageOffset + limit,
+        models: models.slice(0, opts.limit),
+        hasMore: authorisedSeen > pageOffset + opts.limit,
       }
     }
 
-    if (models.length >= limit) {
+    if (models.length >= opts.limit) {
       while (true) {
         const nextBatch = await findModels({
           kind: opts.kind,
@@ -559,28 +556,28 @@ async function searchLocalModels(
           titleOnly: opts.titleOnly,
           sort: opts.sort,
           cursor: databaseCursor,
-          limit,
+          limit: opts.limit,
         })
 
         if (nextBatch.length === 0) {
-          return { models: models.slice(0, limit), hasMore: false }
+          return { models: models.slice(0, opts.limit), hasMore: false }
         }
 
         const nextAuths = opts.adminAccess ? [] : await authorisation.models(user, nextBatch, ModelAction.View)
         const nextAuthorised = opts.adminAccess ? nextBatch : nextBatch.filter((_, i) => nextAuths[i]?.success)
 
         if (nextAuthorised.length > 0) {
-          return { models: models.slice(0, limit), hasMore: true }
+          return { models: models.slice(0, opts.limit), hasMore: true }
         }
 
         databaseCursor += nextBatch.length
         if (nextBatch.length < limit) {
-          return { models: models.slice(0, limit), hasMore: false }
+          return { models: models.slice(0, opts.limit), hasMore: false }
         }
       }
     }
   }
-  return { models: models.slice(0, limit), hasMore: true }
+  return { models: models.slice(0, opts.limit), hasMore: true }
 }
 
 export async function getModelCard(
