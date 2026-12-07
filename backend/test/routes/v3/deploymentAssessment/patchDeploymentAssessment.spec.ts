@@ -42,7 +42,7 @@ describe('routes > v3 > deploymentAssessment > patchDeploymentAssessment', () =>
   })
 
   test('400 > empty body', async () => {
-    const fixture = createFixture(patchDeploymentAssessmentSchema) as any
+    const fixture = createFixture(patchDeploymentAssessmentSchema, { body: { draft: true } }) as any
 
     delete fixture.body.draft
     delete fixture.body.metadata
