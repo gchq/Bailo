@@ -5,7 +5,7 @@ import ThumbDownTwoTone from '@mui/icons-material/ThumbDownTwoTone'
 import ThumbUpTwoTone from '@mui/icons-material/ThumbUpTwoTone'
 import { IconButton, Popover, Stack } from '@mui/material'
 import { patchResponseReaction } from 'actions/response'
-import { type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
+import { useCallback, useContext, useMemo, useState } from 'react'
 import CurrentUserContext from 'src/contexts/currentUserContext'
 import ReactionDisplay from 'src/reviews/ReactionDisplay'
 import { ReactionKind, type ReactionKindKeys, type ResponseInterface } from 'types/types'
@@ -17,12 +17,13 @@ interface ReactionButtonsProps {
   onError: (message: string) => void
 }
 
-const reactionIcons: Record<ReactionKindKeys, ReactNode> = {
-  [ReactionKind.LIKE]: <ThumbUpTwoTone fontSize='small' />,
-  [ReactionKind.DISLIKE]: <ThumbDownTwoTone fontSize='small' />,
-  [ReactionKind.HEART]: <FavoriteTwoTone fontSize='small' />,
-  [ReactionKind.CELEBRATE]: <CelebrationTwoTone fontSize='small' />,
+const reactionIcons: Record<ReactionKindKeys, typeof ThumbUpTwoTone> = {
+  [ReactionKind.LIKE]: ThumbUpTwoTone,
+  [ReactionKind.DISLIKE]: ThumbDownTwoTone,
+  [ReactionKind.HEART]: FavoriteTwoTone,
+  [ReactionKind.CELEBRATE]: CelebrationTwoTone,
 }
+const reactionKinds = Object.keys(reactionIcons) as ReactionKindKeys[]
 
 export default function ReactionButtons({ response, mutateResponses, onError }: ReactionButtonsProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
@@ -44,15 +45,18 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
     () =>
       response.reactions
         ?.filter((reaction) => reaction.users.length > 0)
-        .map((reaction) => (
-          <ReactionDisplay
-            key={reaction.kind}
-            kind={reaction.kind}
-            icon={reactionIcons[reaction.kind]}
-            users={reaction.users}
-            onReactionClick={handleReactionClick}
-          />
-        )) ?? [],
+        .map(({ kind, users }) => {
+          const Icon = reactionIcons[kind]
+          return (
+            <ReactionDisplay
+              key={kind}
+              kind={kind}
+              icon={<Icon fontSize='small' />}
+              users={users}
+              onReactionClick={handleReactionClick}
+            />
+          )
+        }) ?? [],
     [handleReactionClick, response.reactions],
   )
 
@@ -90,21 +94,14 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
         }}
       >
         <Stack direction='row' spacing={1} sx={{ p: 1 }}>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.LIKE)}>
-            <ThumbUpTwoTone fontSize='small' color={isReactionActive(ReactionKind.LIKE) ? 'primary' : 'inherit'} />
-          </IconButton>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.DISLIKE)}>
-            <ThumbDownTwoTone fontSize='small' color={isReactionActive(ReactionKind.DISLIKE) ? 'primary' : 'inherit'} />
-          </IconButton>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.HEART)}>
-            <FavoriteTwoTone fontSize='small' color={isReactionActive(ReactionKind.HEART) ? 'primary' : 'inherit'} />
-          </IconButton>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.CELEBRATE)}>
-            <CelebrationTwoTone
-              fontSize='small'
-              color={isReactionActive(ReactionKind.CELEBRATE) ? 'primary' : 'inherit'}
-            />
-          </IconButton>
+          {reactionKinds.map((kind) => {
+            const Icon = reactionIcons[kind]
+            return (
+              <IconButton key={kind} aria-label={kind} onClick={() => handleReactionClick(kind)}>
+                <Icon fontSize='small' color={isReactionActive(kind) ? 'primary' : 'inherit'} />
+              </IconButton>
+            )
+          })}
         </Stack>
       </Popover>
     </>
