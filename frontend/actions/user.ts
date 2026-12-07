@@ -7,7 +7,6 @@ import {
   type TokenAction,
   type TokenInterface,
   type TokenScopeKeys,
-  type User,
   type UserV3,
 } from 'types/types'
 
@@ -38,10 +37,6 @@ export function useListEntities(q: string) {
   }
 }
 
-interface UserResponse {
-  user: User
-}
-
 interface UserResponseV3 {
   user: UserV3
 }
@@ -60,17 +55,6 @@ export type UseGetCurrentUserV3Result =
       isCurrentUserLoading?: false
     }
   | { currentUser: UserV3; mutateCurrentUser: () => void; isCurrentUserLoading?: false; isCurrentUserError?: undefined }
-
-export function useGetCurrentUser() {
-  const { data, isLoading, error, mutate } = useSWR<UserResponse, ErrorInfo>('/api/v2/entities/me', fetcher)
-
-  return {
-    mutateCurrentUser: mutate,
-    currentUser: data?.user || undefined,
-    isCurrentUserLoading: isLoading,
-    isCurrentUserError: error,
-  }
-}
 
 export function useGetCurrentUserV3(): UseGetCurrentUserV3Result {
   const { data, isLoading, error, mutate } = useSWR<UserResponseV3, ErrorInfo>('/api/v3/entities/me', fetcher)
