@@ -87,7 +87,7 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
     const models = new Array<EntrySearchResult>()
 
     if (opts.search && opts.search.length === 0) {
-      return Promise.resolve({ models: [], hasMore: false })
+      return { models, hasMore }
     }
 
     // Only supports searching for models, not data cards etc.

@@ -38,6 +38,9 @@ export class BailoPeerConnector extends BasePeerConnector {
     if (opts.filters?.length) {
       opts.filters.forEach((filter) => query.append('filters', filter))
     }
+    if (opts.sort) {
+      query.append('sort', opts.sort)
+    }
     if (opts.cursor !== undefined) {
       query.append('cursor', opts.cursor.toString())
     }
