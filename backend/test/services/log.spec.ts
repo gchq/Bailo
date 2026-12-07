@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { setTestConfig } from '../testUtils/setupTestConfig.js'
 
 vi.mock('pino', () => ({
-  default: vi.fn(() => ({
-    info: vi.fn(),
-    levels: {
-      values: {},
-    },
-  })),
+  default: Object.assign(
+    vi.fn(() => ({
+      info: vi.fn(),
+      levels: {
+        values: {},
+      },
+    })),
+    { stdSerializers: { err: vi.fn() } },
+  ),
 }))
 
 vi.mock('pino-http', () => ({
@@ -59,6 +62,13 @@ describe('services > log', () => {
         },
       }),
     )
+  })
+
+  test('serializers > error key uses the error serializer', async () => {
+    await import('../../src/services/log.js')
+    const pino = (await import('pino')).default
+
+    expect(pino).toHaveBeenCalledWith(expect.objectContaining({ serializers: { error: pino.stdSerializers.err } }))
   })
 
   test('targets > production', async () => {
