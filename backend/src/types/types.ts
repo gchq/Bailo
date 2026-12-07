@@ -401,7 +401,7 @@ export interface SearchPagination {
 
 export type EntrySearchOptionsParams = Optional<EntrySearchOptions & SearchPagination>
 
-export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = z.object({
+const entrySearchOptionsSchema = z.object({
   kind: coerceArray(z.array(z.enum(EntryKind))).optional(),
   task: z.string().toLowerCase().optional(),
   libraries: coerceArray(z.array(z.string().toLowerCase())).optional(),
@@ -416,10 +416,15 @@ export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown
   peers: coerceArray(z.array(z.string())).optional(),
   titleOnly: strictCoerceBoolean(z.boolean()).optional(),
   visibility: z.enum(EntryVisibility).optional(),
+})
+
+export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = entrySearchOptionsSchema.extend({
   sort: z.enum(PaginationSortKind).default('updatedAt'),
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().positive().max(100).nullable().default(null),
 })
+
+export const EntrySearchOptionsWithoutPaginationSchema = entrySearchOptionsSchema
 
 export const EntryFilter = {
   WITH: 'with',

@@ -1,6 +1,18 @@
+import { z } from '../../../lib/zod.js'
 import { registerPath } from '../../../services/specification.js'
-import { getModelsSearch, getModelsSearchPathSpec, getModelsSearchSchema } from '../../v3/model/getModelsSearch.js'
+import { EntrySearchOptionsWithoutPaginationSchema } from '../../../types/types.js'
+import { createGetModelsSearch, getModelsSearchPathSpec } from '../../v3/model/getModelsSearch.js'
 
-registerPath({ ...getModelsSearchPathSpec, path: '/api/v2/models/search' })
+const getModelsSearchSchema = z.object({
+  query: EntrySearchOptionsWithoutPaginationSchema,
+})
 
-export { getModelsSearch, getModelsSearchSchema }
+const getModelsSearchPathSpecV2 = {
+  ...getModelsSearchPathSpec,
+  schema: getModelsSearchSchema,
+}
+
+registerPath({ ...getModelsSearchPathSpecV2, path: '/api/v2/models/search' })
+
+export const getModelsSearch = createGetModelsSearch(getModelsSearchSchema)
+export { getModelsSearchSchema }
