@@ -13,7 +13,7 @@ import UserAvatar from 'src/common/UserAvatar'
 import UserDisplay from 'src/common/UserDisplay'
 import MessageAlert from 'src/MessageAlert'
 import EditableReviewComment from 'src/reviews/EditableReviewComment'
-import { Decision, type EntityKind, type ResponseInterface, type User } from 'types/types'
+import { Decision, type EntityKind, type ResponseInterface, type UserV3 } from 'types/types'
 import { formatDateString } from 'utils/dateUtils'
 import { getErrorMessage } from 'utils/fetcher'
 import { getRoleDisplayName } from 'utils/roles'
@@ -23,7 +23,7 @@ type ReviewDecisionDisplayProps = {
   modelId: string
   onReplyButtonClick: (value: string) => void
   showReplyButton?: boolean
-  currentUser: User | undefined
+  currentUser: UserV3
   mutateResponses: () => void
 }
 
@@ -166,7 +166,7 @@ export default function ReviewDecisionDisplay({
             <Stack direction='row' sx={{ alignItems: 'center' }} spacing={1}>
               <Typography sx={{ fontWeight: 'bold' }}>{formatDateString(response.createdAt)}</Typography>
               {showReplyButton ||
-                (currentUser && currentUser.dn === username && (
+                (currentUser.dn === username && (
                   <IconButton onClick={(event) => setAnchorEl(event.currentTarget)} aria-label='Actions'>
                     <MoreHorizIcon />
                   </IconButton>
@@ -189,7 +189,7 @@ export default function ReviewDecisionDisplay({
       </Stack>
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
         {showReplyButton && <MenuItem onClick={() => handleReplyOnClick(comment)}>Reply</MenuItem>}
-        {currentUser && currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit comment</MenuItem>}
+        {currentUser.dn === username && <MenuItem onClick={handleEditOnClick}>Edit comment</MenuItem>}
       </Menu>
     </>
   )

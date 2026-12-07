@@ -7,6 +7,7 @@ import { longId } from '../utils/id.js'
 import log from './log.js'
 
 const MAX_ATTEMPTS = 3
+const XSI_NAMESPACE = 'http://www.w3.org/2001/XMLSchema-instance'
 
 let inFlightBatch = false
 
@@ -68,16 +69,7 @@ async function doProcessBatch() {
   }
 
   try {
-    const xml = create({
-      Events: {
-        '@xmlns': config.stroom.xmlns,
-        '@xmlns:stroom': 'stroom',
-        '@xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
-        '@xsi:schemaLocation': config.stroom.schemaLocation,
-        '@Version': config.stroom.version,
-        Event: batchEvents,
-      },
-    }).end({ wellFormed: true })
+    const xml = buildBatchXml(batchEvents)
     await sendEvents(xml)
   } catch (error) {
     // Return the batch back to the DB
@@ -95,6 +87,17 @@ async function doProcessBatch() {
   } else {
     log.info({ pendingEvents }, 'Events pending STROOM batch send.')
   }
+}
+
+/** Builds the namespace-aware root so `xsi:schemaLocation` passes the well-formed check. */
+function buildBatchXml(events: StroomEventObject[]): string {
+  const root = create()
+    .ele(config.stroom.xmlns, 'Events', { 'xmlns:stroom': 'stroom', Version: config.stroom.version })
+    .att(XSI_NAMESPACE, 'xsi:schemaLocation', config.stroom.schemaLocation)
+  for (const event of events) {
+    root.ele({ Event: event })
+  }
+  return root.end({ wellFormed: true })
 }
 
 async function removeInvalidEvents(

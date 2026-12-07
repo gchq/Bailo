@@ -326,11 +326,6 @@ export interface PostSimpleUpload {
   file: FileInterface
 }
 
-export interface User {
-  dn: string
-  isAdmin: boolean
-}
-
 export interface UserV3 {
   dn: string
   systemRoles: string[]

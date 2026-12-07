@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import supertest from 'supertest'
-import { type z } from 'zod'
+import { z } from 'zod'
 import { fake, seed, setFaker } from 'zod-schema-faker/v4'
 
 import { server } from '../../src/routes.js'
@@ -15,14 +15,40 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function applyOverrides(fixture: unknown, overrides: FixtureOverrides) {
+function unwrapObjectSchema(schema: z.ZodType): z.ZodObject | undefined {
+  if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable) {
+    return unwrapObjectSchema(schema.unwrap() as z.ZodType)
+  }
+  return schema instanceof z.ZodObject ? schema : undefined
+}
+
+/** Drops overridden keys so the faker does not generate values that are then overwritten. */
+function omitOverriddenKeys(schema: z.ZodType, overrides: Record<string, unknown>): z.ZodType {
+  const objectSchema = unwrapObjectSchema(schema)
+  if (!objectSchema || Object.keys(overrides).length === 0) {
+    return schema
+  }
+
+  const shape: Record<string, z.ZodType> = {}
+  for (const [key, fieldSchema] of Object.entries(objectSchema.shape as Record<string, z.ZodType>)) {
+    const override = overrides[key]
+    if (!(key in overrides)) {
+      shape[key] = fieldSchema
+    } else if (isRecord(override) && unwrapObjectSchema(fieldSchema)) {
+      shape[key] = omitOverriddenKeys(fieldSchema, override)
+    }
+  }
+  // Refinements are dropped as `fake` ignores them and the full schema still validates the fixture
+  return objectSchema.clone({ ...objectSchema._zod.def, shape, checks: [] })
+}
+
+function applyOverrides(fixture: unknown, overrides: Record<string, unknown>): unknown {
   if (!isRecord(fixture)) {
-    return fixture
+    return overrides
   }
   const merged = { ...fixture }
-  for (const [section, values] of Object.entries(overrides)) {
-    const generated = merged[section]
-    merged[section] = isRecord(generated) ? { ...generated, ...values } : values
+  for (const [key, override] of Object.entries(overrides)) {
+    merged[key] = isRecord(override) && isRecord(merged[key]) ? applyOverrides(merged[key], override) : override
   }
   return merged
 }
@@ -39,7 +65,7 @@ function omitEmptyQueryValues(fixture: unknown) {
 
 /** Validates via `safeParse`, so refinements run: set `mock*Once` values used by refinements afterwards. */
 export function createFixture<T extends z.ZodType>(schema: T, overrides: FixtureOverrides = {}): z.infer<T> {
-  const fixture = omitEmptyQueryValues(applyOverrides(fake(schema), overrides))
+  const fixture = omitEmptyQueryValues(applyOverrides(fake(omitOverriddenKeys(schema, overrides)), overrides))
   const result = schema.safeParse(fixture)
   if (!result.success) {
     throw new Error(`Generated fixture does not match schema: ${formatZodIssues(result.error.issues)}`)

@@ -25,6 +25,7 @@ registerPath({
       },
     },
   },
+  deprecated: true,
 })
 
 interface GetCurrentUserResponses {

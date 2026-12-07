@@ -5,10 +5,8 @@ import ThumbDownTwoTone from '@mui/icons-material/ThumbDownTwoTone'
 import ThumbUpTwoTone from '@mui/icons-material/ThumbUpTwoTone'
 import { IconButton, Popover, Stack } from '@mui/material'
 import { patchResponseReaction } from 'actions/response'
-import { useGetCurrentUser } from 'actions/user'
-import * as _ from 'lodash-es'
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import Loading from 'src/common/Loading'
+import { useCallback, useContext, useMemo, useState } from 'react'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import ReactionDisplay from 'src/reviews/ReactionDisplay'
 import { ReactionKind, type ReactionKindKeys, type ResponseInterface } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
@@ -19,15 +17,17 @@ interface ReactionButtonsProps {
   onError: (message: string) => void
 }
 
+const reactionIcons: Record<ReactionKindKeys, typeof ThumbUpTwoTone> = {
+  [ReactionKind.LIKE]: ThumbUpTwoTone,
+  [ReactionKind.DISLIKE]: ThumbDownTwoTone,
+  [ReactionKind.HEART]: FavoriteTwoTone,
+  [ReactionKind.CELEBRATE]: CelebrationTwoTone,
+}
+const reactionKinds = Object.keys(reactionIcons) as ReactionKindKeys[]
+
 export default function ReactionButtons({ response, mutateResponses, onError }: ReactionButtonsProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
-
-  useEffect(() => {
-    if (isCurrentUserError) {
-      onError(isCurrentUserError.info.message)
-    }
-  }, [isCurrentUserError, onError])
+  const currentUser = useContext(CurrentUserContext)
 
   const handleReactionClick = useCallback(
     async (kind: ReactionKindKeys) => {
@@ -44,59 +44,24 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
   const reactionsList = useMemo(
     () =>
       response.reactions
-        ? response.reactions.reduce<ReactNode[]>((activeReactions, reaction) => {
-            if (reaction.users.length > 0) {
-              switch (reaction.kind) {
-                case ReactionKind.LIKE:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.LIKE}
-                      icon={<ThumbUpTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-                case ReactionKind.DISLIKE:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.DISLIKE}
-                      icon={<ThumbDownTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-                case ReactionKind.HEART:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.CELEBRATE}
-                      icon={<FavoriteTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-                case ReactionKind.CELEBRATE:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.CELEBRATE}
-                      icon={<CelebrationTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-              }
-            }
-            return activeReactions
-          }, [])
-        : [],
+        ?.filter((reaction) => reaction.users.length > 0)
+        .map(({ kind, users }) => {
+          const Icon = reactionIcons[kind]
+          return (
+            <ReactionDisplay
+              key={kind}
+              kind={kind}
+              icon={<Icon fontSize='small' />}
+              users={users}
+              onReactionClick={handleReactionClick}
+            />
+          )
+        }) ?? [],
     [handleReactionClick, response.reactions],
   )
 
   const isReactionActive = (kind: ReactionKindKeys) => {
-    if (!response.reactions || !currentUser) {
+    if (!response.reactions) {
       return false
     }
     return !!response.reactions.find((reaction) => reaction.kind === kind)?.users.includes(currentUser.dn)
@@ -104,7 +69,6 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
 
   return (
     <>
-      {isCurrentUserLoading && <Loading />}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         sx={{
@@ -130,21 +94,14 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
         }}
       >
         <Stack direction='row' spacing={1} sx={{ p: 1 }}>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.LIKE)}>
-            <ThumbUpTwoTone fontSize='small' color={isReactionActive(ReactionKind.LIKE) ? 'primary' : 'inherit'} />
-          </IconButton>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.DISLIKE)}>
-            <ThumbDownTwoTone fontSize='small' color={isReactionActive(ReactionKind.DISLIKE) ? 'primary' : 'inherit'} />
-          </IconButton>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.HEART)}>
-            <FavoriteTwoTone fontSize='small' color={isReactionActive(ReactionKind.HEART) ? 'primary' : 'inherit'} />
-          </IconButton>
-          <IconButton onClick={() => handleReactionClick(ReactionKind.CELEBRATE)}>
-            <CelebrationTwoTone
-              fontSize='small'
-              color={isReactionActive(ReactionKind.CELEBRATE) ? 'primary' : 'inherit'}
-            />
-          </IconButton>
+          {reactionKinds.map((kind) => {
+            const Icon = reactionIcons[kind]
+            return (
+              <IconButton key={kind} aria-label={kind} onClick={() => handleReactionClick(kind)}>
+                <Icon fontSize='small' color={isReactionActive(kind) ? 'primary' : 'inherit'} />
+              </IconButton>
+            )
+          })}
         </Stack>
       </Popover>
     </>

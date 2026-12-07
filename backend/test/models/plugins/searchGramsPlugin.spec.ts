@@ -189,4 +189,24 @@ describe('models > plugins > searchGramsPlugin', () => {
       expect(bulkWrite).not.toHaveBeenCalled()
     })
   })
+
+  describe('serialisation', () => {
+    test('save still stores searchGrams', () => {
+      const Test = new mongoose.Mongoose().model('SearchGramsBsonTest', schema)
+      const doc = new Test({ name: 'Yolo', searchGrams: ['yol'] })
+
+      // toBSON is what Mongoose writes to the database, so it must not use the toObject transform
+      expect(doc.toBSON().searchGrams).toEqual(['yol'])
+    })
+
+    test('toJSON and toObject omit searchGrams', () => {
+      const Test = new mongoose.Mongoose().model('SearchGramsSerialiseTest', schema)
+      const doc = new Test({ name: 'Yolo', description: 'detects', tags: ['cat'], searchGrams: ['yol'] })
+
+      for (const serialised of [doc.toJSON(), doc.toObject()]) {
+        expect(serialised).not.toHaveProperty('searchGrams')
+        expect(serialised.name).toBe('Yolo')
+      }
+    })
+  })
 })
