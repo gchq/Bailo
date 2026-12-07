@@ -118,10 +118,10 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
               : query,
             searchProjection,
           ).sort({ [params.sort ?? 'updatedAt']: -1 })
-          if (params.cursor !== undefined) {
+          if (!params.search && params.cursor !== undefined) {
             modelQuery.skip(params.cursor)
           }
-          if (params.limit !== undefined) {
+          if (!params.search && params.limit !== undefined) {
             modelQuery.limit(params.limit)
           }
           return modelQuery.lean<ModelInterface[]>()
@@ -146,10 +146,10 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
       const modelQuery = ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection).sort({
         score: { $meta: 'textScore' },
       })
-      if (params.cursor !== undefined) {
+      if (!params.search && params.cursor !== undefined) {
         modelQuery.skip(params.cursor)
       }
-      if (params.limit !== undefined) {
+      if (!params.search && params.limit !== undefined) {
         modelQuery.limit(params.limit)
       }
       return modelQuery.lean<ModelInterface[]>()
@@ -157,6 +157,11 @@ export async function findModels(params: SearchModelsParams): Promise<ModelInter
 
     const alreadyFound = new Set(results.map((model) => model.id))
     results = results.concat(fullTextResults.filter((model) => !alreadyFound.has(model.id)))
+  }
+
+  if (params.search && (params.cursor !== undefined || params.limit !== undefined)) {
+    const start = params.cursor ?? 0
+    results = results.slice(start, params.limit === undefined ? undefined : start + params.limit)
   }
 
   return results

@@ -49,7 +49,7 @@ describe('repositories > model', () => {
 
       expect(ModelModelMock.find).toHaveBeenCalledTimes(1)
       expect(ModelModelMock.find).toHaveBeenCalledWith({}, projection)
-      expect(sort).toHaveBeenCalledWith({ createdAt: -1 })
+      expect(sort).toHaveBeenCalledWith({ updatedAt: -1 })
       expect(result).toStrictEqual([entry('a', 'A')])
     })
 
@@ -235,6 +235,19 @@ describe('repositories > model', () => {
       const result = await findModels({ search: 'classifier' })
 
       expect(result.map((model) => model.id)).toStrictEqual(['newer', 'older'])
+    })
+
+    test('applies pagination after fuzzy matches are filtered and ranked', async () => {
+      const [fuzzySort] = mockFindResults(
+        [entry('unrelated', 'Translator', 'words'), entry('match', 'Image classifier')],
+        [],
+      )
+
+      const result = await findModels({ search: 'classifier', cursor: 0, limit: 1, titleOnly: true })
+
+      expect(fuzzySort().skip).not.toHaveBeenCalled()
+      expect(fuzzySort().limit).not.toHaveBeenCalled()
+      expect(result.map((model) => model.id)).toStrictEqual(['match'])
     })
 
     test('matches on tags', async () => {
