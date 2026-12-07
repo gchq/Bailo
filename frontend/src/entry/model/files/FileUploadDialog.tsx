@@ -13,6 +13,7 @@ import FileUploadProgressDisplay, {
 import LimitedTextField from 'src/common/LimitedTextField'
 import { Transition } from 'src/common/Transition'
 import UiConfigContext from 'src/contexts/uiConfigContext'
+import UnsavedChangesContext from 'src/contexts/unsavedChangesContext'
 import ConflictResolutionList, { type ConflictAction } from 'src/entry/model/files/ConflictResolutionList'
 import FileToBeUploaded from 'src/entry/model/files/FileToBeUploaded'
 import MessageAlert from 'src/MessageAlert'
@@ -65,6 +66,7 @@ export default function FileUploadDialog({
   onFilesUploaded,
 }: FileUploadDialogProps) {
   const uiConfig = useContext(UiConfigContext)
+  const { unsavedChanges, setUnsavedChanges } = useContext(UnsavedChangesContext)
   const [failedFileUploads, setFailedFileUploads] = useState<FailedFileUpload[]>([])
   const [isFilesUploading, setIsFilesUploading] = useState(false)
   const [stagedFiles, setStagedFiles] = useState<StagedFileUpload[]>([])
@@ -99,21 +101,21 @@ export default function FileUploadDialog({
   }, [stagedFiles])
 
   // Closing the dialog mid-upload would leave the upload running in the background while the files it is
-  // writing can be deleted from the page, so the dialog stays open, and leaving the page asks first.
+  // writing can be deleted from the page, so the dialog stays open until the upload finishes.
   const handleDialogClose = useCallback(() => {
     if (!isFilesUploading) {
       onDialogClose()
     }
   }, [isFilesUploading, onDialogClose])
 
+  // Used to stop the upload's end restoring the unsaved changes flag after the user has confirmed leaving the page
+  const isMountedRef = useRef(true)
   useEffect(() => {
-    if (!isFilesUploading) {
-      return
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
     }
-    const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warnBeforeLeaving)
-    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
-  }, [isFilesUploading])
+  }, [])
 
   const filesToBeUploaded: FileUploadWithMetadata[] = useMemo(
     () =>
@@ -169,6 +171,11 @@ export default function FileUploadDialog({
       const successfulFiles: FileInterface[] = []
       setIsFilesUploading(true)
       setFailedFileUploads([])
+      // Leaving the page mid-upload would leave only some of the files in Bailo, so warn on navigation and tab
+      // close until it finishes. The flag is shared with the page (e.g. a release being edited), so put back
+      // whatever it was set to before rather than clearing it.
+      const hadUnsavedChanges = unsavedChanges
+      setUnsavedChanges(true)
 
       // Fixed when the upload starts, so the count and the bar describe the whole batch even as
       // uploaded files are removed from the staged list
@@ -222,6 +229,9 @@ export default function FileUploadDialog({
         completedBytes += fileSize
       }
       setUploadProgress(undefined)
+      if (isMountedRef.current) {
+        setUnsavedChanges(hadUnsavedChanges)
+      }
       if (successfulFiles.length > 0) {
         onFilesUploaded?.(successfulFiles)
       }
@@ -232,7 +242,7 @@ export default function FileUploadDialog({
         setStagedFiles([])
       }
     },
-    [model.id, mutateModelFiles, onDialogClose, onFilesUploaded],
+    [model.id, mutateModelFiles, onDialogClose, onFilesUploaded, unsavedChanges, setUnsavedChanges],
   )
 
   const handleUploadClick = useCallback(() => {

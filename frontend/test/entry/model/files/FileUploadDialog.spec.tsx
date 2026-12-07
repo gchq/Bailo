@@ -2,6 +2,7 @@ import { ThemeProvider } from '@mui/material/styles'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { deleteEntryFile } from 'actions/entry'
 import { postFileForModelId } from 'actions/file'
+import UnsavedChangesContext from 'src/contexts/unsavedChangesContext'
 import UserPermissionsContext from 'src/contexts/userPermissionsContext'
 import FileUploadDialog from 'src/entry/model/files/FileUploadDialog'
 import { defaultUserPermissions } from 'src/hooks/UserPermissionsHook'
@@ -330,6 +331,49 @@ describe('FileUploadDialog', () => {
       pending[0].resolve()
       // A successful upload closes the dialog itself
       await waitFor(() => expect(onDialogClose).toHaveBeenCalledTimes(1))
+    })
+
+    function renderWithUnsavedChanges(unsavedChanges: boolean) {
+      const setUnsavedChanges = vi.fn()
+      render(
+        <UnsavedChangesContext.Provider value={{ unsavedChanges, setUnsavedChanges, sendWarning: vi.fn() }}>
+          <FileUploadDialog
+            model={testV2Model}
+            open
+            onDialogClose={vi.fn()}
+            mutateModelFiles={vi.fn()}
+            initialUploadPath=''
+          />
+        </UnsavedChangesContext.Provider>,
+      )
+      return setUnsavedChanges
+    }
+
+    it('warns before leaving the page until the upload finishes', async () => {
+      const pending = deferUploads()
+      const setUnsavedChanges = renderWithUnsavedChanges(false)
+
+      selectFile('model.bin')
+      fireEvent.click(await screen.findByText('Upload files'))
+      await waitFor(() => expect(pending).toHaveLength(1))
+      expect(setUnsavedChanges).toHaveBeenLastCalledWith(true)
+
+      pending[0].resolve()
+      await waitFor(() => expect(setUnsavedChanges).toHaveBeenLastCalledWith(false))
+    })
+
+    it('keeps the warning for unsaved changes the page already had, such as a release being edited', async () => {
+      const pending = deferUploads()
+      const setUnsavedChanges = renderWithUnsavedChanges(true)
+
+      selectFile('model.bin')
+      fireEvent.click(await screen.findByText('Upload files'))
+      await waitFor(() => expect(pending).toHaveLength(1))
+
+      pending[0].resolve()
+      await waitFor(() => expect(screen.queryByText('File 1 / 1 -')).toBeNull())
+      expect(setUnsavedChanges).not.toHaveBeenCalledWith(false)
+      expect(setUnsavedChanges).toHaveBeenLastCalledWith(true)
     })
 
     it('stops staged files being removed', async () => {
