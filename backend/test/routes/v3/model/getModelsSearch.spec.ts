@@ -41,7 +41,7 @@ describe('routes > v3 > model > getModelsSearch', () => {
   })
 
   test('accepts pagination options', async () => {
-    const fixture = createFixture(getModelsSearchSchema, { query: { search: 'model' } })
+    const fixture = createFixture(getModelsSearchSchema, { query: { search: 'model', titleOnly: 'false' } })
     fixture.query = { search: fixture.query.search, limit: 5, cursor: 10, sort: 'updatedAt' }
 
     const res = await testGet(`/api/v3/models/search?${querystring.stringify(fixture.query)}`)
