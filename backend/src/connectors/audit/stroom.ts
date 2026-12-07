@@ -42,6 +42,7 @@ type EventDetailVariant =
   | {
       View:
         | EventObject
+        | EventFile
         | { Object: Array<ObjectInfo> }
         | { File: Array<FileInfo> }
         | { Object: { Id: null } }
