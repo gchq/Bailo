@@ -17,7 +17,7 @@ describe('routes > model > getModel', () => {
   test('latest > 200 > ok', async () => {
     modelMock.getModelCard.mockResolvedValueOnce({ example: 'test' })
 
-    const fixture = createFixture(getModelCardSchema)
+    const fixture = createFixture(getModelCardSchema, { query: { mirrored: 'false' } })
     const res = await testGet(`/api/v2/model/${fixture.params.modelId}/model-card/latest`)
 
     expect(res.statusCode).toBe(200)
@@ -39,7 +39,7 @@ describe('routes > model > getModel', () => {
   test('version > 200 > ok', async () => {
     modelMock.getModelCard.mockResolvedValueOnce({ _id: 'test' })
 
-    const fixture = createFixture(getModelCardSchema)
+    const fixture = createFixture(getModelCardSchema, { query: { mirrored: 'false' } })
     const res = await testGet(`/api/v2/model/${fixture.params.modelId}/model-card/100`)
 
     expect(res.statusCode).toBe(200)
