@@ -6,7 +6,6 @@ import ThumbUpTwoTone from '@mui/icons-material/ThumbUpTwoTone'
 import { IconButton, Popover, Stack } from '@mui/material'
 import { patchResponseReaction } from 'actions/response'
 import { useGetCurrentUser } from 'actions/user'
-import * as _ from 'lodash-es'
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import Loading from 'src/common/Loading'
 import ReactionDisplay from 'src/reviews/ReactionDisplay'
@@ -17,6 +16,13 @@ interface ReactionButtonsProps {
   response: ResponseInterface
   mutateResponses: () => void
   onError: (message: string) => void
+}
+
+const reactionIcons: Record<ReactionKindKeys, ReactNode> = {
+  [ReactionKind.LIKE]: <ThumbUpTwoTone fontSize='small' />,
+  [ReactionKind.DISLIKE]: <ThumbDownTwoTone fontSize='small' />,
+  [ReactionKind.HEART]: <FavoriteTwoTone fontSize='small' />,
+  [ReactionKind.CELEBRATE]: <CelebrationTwoTone fontSize='small' />,
 }
 
 export default function ReactionButtons({ response, mutateResponses, onError }: ReactionButtonsProps) {
@@ -44,54 +50,16 @@ export default function ReactionButtons({ response, mutateResponses, onError }: 
   const reactionsList = useMemo(
     () =>
       response.reactions
-        ? response.reactions.reduce<ReactNode[]>((activeReactions, reaction) => {
-            if (reaction.users.length > 0) {
-              switch (reaction.kind) {
-                case ReactionKind.LIKE:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.LIKE}
-                      icon={<ThumbUpTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-                case ReactionKind.DISLIKE:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.DISLIKE}
-                      icon={<ThumbDownTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-                case ReactionKind.HEART:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.CELEBRATE}
-                      icon={<FavoriteTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-                case ReactionKind.CELEBRATE:
-                  activeReactions.push(
-                    <ReactionDisplay
-                      kind={ReactionKind.CELEBRATE}
-                      icon={<CelebrationTwoTone fontSize='small' />}
-                      users={reaction.users}
-                      onReactionClick={handleReactionClick}
-                    />,
-                  )
-                  break
-              }
-            }
-            return activeReactions
-          }, [])
-        : [],
+        ?.filter((reaction) => reaction.users.length > 0)
+        .map((reaction) => (
+          <ReactionDisplay
+            key={reaction.kind}
+            kind={reaction.kind}
+            icon={reactionIcons[reaction.kind]}
+            users={reaction.users}
+            onReactionClick={handleReactionClick}
+          />
+        )) ?? [],
     [handleReactionClick, response.reactions],
   )
 
