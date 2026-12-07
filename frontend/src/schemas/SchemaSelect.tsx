@@ -225,7 +225,7 @@ export default function SchemaSelect({ schemaKind, entry }: SchemaSelectProps) {
                     <Box sx={{ textAlign: 'center' }}>
                       <Typography variant='caption'>
                         The use of inactive schemas is discouraged as they are deprecated. You may still use them if you
-                        have feel you have a valid use-case.
+                        have a valid use case.
                       </Typography>
                     </Box>
                     <Grid

@@ -186,7 +186,7 @@ describe('services > scan', () => {
       ScanModelMock.find.mockResolvedValueOnce([{ state: ArtefactScanState.Complete, lastRunAt: new Date() }])
 
       await expect(rerunFileScan({} as any, 'model123', testFileId)).rejects.toThrow(
-        new RegExp(`^Please wait ${retryDelayInMinutes} minutes before attempting a rescan file.txt`),
+        new RegExp(`^Please wait ${retryDelayInMinutes} minutes before attempting a rescan of file.txt`),
       )
     })
 
@@ -257,7 +257,7 @@ describe('services > scan', () => {
       await expect(
         rerunImageScan({} as any, 'model123', { repository: 'repo', name: 'image', tag: 'latest' } as any),
       ).rejects.toThrow(
-        new RegExp(`^Please wait ${retryDelayInMinutes} minutes before attempting a rescan repo/image:latest`),
+        new RegExp(`^Please wait ${retryDelayInMinutes} minutes before attempting a rescan of repo/image:latest`),
       )
     })
 

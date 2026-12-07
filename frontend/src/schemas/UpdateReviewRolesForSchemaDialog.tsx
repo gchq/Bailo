@@ -80,7 +80,7 @@ export default function UpdateReviewRolesForSchemaDialog({
     if (addedRoles.length > 0) {
       warningMessageText += `You are about to add the following ${plural(addedRoles.length, 'role')} to the schema: ${addedRoles.join(', ')}. `
     }
-    warningMessageText += 'Please confirm below that you are happy with these changes.'
+    warningMessageText += 'Do you want to save these changes?'
     setWarningDialogMessage(warningMessageText)
   }
 
@@ -123,7 +123,7 @@ export default function UpdateReviewRolesForSchemaDialog({
         </Typography>
         <ConfirmationDialogue
           open={confirmationDialogOpen}
-          title='Please read before confirming your changes!'
+          title='Confirm review role changes'
           dialogMessage={warningDialogMessage}
           onConfirm={handleOnSave}
           onCancel={() => setConfirmationDialogOpen(false)}

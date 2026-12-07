@@ -44,7 +44,7 @@ const CATEGORY_OPTIONS: DocsSearchCategoryOption[] = [
   { value: 'all', label: 'All' },
 
   { value: 'models', label: 'Models' },
-  { value: 'datacards', label: 'Datacards' },
+  { value: 'datacards', label: 'Data Cards' },
   { value: 'docs', label: 'Documentation' },
 ]
 
@@ -53,7 +53,7 @@ const HELP_SECTION_ORDER: DocsSearchCategory[] = ['docs', 'models', 'datacards']
 
 const SECTION_TITLES: Record<DocsSearchCategory, string> = {
   docs: 'User documentation',
-  datacards: 'Datacards',
+  datacards: 'Data Cards',
   models: 'Models',
 }
 
