@@ -402,8 +402,8 @@ async function searchLocalModels(
       }
     : undefined
 
-  const limit = opts.limit!
-  const pageCursor = opts.cursor!
+  const limit = opts.limit ?? null
+  const pageCursor = opts.cursor ?? 0
 
   if (limit === null) {
     const allModels = await findModels({
