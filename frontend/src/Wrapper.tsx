@@ -55,18 +55,14 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
     <>
       {uiConfig.banner.enabled && <Banner />}
       <Box data-test='wrapper-layout' sx={{ display: 'flex', minHeight: '100dvh' }}>
-        (
-        <>
-          <TopNavigation toggleDrawer={toggleDrawer} pageTopStyling={pageTopStyling} currentUser={currentUser} />
-          <SideNavigation
-            page={page}
-            bannerVisible={uiConfig.banner.enabled}
-            drawerOpen={open}
-            pageTopStyling={pageTopStyling}
-            toggleDrawer={toggleDrawer}
-          />
-        </>
-        )
+        <TopNavigation toggleDrawer={toggleDrawer} pageTopStyling={pageTopStyling} currentUser={currentUser} />
+        <SideNavigation
+          page={page}
+          bannerVisible={uiConfig.banner.enabled}
+          drawerOpen={open}
+          pageTopStyling={pageTopStyling}
+          toggleDrawer={toggleDrawer}
+        />
         <Box
           component='main'
           sx={(theme) => ({
