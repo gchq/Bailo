@@ -76,7 +76,6 @@ const audit: Record<string, Mock> = {
   onDeleteReviewRole: vi.fn(),
 
   onViewMetric: vi.fn(),
-  onViewServiceStatus: vi.fn(),
 
   onCreateReview: vi.fn(),
 

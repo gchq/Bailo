@@ -1,7 +1,5 @@
 import { type Request, type Response } from 'express'
 
-import { AuditInfo } from '../../../connectors/audit/Base.js'
-import audit from '../../../connectors/audit/index.js'
 import { z } from '../../../lib/zod.js'
 import { getServiceStatuses } from '../../../services/serviceStatus/index.js'
 import { registerPath } from '../../../services/specification.js'
@@ -58,15 +56,11 @@ export type GetServiceStatusResponse = z.infer<typeof GetServiceStatusResponseSc
 
 export const getServiceStatus = [
   async (req: Request, res: Response<GetServiceStatusResponse>): Promise<void> => {
-    req.audit = AuditInfo.ViewServiceStatus
-
     const {
       query: { refresh },
     } = parse(req, getServiceStatusSchema)
 
     const serviceStatus = await getServiceStatuses(req.user, { refresh })
-
-    await audit.onViewServiceStatus(req)
 
     res.json(serviceStatus)
   },

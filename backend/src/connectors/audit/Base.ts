@@ -54,7 +54,6 @@ export const ResourceKind = {
   Registry: 'registry',
   DeploymentAssessment: 'deployment assessment',
   Webhook: 'webhook',
-  ServiceStatus: 'service status',
 }
 export type ResourceKindKeys = (typeof ResourceKind)[keyof typeof ResourceKind]
 
@@ -442,12 +441,6 @@ export const AuditInfo = {
     auditKind: AuditKind.View,
     resourceKind: ResourceKind.Metric,
   },
-  ViewServiceStatus: {
-    typeId: 'ViewServiceStatus',
-    description: 'Service Status Viewed',
-    auditKind: AuditKind.View,
-    resourceKind: ResourceKind.ServiceStatus,
-  },
   CreateReview: {
     typeId: 'CreateReview',
     description: 'Review created',
@@ -630,7 +623,6 @@ export abstract class BaseAuditConnector {
   abstract onDeleteReviewRole(req: Request, reviewRole: ReviewRoleDoc): Promise<void>
 
   abstract onViewMetric(req: Request): Promise<void>
-  abstract onViewServiceStatus(req: Request): Promise<void>
 
   abstract onCreateReview(req: Request, modelId: string): Promise<void>
 
