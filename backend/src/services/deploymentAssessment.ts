@@ -29,8 +29,6 @@ import { checkSchemaKind, getSchemaById, validateContentAgainstSchema } from './
 import { notifyModelOwnersOfDeploymentAssessment, notifyRiskOwnerOfDeploymentAssessment } from './smtp/smtp.js'
 import { type deploymentAssessmentSchema, type deploymentAssessmentSummarySchema } from './specification.js'
 
-export type { SearchDeploymentAssessmentsParams }
-
 export interface DeploymentAssessmentDetails {
   deploymentAssessment: DeploymentAssessmentDoc
   responses: ResponseInterface[]
@@ -397,7 +395,7 @@ export async function searchDeploymentAssessments(user: UserInterface, params: S
     user,
     deploymentAssessments,
     DeploymentAssessmentAction.View,
-    params.compliance,
+    params.compliance ?? false,
   )
 
   const authorisedAssessments = deploymentAssessments.filter((_, index) => auths[index].success)

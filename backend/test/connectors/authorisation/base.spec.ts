@@ -1225,6 +1225,21 @@ describe('connectors > authorisation > base', () => {
       })
     })
 
+    test('view another users draft DA as a compliance user when compliance is enabled', async () => {
+      const complianceUser = { dn: 'complianceUser' } as UserInterface
+      mockAuthentication.hasRole.mockResolvedValueOnce(true)
+
+      const result = await connector.deploymentAssessments(
+        complianceUser,
+        [{ ...deploymentAssessment, draft: true }],
+        DeploymentAssessmentAction.View,
+        true,
+      )
+
+      expect(mockAuthentication.hasRole).toHaveBeenCalledWith(complianceUser, Roles.Compliance)
+      expect(result).toStrictEqual([{ id: 'da-1', success: true }])
+    })
+
     test('delete DA as creator', async () => {
       const result = await connector.deploymentAssessment(
         { dn: 'creator' } as UserInterface,
