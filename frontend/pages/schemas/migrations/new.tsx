@@ -234,8 +234,7 @@ export default function SchemaMigrationSelector() {
                       <InfoOutlined fontSize='large' color='primary' />
                     </Box>
                     <Typography>
-                      This page allows you to create a migration plan so that users can easily move from one schema to
-                      another at the click of the button.
+                      This page allows you to create a migration plan so that users can move from one schema to another.
                     </Typography>
                   </Stack>
                   <Divider flexItem />

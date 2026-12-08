@@ -318,7 +318,7 @@ describe('services > smtp > smtp', () => {
     } as any)
     await notifyLifeCycleReview('modelId', 'review-1')
     expect(emailBuilderMock.buildEmail).toHaveBeenCalledWith(
-      "A lifecycle review for Test Model has past it's due date",
+      'A lifecycle review for Test Model has passed its due date',
       expect.anything(),
       expect.anything(),
     )
