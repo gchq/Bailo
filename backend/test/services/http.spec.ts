@@ -1,7 +1,7 @@
 import { Agent, EnvHttpProxyAgent, ProxyAgent } from 'undici'
 import { describe, expect, test, vi } from 'vitest'
 
-import { getHttpsDispatcher, getHttpsUndiciAgent } from '../../src/services/http.js'
+import { checkHttpReachable, getHttpsDispatcher, getHttpsUndiciAgent } from '../../src/services/http.js'
 
 const undiciMocks = vi.hoisted(() => ({
   EnvHttpProxyAgent: vi.fn(),
@@ -79,5 +79,17 @@ describe('services > http', () => {
     expect(() => getHttpsDispatcher({ proxy: 'not a url' })).toThrow(
       'Only http:// and https:// proxy URLs are supported.',
     )
+  })
+
+  test('checkHttpReachable > client errors count as reachable', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 405 }))
+
+    await expect(checkHttpReachable('https://example.com')).resolves.toBeUndefined()
+  })
+
+  test('checkHttpReachable > server errors throw', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 503 }))
+
+    await expect(checkHttpReachable('https://example.com')).rejects.toThrow('Service returned a server error.')
   })
 })
