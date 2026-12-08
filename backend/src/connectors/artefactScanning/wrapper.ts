@@ -1,6 +1,7 @@
 import { type FileInterface } from '../../models/File.js'
 import { ArtefactKind, type ArtefactKindKeys } from '../../models/Scan.js'
 import log from '../../services/log.js'
+import { type ServiceCheck } from '../../types/types.js'
 import config from '../../utils/config.js'
 import { ConfigurationError } from '../../utils/error.js'
 import {
@@ -51,6 +52,10 @@ export class ArtefactScanningWrapper {
     return Array.from(this.scanners).map((scanner) => {
       return scanner.getConnectorInfo()
     })
+  }
+
+  getServiceChecks(): ServiceCheck[] {
+    return Array.from(this.scanners).flatMap((scanner) => scanner.getServiceChecks())
   }
 
   hasScannerForArtefactKind(kind: ArtefactKindKeys) {

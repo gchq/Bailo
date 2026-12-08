@@ -51,6 +51,14 @@ export class ClamAvFileScanningConnector extends BaseArtefactScanningConnector {
     log.debug({ ...this.getConnectorInfo() }, 'Initialised Clam AV scanner')
   }
 
+  protected async ping(): Promise<void> {
+    if (!this.av) {
+      throw InternalError(`${this.toolName} has not been initialised.`)
+    }
+    const socket = await this.av.ping()
+    socket.end()
+  }
+
   protected async executeScan(file: FileInterfaceDoc, signal: AbortSignal): Promise<ArtefactScanResult> {
     const scannerInfo = this.getConnectorInfo()
     if (!this.av) {
