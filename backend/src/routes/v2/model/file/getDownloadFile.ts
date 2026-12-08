@@ -120,7 +120,7 @@ export const getDownloadFileSchema = z
 
 export const getDownloadFile = [
   async (req: Request, res: Response): Promise<void> => {
-    req.audit = AuditInfo.ViewFile
+    req.audit = AuditInfo.DownloadFile
     const { params } = parse(req, getDownloadFileSchema)
     let file: FileWithScanResultsAggregate
     if ('semver' in params) {
