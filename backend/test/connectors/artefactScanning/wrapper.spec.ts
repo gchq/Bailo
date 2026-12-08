@@ -19,6 +19,7 @@ class TestFileScanner extends BaseArtefactScanningConnector {
   queue = { size: 0, add: vi.fn((fn) => fn()) } as any
 
   init = vi.fn()
+  ping = vi.fn()
   executeScan = vi.fn(async () => ({
     toolName: this.toolName,
     scannerVersion: this.version,
@@ -35,6 +36,7 @@ class TestImageScanner extends BaseArtefactScanningConnector {
   queue = { size: 0, add: vi.fn((fn) => fn()) } as any
 
   init = vi.fn()
+  ping = vi.fn()
   executeScan = vi.fn(async () => ({
     toolName: this.toolName,
     scannerVersion: this.version,

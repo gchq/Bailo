@@ -117,6 +117,54 @@ describe('services > serviceStatus', () => {
     expect(services[0]).toMatchObject({ state: 'down', message: 'Check timed out after 10ms.' })
   })
 
+  test('getServiceStatuses > reports a check whose isEnabled throws as down', async () => {
+    builtInChecksMock.builtInChecks = [
+      buildCheck({
+        id: 'broken',
+        isEnabled: () => {
+          throw new Error('Missing configuration.')
+        },
+      }),
+      buildCheck({ id: 'working' }),
+    ]
+    const { getServiceStatuses } = await importService()
+
+    const { services } = await getServiceStatuses(adminUser)
+
+    expect(services.map(({ id, state }) => ({ id, state }))).toEqual([
+      { id: 'broken', state: 'down' },
+      { id: 'working', state: 'up' },
+    ])
+  })
+
+  test('getServiceStatuses > aborts the signal of a check that times out', async () => {
+    setTestConfig({ serviceStatus: { checkTimeoutMs: 10 } })
+    let checkSignal: AbortSignal | undefined
+    builtInChecksMock.builtInChecks = [
+      buildCheck({
+        check: (signal) => {
+          checkSignal = signal
+          return new Promise(() => {})
+        },
+      }),
+    ]
+    const { getServiceStatuses } = await importService()
+
+    await getServiceStatuses(adminUser)
+
+    expect(checkSignal?.aborted).toBe(true)
+  })
+
+  test('getServiceStatuses > refresh during a run shares that run', async () => {
+    const check = vi.fn(async () => undefined)
+    builtInChecksMock.builtInChecks = [buildCheck({ check })]
+    const { getServiceStatuses } = await importService()
+
+    await Promise.all([getServiceStatuses(adminUser), getServiceStatuses(adminUser, { refresh: true })])
+
+    expect(check).toHaveBeenCalledTimes(1)
+  })
+
   test('getServiceStatuses > serves repeat and concurrent calls from one run', async () => {
     const check = vi.fn(async () => undefined)
     builtInChecksMock.builtInChecks = [buildCheck({ check })]

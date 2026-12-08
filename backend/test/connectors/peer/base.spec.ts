@@ -124,7 +124,7 @@ describe('BasePeerConnector', () => {
 
     expect(check).toMatchObject({ id: 'peer-testId', name: 'Test', category: 'Federation' })
     expect(check.isEnabled()).toBe(true)
-    await expect(check.check()).resolves.toBeUndefined()
+    await expect(check.check(new AbortController().signal)).resolves.toBeUndefined()
   })
 
   it('getServiceChecks fails when the peer does not respond', async () => {
@@ -132,7 +132,7 @@ describe('BasePeerConnector', () => {
 
     const [check] = connector.getServiceChecks()
 
-    await expect(check.check()).rejects.toThrow('Peer did not respond to the status check.')
+    await expect(check.check(new AbortController().signal)).rejects.toThrow('Peer did not respond to the status check.')
   })
 
   it('getServiceChecks is disabled for a disabled peer', () => {
