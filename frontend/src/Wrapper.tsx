@@ -4,11 +4,10 @@ import { useTheme } from '@mui/material/styles'
 import Toolbar from '@mui/material/Toolbar'
 import cookies from 'js-cookie'
 import { useRouter } from 'next/router'
-import { type ReactElement, type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
+import { type ReactElement, type ReactNode, useContext, useMemo, useState } from 'react'
 import Announcement from 'src/Announcement'
 import CurrentUserContext from 'src/contexts/currentUserContext'
 import UiConfigContext from 'src/contexts/uiConfigContext'
-import MessageAlert from 'src/MessageAlert'
 import { DISMISSED_COOKIE_NAME } from 'utils/constants'
 
 import Banner from './Banner'
@@ -29,8 +28,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
   const theme = useTheme()
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
-  const [errorMessage, setErrorMessage] = useState('')
-
   const currentUser = useContext(CurrentUserContext)
 
   const page = useMemo(() => router.route.split('/')[1].replace('/', ''), [router])
@@ -44,10 +41,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
 
   const pageTopStyling: CSSProperties = uiConfig.banner.enabled ? { mt: 4 } : { mt: 'unset' }
   const contentTopStyling: CSSProperties = uiConfig.banner.enabled ? { mt: isDocsPage ? 2 : 4 } : { mt: 'unset' }
-
-  const handleSideNavigationError = useCallback((message: string) => setErrorMessage(message), [])
-
-  const resetErrorMessage = useCallback(() => setErrorMessage(''), [])
 
   const toggleDrawer = (): void => {
     setOpen(!open)
@@ -69,8 +62,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
           drawerOpen={open}
           pageTopStyling={pageTopStyling}
           toggleDrawer={toggleDrawer}
-          onError={handleSideNavigationError}
-          onResetErrorMessage={resetErrorMessage}
         />
         <Box
           component='main'
@@ -126,7 +117,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
                     paddingTop: 4,
                   }}
                 >
-                  <MessageAlert message={errorMessage} severity='error' />
                   <Box data-test='wrapper-page-content' sx={{ flexGrow: 1, minWidth: 0 }}>
                     {children}
                   </Box>
