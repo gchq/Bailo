@@ -7,8 +7,9 @@ import log from '../services/log.js'
 import config from '../utils/config.js'
 import { GenericError, toBailoError } from '../utils/error.js'
 
-export async function pingStroom() {
+export async function pingStroom(signal?: AbortSignal) {
   await checkHttpReachable(config.stroom.url, {
+    signal,
     dispatcher: getHttpsDispatcher({ rejectUnauthorized: config.stroom.rejectUnauthorized }),
   })
 }

@@ -15,7 +15,12 @@ import { type TokenDoc } from '../../models/Token.js'
 import { type WebhookDoc } from '../../models/Webhook.js'
 import { type DeploymentAssessmentSummary } from '../../services/deploymentAssessment.js'
 import { type BailoError } from '../../types/error.js'
-import { type EntrySearchResult, type MirrorInformation, type ModelImages } from '../../types/types.js'
+import {
+  type EntrySearchResult,
+  type MirrorInformation,
+  type ModelImages,
+  type ServiceCheck,
+} from '../../types/types.js'
 
 export const AuditKind = {
   Create: 'Create',

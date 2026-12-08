@@ -9,8 +9,8 @@ interface InferenceService {
   port: number
 }
 
-export async function pingInference() {
-  await checkHttpReachable(config.ui.inference.connection.host)
+export async function pingInference(signal?: AbortSignal) {
+  await checkHttpReachable(config.ui.inference.connection.host, { signal })
 }
 
 export async function createInferenceService(inferenceServiceParams: InferenceService) {

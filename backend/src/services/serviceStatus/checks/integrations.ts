@@ -25,7 +25,7 @@ export const kmsCheck: ServiceCheck = {
   name: 'KMS signing key',
   category: 'Integrations',
   isEnabled: () => config.modelMirror.export.kmsSignature.enabled,
-  check: async () => {
-    await describeKey()
+  check: async (signal) => {
+    await describeKey(undefined, signal)
   },
 }

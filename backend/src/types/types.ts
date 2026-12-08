@@ -224,8 +224,8 @@ export interface ServiceCheck {
   /** Used to group services in the UI, e.g. 'Storage' or 'Federation' */
   category: string
   isEnabled(): boolean
-  /** Resolve if the service is up, throw if it is down */
-  check(): Promise<{ message?: string } | void>
+  /** Resolve if the service is up, throw if it is down. `signal` is aborted when the check times out */
+  check(signal: AbortSignal): Promise<{ message?: string } | void>
 }
 
 export type ServiceStatus = {

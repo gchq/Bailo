@@ -14,8 +14,9 @@ export interface ChatMessage {
   content: string
 }
 
-export async function pingLlm() {
+export async function pingLlm(signal?: AbortSignal) {
   await checkHttpReachable(config.llm.endpoint, {
+    signal,
     headers: { ...(config.llm.apiKey && { Authorization: `Bearer ${config.llm.apiKey}` }) },
   })
 }

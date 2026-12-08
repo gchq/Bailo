@@ -39,11 +39,14 @@ export function getHttpsDispatcher(opts: HttpsDispatcherOptions = {}) {
  * endpoint may only accept other methods or require authentication.
  */
 export async function checkHttpReachable(url: string, init: RequestInit & { dispatcher?: unknown } = {}) {
+  const timeoutSignal = AbortSignal.timeout(config.serviceStatus.checkTimeoutMs)
   const res = await fetch(url, {
     method: 'GET',
-    signal: AbortSignal.timeout(config.serviceStatus.checkTimeoutMs),
     ...init,
+    signal: init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal,
   } as RequestInit)
+  // Release the connection as the body is not needed
+  await res.body?.cancel()
   if (res.status >= 500) {
     throw GenericError(res.status, 'Service returned a server error.', { status: res.status })
   }

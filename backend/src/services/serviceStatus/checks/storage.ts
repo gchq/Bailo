@@ -7,7 +7,7 @@ export const s3UploadsCheck: ServiceCheck = {
   name: 'Object storage (uploads bucket)',
   category: 'Storage',
   isEnabled: () => true,
-  check: () => checkBucketExists(config.s3.buckets.uploads),
+  check: (signal) => checkBucketExists(config.s3.buckets.uploads, signal),
 }
 
 export const s3RegistryCheck: ServiceCheck = {
@@ -15,5 +15,5 @@ export const s3RegistryCheck: ServiceCheck = {
   name: 'Object storage (registry bucket)',
   category: 'Storage',
   isEnabled: () => true,
-  check: () => checkBucketExists(config.s3.buckets.registry),
+  check: (signal) => checkBucketExists(config.s3.buckets.registry, signal),
 }

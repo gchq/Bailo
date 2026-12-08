@@ -41,10 +41,8 @@ export abstract class BaseArtefactScanningConnector {
 
   abstract init(): Promise<void>
 
-  /** Check the scanner is reachable. Re-initialises the scanner unless overridden. */
-  protected async ping(): Promise<void> {
-    await this.init()
-  }
+  /** Check the scanner is reachable without changing its state */
+  protected abstract ping(signal: AbortSignal): Promise<void>
 
   getServiceChecks(): ServiceCheck[] {
     return [
@@ -53,7 +51,7 @@ export abstract class BaseArtefactScanningConnector {
         name: this.toolName,
         category: 'Artefact scanning',
         isEnabled: () => true,
-        check: () => this.ping(),
+        check: (signal) => this.ping(signal),
       },
     ]
   }

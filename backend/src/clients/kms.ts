@@ -17,8 +17,10 @@ function getKmsClient() {
   })
 }
 
-export async function describeKey(client: KMSClient = getKmsClient()) {
-  return client.send(new DescribeKeyCommand({ KeyId: config.modelMirror.export.kmsSignature.keyId }))
+export async function describeKey(client: KMSClient = getKmsClient(), signal?: AbortSignal) {
+  return client.send(new DescribeKeyCommand({ KeyId: config.modelMirror.export.kmsSignature.keyId }), {
+    abortSignal: signal,
+  })
 }
 
 export async function sign(hash: string) {

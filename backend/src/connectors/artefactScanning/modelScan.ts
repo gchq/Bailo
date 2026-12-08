@@ -36,8 +36,8 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
   protected supportedExtensions: string[] = []
   protected lowercaseFileNames = true
 
-  protected async ping(): Promise<void> {
-    await getArtefactScanInfo()
+  protected async ping(signal: AbortSignal): Promise<void> {
+    await getArtefactScanInfo(signal)
   }
 
   async init(): Promise<void> {

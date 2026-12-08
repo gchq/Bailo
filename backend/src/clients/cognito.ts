@@ -34,9 +34,9 @@ function setupCognitoClient() {
   return { client, dnName, userPoolId }
 }
 
-export async function describeUserPool() {
+export async function describeUserPool(signal?: AbortSignal) {
   const { client, userPoolId } = setupCognitoClient()
-  return client.send(new DescribeUserPoolCommand({ UserPoolId: userPoolId }))
+  return client.send(new DescribeUserPoolCommand({ UserPoolId: userPoolId }), { abortSignal: signal })
 }
 
 export async function getGroupMembership(group: string) {

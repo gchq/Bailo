@@ -211,7 +211,7 @@ async function handleBadResponse(res: Response, context?: Record<string, unknown
   })
 }
 
-export async function getArtefactScanInfo() {
+export async function getArtefactScanInfo(signal?: AbortSignal) {
   const url = `${config.artefactScanning.artefactscan.protocol}://${config.artefactScanning.artefactscan.host}:${config.artefactScanning.artefactscan.port}`
   let res: Response
 
@@ -219,6 +219,7 @@ export async function getArtefactScanInfo() {
     res = await fetch(`${url}/info`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
+      ...(signal && { signal }),
     })
   } catch (err) {
     throw InternalError('Unable to communicate with the ArtefactScan service.', { err })

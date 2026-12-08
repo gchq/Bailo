@@ -65,8 +65,8 @@ export class OauthAuthenticationConnector extends BaseAuthenticationConnector {
         name: 'Cognito',
         category: 'Authentication',
         isEnabled: () => true,
-        check: async () => {
-          await describeUserPool()
+        check: async (signal) => {
+          await describeUserPool(signal)
         },
       },
     ]

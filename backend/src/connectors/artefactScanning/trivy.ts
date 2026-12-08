@@ -25,8 +25,8 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
   readonly artefactType: ArtefactKindKeys = ArtefactKind.IMAGE
   readonly toolName: string = 'Trivy'
 
-  protected async ping(): Promise<void> {
-    await getArtefactScanInfo()
+  protected async ping(signal: AbortSignal): Promise<void> {
+    await getArtefactScanInfo(signal)
   }
 
   async init(): Promise<void> {

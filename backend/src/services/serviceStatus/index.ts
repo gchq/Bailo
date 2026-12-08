@@ -59,13 +59,15 @@ function getErrorMessage(error: unknown) {
   return 'Unknown error.'
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  let timeout: ReturnType<typeof setTimeout> | undefined
-  const timeoutPromise = new Promise<never>((_resolve, reject) => {
-    timeout = setTimeout(() => reject(new Error(`Check timed out after ${timeoutMs}ms.`)), timeoutMs)
+/** Run a check, aborting its signal and rejecting if it takes longer than `timeoutMs` */
+async function runWithTimeout(check: ServiceCheck, timeoutMs: number) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(new Error(`Check timed out after ${timeoutMs}ms.`)), timeoutMs)
+  const aborted = new Promise<never>((_resolve, reject) => {
+    controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
   })
   try {
-    return await Promise.race([promise, timeoutPromise])
+    return await Promise.race([check.check(controller.signal), aborted])
   } finally {
     clearTimeout(timeout)
   }
@@ -74,13 +76,13 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
 export async function runCheck(check: ServiceCheck): Promise<ServiceStatus> {
   const { id, name, category } = check
 
-  if (!check.isEnabled()) {
-    return { id, name, category, state: ServiceState.Disabled }
-  }
-
   const start = performance.now()
   try {
-    const result = await withTimeout(check.check(), config.serviceStatus.checkTimeoutMs)
+    if (!check.isEnabled()) {
+      return { id, name, category, state: ServiceState.Disabled }
+    }
+
+    const result = await runWithTimeout(check, config.serviceStatus.checkTimeoutMs)
     return {
       id,
       name,

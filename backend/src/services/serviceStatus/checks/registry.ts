@@ -7,9 +7,9 @@ export const registryCheck: ServiceCheck = {
   name: 'Registry',
   category: 'Storage',
   isEnabled: () => true,
-  check: async () => {
+  check: async (signal) => {
     const token = await issueAccessToken({ dn: 'service-status' }, [])
-    const apiVersion = await getApiVersion(token)
+    const apiVersion = await getApiVersion(token, signal)
     return { message: `API version ${apiVersion}` }
   },
 }

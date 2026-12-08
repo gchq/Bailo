@@ -243,8 +243,8 @@ export async function ensureBucketExists(bucket: string) {
   }
 }
 
-export async function checkBucketExists(bucket: string) {
-  await headBucket(bucket)
+export async function checkBucketExists(bucket: string, signal?: AbortSignal) {
+  await headBucket(bucket, signal)
 }
 
 export async function headObject(key: string, bucket: string = config.s3.buckets.uploads) {
@@ -260,7 +260,7 @@ export async function headObject(key: string, bucket: string = config.s3.buckets
   return response
 }
 
-async function headBucket(bucket: string) {
+async function headBucket(bucket: string, signal?: AbortSignal) {
   const client = getS3Client()
 
   const input: HeadBucketRequest = {
@@ -269,7 +269,7 @@ async function headBucket(bucket: string) {
 
   try {
     const command = new HeadBucketCommand(input)
-    const response = await client.send(command)
+    const response = await client.send(command, { abortSignal: signal })
     return response
   } catch (error) {
     throw InternalError('Unable to retrieve bucket metadata from the S3 service.', { error, bucket })
