@@ -76,7 +76,9 @@ export function MetricsBreakdownTable<T>({
           </TableHead>
           <TableBody>
             {isLoading && <LoadingRows columnCount={headers.length} />}
-            {!isLoading && data.length === 0 && <EmptyRow colSpan={headers.length} text='No entries found.' />}
+            {!isLoading && data.length === 0 && (
+              <EmptyRow colSpan={headers.length} text='No Deployment Asssessments found' />
+            )}
             {!isLoading && tableRows}
           </TableBody>
         </Table>
