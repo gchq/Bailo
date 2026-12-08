@@ -1,7 +1,7 @@
 import PQueue from 'p-queue'
 import semver from 'semver'
 
-import { getArtefactScanInfo, getCachedArtefactScanInfo, scanFileStream } from '../../clients/artefactScan.js'
+import { getCachedArtefactScanInfo, scanFileStream } from '../../clients/artefactScan.js'
 import { getObjectStream } from '../../clients/s3.js'
 import { type FileInterfaceDoc } from '../../models/File.js'
 import {
@@ -35,10 +35,6 @@ export class ModelScanFileScanningConnector extends BaseArtefactScanningConnecto
   readonly toolName: string = TOOL_NAME
   protected supportedExtensions: string[] = []
   protected lowercaseFileNames = true
-
-  protected async ping(signal: AbortSignal): Promise<void> {
-    await getArtefactScanInfo(signal)
-  }
 
   async init(): Promise<void> {
     const artefactScanInfo = await getCachedArtefactScanInfo()

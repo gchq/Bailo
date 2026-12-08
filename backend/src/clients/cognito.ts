@@ -8,6 +8,7 @@ import {
 } from '@aws-sdk/client-cognito-identity-provider'
 
 import { type UserInformation } from '../connectors/authentication/constants.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { ConfigurationError, InternalError } from '../utils/error.js'
 
@@ -38,6 +39,16 @@ export async function describeUserPool(signal?: AbortSignal) {
   const { client, userPoolId } = setupCognitoClient()
   return client.send(new DescribeUserPoolCommand({ UserPoolId: userPoolId }), { abortSignal: signal })
 }
+
+export const cognitoServiceCheck = {
+  id: 'cognito',
+  name: 'Cognito',
+  category: 'Authentication',
+  isEnabled: () => config.connectors.authentication.kind === 'oauth',
+  check: async (signal) => {
+    await describeUserPool(signal)
+  },
+} satisfies ServiceCheck
 
 export async function getGroupMembership(group: string) {
   const { client, dnName, userPoolId } = setupCognitoClient()

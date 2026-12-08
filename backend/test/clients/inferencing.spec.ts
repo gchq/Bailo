@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { createInferenceService, updateInferenceService } from '../../src/clients/inferencing.js'
+import { createInferenceService, inferenceServiceCheck, updateInferenceService } from '../../src/clients/inferencing.js'
 import { setTestConfig } from '../testUtils/setupTestConfig.js'
 
 const fetchMock = vi.hoisted(() =>
@@ -101,5 +101,21 @@ describe('clients > inferencing', () => {
     setTestConfig({ inference: { authorisationToken: '' } })
 
     await expect(() => updateInferenceService({} as any)).rejects.toThrow(/^No authentication key exists./)
+  })
+
+  test('inferenceServiceCheck > enabled only when inference is enabled', () => {
+    setTestConfig({ ui: { inference: { enabled: false } } })
+    expect(inferenceServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ ui: { inference: { enabled: true } } })
+    expect(inferenceServiceCheck.isEnabled()).toBe(true)
+  })
+
+  test('inferenceServiceCheck > requests the inference host', async () => {
+    setTestConfig({ ui: { inference: { connection: { host: 'http://inference.example' } } } })
+
+    await inferenceServiceCheck.check(new AbortController().signal)
+
+    expect(fetchMock).toHaveBeenCalledWith('http://inference.example', expect.objectContaining({ method: 'GET' }))
   })
 })

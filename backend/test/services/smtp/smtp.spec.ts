@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { type ReviewInterface } from '../../../src/models/Review.js'
 import { type UserInterface } from '../../../src/models/User.js'
 import {
+  emailServiceCheck,
   notifyLifeCycleReview,
   notifyModelOwnersOfDeploymentAssessment,
   notifyReleaseOnApproval,
@@ -46,6 +47,7 @@ const transporterMock = vi.hoisted(() => {
         messageId: 123,
       }
     }),
+    verify: vi.fn(),
   }
 })
 const nodemailerMock = vi.hoisted(() => ({
@@ -357,5 +359,19 @@ describe('services > smtp > smtp', () => {
     getModelByIdMock.mockReturnValue(testModel)
     await notifyModelOwnersOfDeploymentAssessment(['user:user'], testDeploymentAssessment, testModel, 'user:user')
     expect(transporterMock.sendMail).toHaveBeenCalledTimes(1)
+  })
+
+  test('emailServiceCheck > enabled only when email is enabled', () => {
+    setTestConfig({ smtp: { enabled: false } })
+    expect(emailServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ smtp: { enabled: true } })
+    expect(emailServiceCheck.isEnabled()).toBe(true)
+  })
+
+  test('emailServiceCheck > verifies the transporter', async () => {
+    await emailServiceCheck.check()
+
+    expect(transporterMock.verify).toHaveBeenCalled()
   })
 })
