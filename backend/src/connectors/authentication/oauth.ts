@@ -3,9 +3,10 @@ import { type NextFunction, type Request, type Response, Router } from 'express'
 import session from 'express-session'
 import grant from 'grant'
 
-import { getGroupMembership, listUsers } from '../../clients/cognito.js'
+import { describeUserPool, getGroupMembership, listUsers } from '../../clients/cognito.js'
 import { type UserInterface } from '../../models/User.js'
 import log from '../../services/log.js'
+import { type ServiceCheck } from '../../types/types.js'
 import config from '../../utils/config.js'
 import { getConnectionURI } from '../../utils/database.js'
 import { fromEntity, toEntity } from '../../utils/entity.js'
@@ -55,6 +56,20 @@ function getSafeLoginRedirect(redirect: unknown): string {
 export class OauthAuthenticationConnector extends BaseAuthenticationConnector {
   constructor() {
     super()
+  }
+
+  getServiceChecks(): ServiceCheck[] {
+    return [
+      {
+        id: 'cognito',
+        name: 'Cognito',
+        category: 'Authentication',
+        isEnabled: () => true,
+        check: async () => {
+          await describeUserPool()
+        },
+      },
+    ]
   }
 
   authenticationMiddleware() {
