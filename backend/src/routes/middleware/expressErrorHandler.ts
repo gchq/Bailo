@@ -32,6 +32,7 @@ function isBodyParserError(err: unknown): err is Error & { status: number } {
     typeof err.status === 'number' &&
     err.status >= 400 &&
     err.status < 500 &&
+    'expose' in err &&
     err.expose === true
   )
 }
