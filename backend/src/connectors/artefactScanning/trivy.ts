@@ -1,6 +1,6 @@
 import PQueue from 'p-queue'
 
-import { getCachedArtefactScanInfo, scanImageBlobStream } from '../../clients/artefactScan.js'
+import { getArtefactScanInfo, getCachedArtefactScanInfo, scanImageBlobStream } from '../../clients/artefactScan.js'
 import { getRegistryLayerStream, headLayer } from '../../clients/registry.js'
 import {
   ArtefactKind,
@@ -24,6 +24,10 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
   readonly queue: PQueue = new PQueue({ concurrency: config.artefactScanning.artefactscan.concurrency })
   readonly artefactType: ArtefactKindKeys = ArtefactKind.IMAGE
   readonly toolName: string = 'Trivy'
+
+  protected async ping(): Promise<void> {
+    await getArtefactScanInfo()
+  }
 
   async init(): Promise<void> {
     const artefactScanInfo = await getCachedArtefactScanInfo()

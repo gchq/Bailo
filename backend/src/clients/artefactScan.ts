@@ -211,7 +211,7 @@ async function handleBadResponse(res: Response, context?: Record<string, unknown
   })
 }
 
-async function getArtefactScanInfo() {
+export async function getArtefactScanInfo() {
   const url = `${config.artefactScanning.artefactscan.protocol}://${config.artefactScanning.artefactscan.host}:${config.artefactScanning.artefactscan.port}`
   let res: Response
 
