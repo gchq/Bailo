@@ -21,6 +21,7 @@ import ReviewHistoryDialog from 'src/entry/overview/ReviewHistoryDialog'
 import ErrorWrapper from 'src/errors/ErrorWrapper'
 import useNotification from 'src/hooks/useNotification'
 import { Decision, type DecisionKeys, type EntryInterface, EntryKind, ReviewKind } from 'types/types'
+import { sortByCreatedAtDescending } from 'utils/arrayUtils'
 import {
   formatDateStringAsDayMonthAndYear,
   increaseCurrentDateByHumanInterval,
@@ -280,7 +281,9 @@ export default function EntryOverviewDetails({
                   </Button>
                 )}
               </Stack>
-              {archivedReviews.length > 0 && <LastReviewOverviewDetails reviewId={archivedReviews[0]._id} />}
+              {archivedReviews.length > 0 && (
+                <LastReviewOverviewDetails reviewId={archivedReviews.sort(sortByCreatedAtDescending)[0]._id} />
+              )}
             </Stack>
           )}
           <Stack spacing={1}>
