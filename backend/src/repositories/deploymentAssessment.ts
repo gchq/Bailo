@@ -12,6 +12,7 @@ export interface SearchDeploymentAssessmentsParams {
   createdBefore?: string
   draft?: boolean
   search?: string
+  compliance?: boolean
 }
 
 export async function findDeploymentAssessments(

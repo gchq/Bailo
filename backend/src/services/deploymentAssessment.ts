@@ -393,7 +393,12 @@ export async function updateDeploymentAssessment(
 export async function searchDeploymentAssessments(user: UserInterface, params: SearchDeploymentAssessmentsParams) {
   const deploymentAssessments = await findDeploymentAssessments(params)
 
-  const auths = await authorisation.deploymentAssessments(user, deploymentAssessments, DeploymentAssessmentAction.View)
+  const auths = await authorisation.deploymentAssessments(
+    user,
+    deploymentAssessments,
+    DeploymentAssessmentAction.View,
+    params.compliance,
+  )
 
   const authorisedAssessments = deploymentAssessments.filter((_, index) => auths[index].success)
 

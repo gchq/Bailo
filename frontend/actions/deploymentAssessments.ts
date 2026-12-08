@@ -19,6 +19,7 @@ export interface DeploymentAssessmentFilters {
   createdBefore?: string
   draft?: boolean
   search?: string
+  compliance?: boolean
 }
 
 export function buildDeploymentAssessmentsUrl(filters: DeploymentAssessmentFilters = {}): string {
@@ -54,6 +55,10 @@ export function buildDeploymentAssessmentsUrl(filters: DeploymentAssessmentFilte
 
   if (filters.search) {
     queryParams.search = filters.search
+  }
+
+  if (filters.compliance) {
+    queryParams.compliance = filters.compliance
   }
 
   const queryString = qs.stringify(queryParams)

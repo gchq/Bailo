@@ -40,11 +40,8 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
 ]
 
 export default function DeploymentAssessmentMetrics() {
-  /*Note: Will need replacing in future as pulls in based on current user's
-    DeploymentAssessmen.View permission. Thus non-system-wide.
-  */
   const { deploymentAssessments, isDeploymentAssessmentsLoading, isDeploymentAssessmentsError } =
-    useGetDeploymentAssessments()
+    useGetDeploymentAssessments({ compliance: true })
 
   const queryState = renderQueryState([isDeploymentAssessmentsError], isDeploymentAssessmentsLoading)
 

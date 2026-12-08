@@ -350,6 +350,7 @@ export class BasicAuthorisationConnector {
     user: UserInterface,
     deploymentAssessments: Array<DeploymentAssessmentInterface>,
     action: DeploymentAssessmentActionKeys,
+    compliance?: boolean,
   ): Promise<Array<Response>> {
     return Promise.all(
       deploymentAssessments.map(async (deploymentAssessment) => {
@@ -360,6 +361,10 @@ export class BasicAuthorisationConnector {
         let errorInfo: string | undefined
         switch (action) {
           case DeploymentAssessmentAction.View: {
+            //If compliance, allow view
+            if (compliance && (await authentication.hasRole(user, Roles.Compliance))) {
+              break
+            }
             // Only allow GET requests if the DA is not a draft, otherwise restrict to creator or risk owner
             if (deploymentAssessment.draft && !isNamedUser) {
               errorInfo =
