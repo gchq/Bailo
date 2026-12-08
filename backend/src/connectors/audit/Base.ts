@@ -531,6 +531,11 @@ export const AuditInfo = {
 export type AuditInfoKeys = (typeof AuditInfo)[keyof typeof AuditInfo]
 
 export abstract class BaseAuditConnector {
+  /** Health checks for upstream services used by this connector, shown on the admin service status page */
+  getServiceChecks(): ServiceCheck[] {
+    return []
+  }
+
   abstract onCreateModel(req: Request, model: ModelDoc): Promise<void>
   abstract onViewModel(req: Request, model: ModelDoc): Promise<void>
   abstract onSearchModel(req: Request, models: EntrySearchResult[]): Promise<void>

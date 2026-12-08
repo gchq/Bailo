@@ -29,7 +29,7 @@ import {
   type StateInfo,
 } from '../../routes/v3/metrics/getUsageMetrics.js'
 import { MetricsCacheKeys, ReviewKind } from '../../types/enums.js'
-import { EntryFilter, type MetricsEntrySearchOptionsParams } from '../../types/types.js'
+import { EntryFilter, type MetricsEntrySearchOptionsParams, type ServiceCheck } from '../../types/types.js'
 import { BadReq, Forbidden } from '../../utils/error.js'
 import { isMongoServerError } from '../../utils/mongo.js'
 import { sortSemvers } from '../../utils/version.js'
@@ -784,6 +784,11 @@ async function calculateLifecycleComplianceMetrics(
 
 export class BaseMetricsConnector {
   organisations: string[]
+
+  /** Health checks for upstream services used by this connector, shown on the admin service status page */
+  getServiceChecks(): ServiceCheck[] {
+    return []
+  }
 
   constructor(organisations: string[]) {
     this.organisations = organisations
