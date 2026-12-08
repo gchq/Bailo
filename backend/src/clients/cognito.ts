@@ -1,5 +1,6 @@
 import {
   CognitoIdentityProviderClient,
+  DescribeUserPoolCommand,
   ListUsersCommand,
   type ListUsersCommandOutput,
   ListUsersInGroupCommand,
@@ -31,6 +32,11 @@ function setupCognitoClient() {
   }
 
   return { client, dnName, userPoolId }
+}
+
+export async function describeUserPool() {
+  const { client, userPoolId } = setupCognitoClient()
+  return client.send(new DescribeUserPoolCommand({ UserPoolId: userPoolId }))
 }
 
 export async function getGroupMembership(group: string) {

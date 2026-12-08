@@ -243,6 +243,10 @@ export async function ensureBucketExists(bucket: string) {
   }
 }
 
+export async function checkBucketExists(bucket: string) {
+  await headBucket(bucket)
+}
+
 export async function headObject(key: string, bucket: string = config.s3.buckets.uploads) {
   const client = getS3Client()
 
