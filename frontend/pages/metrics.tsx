@@ -30,12 +30,7 @@ export default function Metrics() {
   ]
 
   if (!currentUser.systemRoles?.includes(Roles.Compliance)) {
-    return (
-      <>
-        <Title text='Metrics' />
-        <Forbidden errorMessage='Only users with the compliance role can view metrics.' />
-      </>
-    )
+    return <Forbidden errorMessage='Only users with the compliance role can view metrics.' />
   }
 
   return (
