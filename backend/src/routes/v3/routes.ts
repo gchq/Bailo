@@ -23,6 +23,7 @@ import { getLatestResponse } from './response/getLatestResponseForReview.js'
 import { postNotifyReviewer } from './review/postNotifyReviewer.js'
 import { postReview } from './review/postReview.js'
 import { postReviewResponse } from './review/postReviewResponse.js'
+import { getServiceStatus } from './system/getServiceStatus.js'
 
 const router = Router()
 
@@ -57,5 +58,7 @@ router.get('/review/:reviewId/responses/latest', ...getLatestResponse)
 router.post('/review/:reviewId/notify', ...postNotifyReviewer)
 
 router.get('/entities/me', ...getCurrentUser)
+
+router.get('/system/services', ...getServiceStatus)
 
 export default router
