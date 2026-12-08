@@ -3,7 +3,7 @@ import { type NextFunction, type Request, type Response } from 'express'
 import audit from '../../connectors/audit/index.js'
 import log from '../../services/log.js'
 import { type BailoError } from '../../types/error.js'
-import { InternalError } from '../../utils/error.js'
+import { GenericError, InternalError } from '../../utils/error.js'
 
 export function bailoErrorGuard(err: unknown): err is BailoError {
   if (typeof err !== 'object' || err === null) {
@@ -24,12 +24,30 @@ export function bailoErrorGuard(err: unknown): err is BailoError {
   return true
 }
 
+// Body parser errors carry a 4xx status and `expose` but no Bailo code
+function isBodyParserError(err: unknown): err is Error & { status: number } {
+  return (
+    Error.isError(err) &&
+    'status' in err &&
+    typeof err.status === 'number' &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    'expose' in err &&
+    err.expose === true
+  )
+}
+
 export async function expressErrorHandler(
   err: unknown,
   req: Request,
   res: Response,
   _next: NextFunction,
 ): Promise<void> {
+  if (isBodyParserError(err)) {
+    // Log the request with the parser message, which is still returned to the caller
+    err = GenericError(err.status, err.message, { method: req.method, url: req.url }, log)
+  }
+
   if (bailoErrorGuard(err)) {
     const logger = err.logger || req.log
     if (err.context) {
