@@ -3,7 +3,7 @@ import type { ConnectionOptions } from 'node:tls'
 import { Agent, EnvHttpProxyAgent, ProxyAgent as UndiciProxyAgent } from 'undici'
 
 import config from '../utils/config.js'
-import { ConfigurationError } from '../utils/error.js'
+import { ConfigurationError, GenericError } from '../utils/error.js'
 
 // Pull in default options once
 const defaultOpts = config.httpClient?.defaultOpts || {}
@@ -32,4 +32,19 @@ export function getHttpsDispatcher(opts: HttpsDispatcherOptions = {}) {
     throw ConfigurationError('Only http:// and https:// proxy URLs are supported.', { proxy })
   }
   return new UndiciProxyAgent({ uri: proxy, requestTls: tls })
+}
+
+/**
+ * Check that a HTTP service is reachable. Any response below 500 counts as reachable, as the
+ * endpoint may only accept other methods or require authentication.
+ */
+export async function checkHttpReachable(url: string, init: RequestInit & { dispatcher?: unknown } = {}) {
+  const res = await fetch(url, {
+    method: 'GET',
+    signal: AbortSignal.timeout(config.serviceStatus.checkTimeoutMs),
+    ...init,
+  } as RequestInit)
+  if (res.status >= 500) {
+    throw GenericError(res.status, 'Service returned a server error.', { status: res.status })
+  }
 }

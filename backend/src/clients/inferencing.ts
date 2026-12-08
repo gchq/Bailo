@@ -1,3 +1,4 @@
+import { checkHttpReachable } from '../services/http.js'
 import config from '../utils/config.js'
 import { BadReq, InternalError, Unauthorized } from '../utils/error.js'
 
@@ -6,6 +7,10 @@ interface InferenceService {
   image: string
   tag: string
   port: number
+}
+
+export async function pingInference() {
+  await checkHttpReachable(config.ui.inference.connection.host)
 }
 
 export async function createInferenceService(inferenceServiceParams: InferenceService) {

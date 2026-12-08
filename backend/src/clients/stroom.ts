@@ -2,10 +2,16 @@ import { PassThrough, Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import zlib from 'node:zlib'
 
-import { getHttpsDispatcher } from '../services/http.js'
+import { checkHttpReachable, getHttpsDispatcher } from '../services/http.js'
 import log from '../services/log.js'
 import config from '../utils/config.js'
 import { GenericError, toBailoError } from '../utils/error.js'
+
+export async function pingStroom() {
+  await checkHttpReachable(config.stroom.url, {
+    dispatcher: getHttpsDispatcher({ rejectUnauthorized: config.stroom.rejectUnauthorized }),
+  })
+}
 
 export async function sendEvents(events: string) {
   const controller = new AbortController()

@@ -1,3 +1,4 @@
+import { checkHttpReachable } from '../services/http.js'
 import log from '../services/log.js'
 import config from '../utils/config.js'
 import { ConfigurationError, InternalError } from '../utils/error.js'
@@ -11,6 +12,12 @@ export enum ChatMessageRole {
 export interface ChatMessage {
   role: ChatMessageRole
   content: string
+}
+
+export async function pingLlm() {
+  await checkHttpReachable(config.llm.endpoint, {
+    headers: { ...(config.llm.apiKey && { Authorization: `Bearer ${config.llm.apiKey}` }) },
+  })
 }
 
 export async function callLlmChatCompletion(messages: ChatMessage[]): Promise<string> {
