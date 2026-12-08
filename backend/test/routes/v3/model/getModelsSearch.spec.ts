@@ -16,7 +16,9 @@ vi.mock('../../../../src/services/model.js', () => ({
 
 describe('routes > v3 > model > getModelsSearch', () => {
   test('200 > ok', async () => {
-    const fixture = createFixture(getModelsSearchSchema, { query: { allowTemplating: 'true', titleOnly: 'false' } })
+    const fixture = createFixture(getModelsSearchSchema, {
+      query: { allowTemplating: 'true', titleOnly: 'false', adminAccess: 'false' },
+    })
     // Empty generated arrays are serialised as empty strings, which the route rejects.
     fixture.query = { search: fixture.query.search }
     const res = await testGet(`/api/v3/models/search?${querystring.stringify(fixture.query)}`)
@@ -26,7 +28,9 @@ describe('routes > v3 > model > getModelsSearch', () => {
   })
 
   test('audit > expected call', async () => {
-    const fixture = createFixture(getModelsSearchSchema, { query: { allowTemplating: 'true', titleOnly: 'false' } })
+    const fixture = createFixture(getModelsSearchSchema, {
+      query: { allowTemplating: 'true', titleOnly: 'false', adminAccess: 'false' },
+    })
     // Empty generated arrays are serialised as empty strings, which the route rejects.
     fixture.query = { search: fixture.query.search }
     const res = await testGet(`/api/v3/models/search?${querystring.stringify(fixture.query)}`)

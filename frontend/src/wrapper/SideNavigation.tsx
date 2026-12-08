@@ -12,12 +12,9 @@ import ListAltIcon from '@mui/icons-material/ListAlt'
 import { Divider, List, ListItem, ListItemButton, ListItemIcon, Stack, Toolbar, useMediaQuery } from '@mui/material'
 import MuiDrawer from '@mui/material/Drawer'
 import { styled, useTheme } from '@mui/material/styles'
-import { useGetUserResponses } from 'actions/response'
 import { useHeadReviewRequestsForUser } from 'actions/review'
 import { type CSSProperties, useEffect, useState } from 'react'
-import Loading from 'src/common/Loading'
 import PythonIcon from 'src/common/PythonIcon'
-import MessageAlert from 'src/MessageAlert'
 import { NavMenuItem } from 'src/wrapper/NavMenuItem'
 import { ReviewKind, Roles } from 'types/types'
 
@@ -66,8 +63,6 @@ export interface SideNavigationProps {
   page: string
   bannerVisible: boolean
   toggleDrawer: () => void
-  onError: (errorMessage: string) => void
-  onResetErrorMessage: () => void
   drawerOpen?: boolean
   pageTopStyling?: CSSProperties
 }
@@ -76,7 +71,6 @@ export default function SideNavigation({
   page,
   bannerVisible,
   toggleDrawer,
-  onResetErrorMessage,
   drawerOpen = false,
   pageTopStyling = {},
 }: SideNavigationProps) {
@@ -86,25 +80,18 @@ export default function SideNavigation({
     open: true,
     kinds: [ReviewKind.RELEASE, ReviewKind.ACCESS],
   })
-  const { responses, isResponsesLoading, isResponsesError } = useGetUserResponses()
 
   const theme = useTheme()
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
   useEffect(() => {
-    onResetErrorMessage()
     setReviewCount(reviewCountHeader)
-  }, [onResetErrorMessage, reviewCountHeader, responses])
-
-  if (isResponsesError) {
-    return <MessageAlert message={isResponsesError.info.message} severity='error' />
-  }
+  }, [reviewCountHeader])
 
   return (
     <>
       {(isSmOrLarger || drawerOpen) && (
         <Drawer sx={pageTopStyling} variant='permanent' open={drawerOpen}>
-          {isResponsesLoading && <Loading />}
           <Toolbar
             sx={(theme) => ({
               marginTop: bannerVisible ? 4 : 0,

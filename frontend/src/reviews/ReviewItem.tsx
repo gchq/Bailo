@@ -1,8 +1,6 @@
 import { Box, ListItem, ListItemButton, Stack, Typography } from '@mui/material'
-import { useGetCurrentUser } from 'actions/user'
 import { useRouter } from 'next/router'
 import { useCallback, useMemo } from 'react'
-import renderQueryState from 'src/common/renderQueryState'
 import ReviewStatus from 'src/entry/model/reviews/ReviewStatus'
 import ReviewRoleDisplay from 'src/reviews/ReviewRoleDisplay'
 import { ReviewKind, ReviewListStatus, type ReviewListStatusKeys, type ReviewRequestInterface } from 'types/types'
@@ -16,8 +14,6 @@ type ReviewItemProps = {
 
 export default function ReviewItem({ review, status }: ReviewItemProps) {
   const router = useRouter()
-
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
 
   const isArchivedLifecycleReview = useMemo(() => {
     return review.kind === ReviewKind.LIFECYCLE && status === ReviewListStatus.ARCHIVED
@@ -77,16 +73,11 @@ export default function ReviewItem({ review, status }: ReviewItemProps) {
             </Typography>
           </Stack>
           <ReviewRoleDisplay review={review} />
-          {currentUser && <ReviewStatus modelId={review.model.id} review={review} showCurrentUserResponses />}
+          <ReviewStatus modelId={review.model.id} review={review} showCurrentUserResponses />
         </Stack>
       )
     }
-  }, [currentUser, editedAdornment, isArchivedLifecycleReview, review])
-
-  const queryState = renderQueryState([isCurrentUserError], isCurrentUserLoading)
-  if (queryState) {
-    return queryState
-  }
+  }, [editedAdornment, isArchivedLifecycleReview, review])
 
   return (
     <>

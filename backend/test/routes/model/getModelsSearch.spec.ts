@@ -16,7 +16,9 @@ vi.mock('../../../src/services/model.js', () => ({
 
 describe('routes > model > getModelsSearch', () => {
   test('200 > ok', async () => {
-    const fixture = createFixture(getModelsSearchSchema, { query: { allowTemplating: 'true', titleOnly: 'false' } })
+    const fixture = createFixture(getModelsSearchSchema, {
+      query: { allowTemplating: 'true', titleOnly: 'false', adminAccess: 'false' },
+    })
     const res = await testGet(`/api/v2/models/search?${querystring.stringify(fixture.query)}`)
 
     expect(res.statusCode).toBe(200)
@@ -24,7 +26,9 @@ describe('routes > model > getModelsSearch', () => {
   })
 
   test('audit > expected call', async () => {
-    const fixture = createFixture(getModelsSearchSchema)
+    const fixture = createFixture(getModelsSearchSchema, {
+      query: { allowTemplating: 'true', titleOnly: 'false', adminAccess: 'false' },
+    })
     const res = await testGet(`/api/v2/models/search?${querystring.stringify(fixture.query)}`)
 
     expect(res.statusCode).toBe(200)

@@ -38,6 +38,8 @@ const log = pino({
   transport: {
     targets,
   },
+  // pino only serialises errors under `err` by default, so `{ error }` would otherwise log as `{}`
+  serializers: { error: pino.stdSerializers.err },
 })
 
 export default log

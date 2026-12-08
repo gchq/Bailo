@@ -4,14 +4,12 @@ import { useTheme } from '@mui/material/styles'
 import Toolbar from '@mui/material/Toolbar'
 import cookies from 'js-cookie'
 import { useRouter } from 'next/router'
-import { type ReactElement, type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
+import { type ReactElement, type ReactNode, useContext, useMemo, useState } from 'react'
 import Announcement from 'src/Announcement'
-import Loading from 'src/common/Loading'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import UiConfigContext from 'src/contexts/uiConfigContext'
-import MessageAlert from 'src/MessageAlert'
 import { DISMISSED_COOKIE_NAME } from 'utils/constants'
 
-import { useGetCurrentUser } from '../actions/user'
 import Banner from './Banner'
 import Copyright from './Copyright'
 import SideNavigation from './wrapper/SideNavigation'
@@ -30,9 +28,7 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
   const theme = useTheme()
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
-  const [errorMessage, setErrorMessage] = useState('')
-
-  const { currentUser, isCurrentUserLoading, isCurrentUserError } = useGetCurrentUser()
+  const currentUser = useContext(CurrentUserContext)
 
   const page = useMemo(() => router.route.split('/')[1].replace('/', ''), [router])
 
@@ -46,10 +42,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
   const pageTopStyling: CSSProperties = uiConfig.banner.enabled ? { mt: 4 } : { mt: 'unset' }
   const contentTopStyling: CSSProperties = uiConfig.banner.enabled ? { mt: isDocsPage ? 2 : 4 } : { mt: 'unset' }
 
-  const handleSideNavigationError = useCallback((message: string) => setErrorMessage(message), [])
-
-  const resetErrorMessage = useCallback(() => setErrorMessage(''), [])
-
   const toggleDrawer = (): void => {
     setOpen(!open)
   }
@@ -59,28 +51,18 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
     cookies.set(DISMISSED_COOKIE_NAME, new Date().toISOString())
   }
 
-  if (isCurrentUserError) {
-    return <MessageAlert message={isCurrentUserError.info.message} severity='error' />
-  }
-
   return (
     <>
       {uiConfig.banner.enabled && <Banner />}
       <Box data-test='wrapper-layout' sx={{ display: 'flex', minHeight: '100dvh' }}>
-        {currentUser && (
-          <>
-            <TopNavigation toggleDrawer={toggleDrawer} pageTopStyling={pageTopStyling} currentUser={currentUser} />
-            <SideNavigation
-              page={page}
-              bannerVisible={uiConfig.banner.enabled}
-              drawerOpen={open}
-              pageTopStyling={pageTopStyling}
-              toggleDrawer={toggleDrawer}
-              onError={handleSideNavigationError}
-              onResetErrorMessage={resetErrorMessage}
-            />
-          </>
-        )}
+        <TopNavigation toggleDrawer={toggleDrawer} pageTopStyling={pageTopStyling} currentUser={currentUser} />
+        <SideNavigation
+          page={page}
+          bannerVisible={uiConfig.banner.enabled}
+          drawerOpen={open}
+          pageTopStyling={pageTopStyling}
+          toggleDrawer={toggleDrawer}
+        />
         <Box
           component='main'
           sx={(theme) => ({
@@ -109,7 +91,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>{children}</Box>
             ) : (
               <>
-                {isCurrentUserLoading && <Loading />}
                 {announcementBannerOpen && (
                   <Box
                     sx={(theme) => ({
@@ -136,7 +117,6 @@ export default function Wrapper({ children }: WrapperProps): ReactElement {
                     paddingTop: 4,
                   }}
                 >
-                  <MessageAlert message={errorMessage} severity='error' />
                   <Box data-test='wrapper-page-content' sx={{ flexGrow: 1, minWidth: 0 }}>
                     {children}
                   </Box>

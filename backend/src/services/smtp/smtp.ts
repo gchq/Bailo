@@ -285,7 +285,7 @@ export async function notifyLifeCycleReview(modelId: string, reviewId: string, d
   const emailContent = await buildEmail(
     dueIn
       ? `A lifecycle review for ${model.name} is due in ${dueIn}`
-      : `A lifecycle review for ${model.name} has past it's due date`,
+      : `A lifecycle review for ${model.name} has passed its due date`,
     [],
     [
       { name: `See ${toTitleCase(model.kind, '-')}`, url: `${appBaseUrl}/${resolveKindToUrl(model.kind)}/${modelId}` },
@@ -464,7 +464,7 @@ export async function transferCompleteNotification(
   const mirroredModel = await getModelByIdNoAuth(modelId)
 
   const title = failed
-    ? `Oh no there was a problem with importing ${mirroredModel.name}!`
+    ? `There was a problem importing ${mirroredModel.name}`
     : `${mirroredModel.name} has finished importing`
 
   const infoArray: Info[] = []
