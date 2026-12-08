@@ -132,17 +132,17 @@ export default function ImageTagInformation() {
           for (const result of results.additionalInfo.Results) {
             if (result.Vulnerabilities) {
               for (const vulnerability of result.Vulnerabilities) {
-                const existingItem = resultList.find(
-                  (resultListItem) => resultListItem.cve === vulnerability.VulnerabilityID,
-                )
+                const cve = vulnerability.VulnerabilityID ?? 'Unknown vulnerability'
+                const packageId = vulnerability.PkgID ?? vulnerability.PkgName ?? 'Unknown package'
+                const existingItem = resultList.find((resultListItem) => resultListItem.cve === cve)
                 if (existingItem) {
-                  existingItem.packageList.push(vulnerability.PkgID)
+                  existingItem.packageList.push(packageId)
                 } else {
                   resultList.push({
-                    cve: vulnerability.VulnerabilityID,
-                    description: vulnerability.Description,
-                    severity: vulnerability.Severity,
-                    packageList: [vulnerability.PkgID],
+                    cve,
+                    description: vulnerability.Description ?? '',
+                    severity: vulnerability.Severity ?? 'UNKNOWN',
+                    packageList: [packageId],
                   })
                 }
               }

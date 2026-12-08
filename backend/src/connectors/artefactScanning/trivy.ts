@@ -78,7 +78,7 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
           }
 
           for (const vulnerability of result.Vulnerabilities) {
-            const key = vulnerability.VulnerabilityID
+            const key = vulnerability.VulnerabilityID ?? 'Unknown vulnerability'
             const title = vulnerability.Title ?? ''
             const severity = vulnerability.Severity ?? SeverityLevel.UNKNOWN
 

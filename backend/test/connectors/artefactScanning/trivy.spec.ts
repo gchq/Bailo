@@ -96,6 +96,32 @@ describe('connectors > artefactScanning > trivy > TrivyImageScanningConnector', 
     expect(result.artefactKind).toBe(ArtefactKind.IMAGE)
   })
 
+  test('scan() summarises a vulnerability without an ID', async () => {
+    artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
+      trivyVersion: '0.77.0',
+    })
+    authMocks.issueAccessToken.mockResolvedValueOnce('token')
+    registryMocks.getRegistryLayerStream.mockResolvedValueOnce({
+      stream: Readable.from('layer'),
+      abort: vi.fn(),
+    })
+    artefactScanClientMocks.scanImageBlobStream.mockResolvedValueOnce({
+      Results: [{ Target: 'debian 12', Vulnerabilities: [{ Title: 'No ID' }] }],
+    })
+    const connector = new TrivyImageScanningConnector()
+    await connector.init()
+
+    const result = await connector.scan({
+      repository: 'repo',
+      name: 'image',
+      layerDigest: 'sha256:abc',
+    } as any)
+
+    expect(result.summary).toStrictEqual([
+      { severity: 'unknown', vulnerabilityDescription: 'Unknown vulnerability: No ID' },
+    ])
+  })
+
   test('scan() abort registry stream on scan failure', async () => {
     artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
       trivyVersion: '0.69.1',

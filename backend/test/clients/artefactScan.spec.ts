@@ -283,6 +283,72 @@ describe('clients > artefactScan', () => {
     expect(response).toStrictEqual(expectedResponse)
   })
 
+  test('scanImageBlobStream > accepts fields matching the Trivy report specification', async () => {
+    const { scanImageBlobStream } = await loadClient()
+
+    const expectedResponse = {
+      SchemaVersion: 2,
+      Trivy: { Version: '0.77.0' },
+      ReportID: 'report-id',
+      CreatedAt: '2024-11-27T12:00:00Z',
+      ArtifactName: 'sha256:abc',
+      ArtifactType: 'cyclonedx',
+      Metadata: {
+        OS: { Family: 'debian', Name: '12', EOSL: false, Supplier: 'seal' },
+        Layers: [{ Size: 10, Digest: 'sha256:layer', DiffID: 'sha256:diff', CreatedBy: 'RUN true' }],
+      },
+      Results: [
+        {
+          Target: 'debian 12',
+          Vulnerabilities: [
+            {
+              VulnerabilityID: 'CVE-2024-0001',
+              VendorIDs: ['DSA-1'],
+              PkgName: 'libc6',
+              PkgPath: 'usr/lib/libc.so',
+              PkgIdentifier: { PURL: 'pkg:deb/debian/libc6@2.36', UID: 'uid', BOMRef: 'ref' },
+              Status: 'will_not_fix',
+              Layer: { Digest: 'sha256:layer', DiffID: 'sha256:diff' },
+              SeveritySource: 'nvd',
+              PrimaryURL: 'https://avd.aquasec.com/nvd/cve-2024-0001',
+              DataSource: { ID: 'debian', Name: 'Debian', URL: 'https://salsa.debian.org', BaseID: 'debian' },
+              Fingerprint: 'fingerprint',
+              Severity: 'HIGH',
+              VendorSeverity: { nvd: 3, debian: 0 },
+              CVSS: { nvd: { V2Vector: 'AV:N', V2Score: 5, V40Vector: 'CVSS:4.0/AV:N', V40Score: 8.7 } },
+              References: ['https://example.com/advisory', 'openwall.com/lists/oss-security/2024/01/01/1', ''],
+            },
+          ],
+        },
+      ],
+    }
+
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      text: vi.fn(),
+      json: vi.fn(() => expectedResponse),
+    })
+
+    const response = await scanImageBlobStream({} as Readable, 'sha256:abc')
+
+    expect(response).toStrictEqual(expectedResponse)
+  })
+
+  test('scanImageBlobStream > rejects an unknown vulnerability status', async () => {
+    const { scanImageBlobStream } = await loadClient()
+
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      text: vi.fn(),
+      json: vi.fn(() => ({
+        SchemaVersion: 2,
+        Results: [{ Target: 'debian 12', Vulnerabilities: [{ VulnerabilityID: 'CVE-1', Status: 'not_a_status' }] }],
+      })),
+    })
+
+    await expect(() => scanImageBlobStream({} as Readable, 'sha256:abc')).rejects.toThrow()
+  })
+
   test('scanImageBlobStream > bad response', async () => {
     const { scanImageBlobStream } = await loadClient()
 
