@@ -14,7 +14,6 @@ class TestConnector extends BaseArtefactScanningConnector {
   maxSize = 123
 
   init = vi.fn()
-  ping = vi.fn()
 
   executeScan = vi.fn()
 }
@@ -154,27 +153,5 @@ describe('connectors > artefactScanning > Base', () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  test('getServiceChecks() pings the scanner without re-initialising it', async () => {
-    const connector = new TestConnector()
-    const signal = new AbortController().signal
-
-    const [check] = connector.getServiceChecks()
-    await check.check(signal)
-
-    expect(check).toMatchObject({ id: 'scanner-testscanner', name: 'TestScanner', category: 'Artefact scanning' })
-    expect(check.isEnabled()).toBe(true)
-    expect(connector.ping).toHaveBeenCalledWith(signal)
-    expect(connector.init).not.toHaveBeenCalled()
-  })
-
-  test('getServiceChecks() fails when the scanner cannot be reached', async () => {
-    const connector = new TestConnector()
-    connector.ping.mockRejectedValueOnce(new Error('Connection refused.'))
-
-    const [check] = connector.getServiceChecks()
-
-    await expect(check.check(new AbortController().signal)).rejects.toThrow('Connection refused.')
   })
 })

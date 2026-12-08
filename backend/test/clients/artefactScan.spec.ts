@@ -2,6 +2,8 @@ import { Readable } from 'node:stream'
 
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { setTestConfig } from '../testUtils/setupTestConfig.js'
+
 const fetchMock = vi.hoisted(() => vi.fn())
 vi.stubGlobal('fetch', fetchMock)
 
@@ -313,5 +315,24 @@ describe('clients > artefactScan', () => {
 
     expect(fetchMock.mock.calls[0][1].signal).toBe(signal)
     expect(destroySpy).toHaveBeenCalled()
+  })
+
+  test('artefactScanServiceCheck > enabled only when ModelScan or Trivy is configured', async () => {
+    const { artefactScanServiceCheck } = await loadClient()
+
+    setTestConfig({ connectors: { artefactScanners: { kinds: ['clamAV'] } } })
+    expect(artefactScanServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ connectors: { artefactScanners: { kinds: ['trivy'] } } })
+    expect(artefactScanServiceCheck.isEnabled()).toBe(true)
+  })
+
+  test('artefactScanServiceCheck > reports the scanner versions', async () => {
+    const { artefactScanServiceCheck } = await loadClient()
+    fetchMock.mockReturnValueOnce({ ok: true, json: vi.fn(() => expectedInfoResponse) })
+
+    const result = await artefactScanServiceCheck.check(new AbortController().signal)
+
+    expect(result).toEqual({ message: 'API 4.0.0, ModelScan 0.8.8, Trivy 0.69.1' })
   })
 })

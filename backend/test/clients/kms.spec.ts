@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { sign } from '../../src/clients/kms.js'
+import { kmsServiceCheck, sign } from '../../src/clients/kms.js'
 import config from '../../src/utils/config.js'
+import { setTestConfig } from '../testUtils/setupTestConfig.js'
 
 const kmsMocks = vi.hoisted(() => {
   const send = vi.fn()
@@ -134,5 +135,23 @@ describe('clients > s3', () => {
       KeyId: config.modelMirror.export.kmsSignature.keyId,
     })
     await expect(response).rejects.toThrow(/^Cannot get signature./)
+  })
+
+  test('kmsServiceCheck > enabled only when KMS signing is enabled', () => {
+    setTestConfig({ modelMirror: { export: { kmsSignature: { enabled: false } } } })
+    expect(kmsServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ modelMirror: { export: { kmsSignature: { enabled: true } } } })
+    expect(kmsServiceCheck.isEnabled()).toBe(true)
+  })
+
+  test('kmsServiceCheck > describes the configured key', async () => {
+    const signal = new AbortController().signal
+    kmsMocks.send.mockResolvedValueOnce({ KeyMetadata: {} })
+
+    await kmsServiceCheck.check(signal)
+
+    expect(kmsMocks.DescribeKeyCommand).toHaveBeenCalledWith({ KeyId: config.modelMirror.export.kmsSignature.keyId })
+    expect(kmsMocks.send).toHaveBeenCalledWith(expect.anything(), { abortSignal: signal })
   })
 })
