@@ -38,13 +38,13 @@ export function getHttpsDispatcher(opts: HttpsDispatcherOptions = {}) {
  * Check that a HTTP service is reachable. Any response below 500 counts as reachable, as the
  * endpoint may only accept other methods or require authentication.
  */
-export async function checkHttpReachable(url: string, init: RequestInit & { dispatcher?: unknown } = {}) {
+export async function checkHttpReachable(url: string, init: RequestInit = {}) {
   const timeoutSignal = AbortSignal.timeout(config.serviceStatus.checkTimeoutMs)
   const res = await fetch(url, {
     method: 'GET',
     ...init,
     signal: init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal,
-  } as RequestInit)
+  })
   // Release the connection as the body is not needed
   await res.body?.cancel()
   if (res.status >= 500) {

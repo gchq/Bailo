@@ -8,7 +8,6 @@ import authorisation from '../../connectors/authorisation/index.js'
 import metrics from '../../connectors/metrics/index.js'
 import peers from '../../connectors/peer/index.js'
 import { type UserInterface } from '../../models/User.js'
-import { isBailoError } from '../../types/error.js'
 import { type ServiceCheck, ServiceState, type ServiceStatus } from '../../types/types.js'
 import config from '../../utils/config.js'
 import { Forbidden, InternalError } from '../../utils/error.js'
@@ -53,7 +52,7 @@ function getAllChecks(): ServiceCheck[] {
 }
 
 function getErrorMessage(error: unknown) {
-  if (isBailoError(error) || error instanceof Error || Error.isError(error)) {
+  if (Error.isError(error)) {
     return error.message
   }
   return 'Unknown error.'
