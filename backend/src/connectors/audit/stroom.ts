@@ -522,6 +522,10 @@ export class StroomAuditConnector extends BaseAuditConnector {
     this.auditGenericEvent(req, 'Viewing metric')
   }
 
+  async onViewServiceStatus(req: Request): Promise<void> {
+    this.auditGenericEvent(req, 'Viewing service status')
+  }
+
   async onCreateReview(req: Request, modelId: string): Promise<void> {
     this.auditGenericEvent(req, `Review created for ${modelId}`)
   }

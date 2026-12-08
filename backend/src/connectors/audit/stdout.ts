@@ -446,6 +446,12 @@ export class StdoutAuditConnector extends BaseAuditConnector {
     req.log.info(event, req.audit.description)
   }
 
+  async onViewServiceStatus(req: Request): Promise<void> {
+    this.checkEventType(AuditInfo.ViewServiceStatus, req)
+    const event = this.generateEvent(req, {})
+    req.log.info(event, req.audit.description)
+  }
+
   async onCreateReview(req: Request, modelId: string) {
     this.checkEventType(AuditInfo.CreateReview, req)
     const event = this.generateEvent(req, { modelId })

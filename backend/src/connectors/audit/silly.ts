@@ -89,6 +89,7 @@ export class SillyAuditConnector extends BaseAuditConnector {
   async onUpdateReviewRole(_req: Request, _reviewRole: ReviewRoleDoc) {}
   async onDeleteReviewRole(_req: Request, _reviewRole: ReviewRoleDoc) {}
   async onViewMetric(_req: Request): Promise<void> {}
+  async onViewServiceStatus(_req: Request): Promise<void> {}
   async onCreateReview(_req: Request, _modelId: string) {}
   async onCreateDeploymentAssessment(_req: Request, _deploymentAssessment: DeploymentAssessmentDoc) {}
   async onUpdateDeploymentAssessment(_req: Request, _deploymentAssessment: DeploymentAssessmentDoc) {}
