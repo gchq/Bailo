@@ -154,4 +154,24 @@ describe('connectors > artefactScanning > Base', () => {
       vi.useRealTimers()
     }
   })
+
+  test('getServiceChecks() re-initialises the scanner by default', async () => {
+    const connector = new TestConnector()
+
+    const [check] = connector.getServiceChecks()
+    await check.check()
+
+    expect(check).toMatchObject({ id: 'scanner-testscanner', name: 'TestScanner', category: 'Artefact scanning' })
+    expect(check.isEnabled()).toBe(true)
+    expect(connector.init).toHaveBeenCalled()
+  })
+
+  test('getServiceChecks() fails when the scanner cannot be reached', async () => {
+    const connector = new TestConnector()
+    connector.init.mockRejectedValueOnce(new Error('Connection refused.'))
+
+    const [check] = connector.getServiceChecks()
+
+    await expect(check.check()).rejects.toThrow('Connection refused.')
+  })
 })
