@@ -3,6 +3,7 @@ import { type Readable } from 'node:stream'
 import NodeCache from 'node-cache'
 
 import { z } from '../lib/zod.js'
+import log from '../services/log.js'
 import config from '../utils/config.js'
 import { GenericError, InternalError } from '../utils/error.js'
 import { createMultipartFileUpload } from '../utils/multipart.js'
@@ -65,7 +66,7 @@ export const ModelScanResponseSchema = z.object({
 })
 export type ModelScanResponse = z.infer<typeof ModelScanResponseSchema>
 
-// Mirrors Trivy v0.77.0 Go structs https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/pkg/fanal/types/const.go
+// Mirrors Trivy v0.77.0 Go structs https://github.com/aquasecurity/trivy/tree/v0.77.0/pkg/types
 
 // There's no formal definition of the JSON schema so this must be permissive
 const ImageHistorySchema = z
@@ -107,20 +108,6 @@ const ImageConfigSchema = z
       .optional(),
   })
   .loose()
-
-// Index into UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL
-const TrivySeverityIndexSchema = z.number().int().min(0).max(4)
-
-const TrivyStatusSchema = z.enum([
-  'unknown',
-  'not_affected',
-  'affected',
-  'fixed',
-  'under_investigation',
-  'will_not_fix',
-  'fix_deferred',
-  'end_of_life',
-])
 
 const PkgIdentifierSchema = z
   .object({
@@ -169,7 +156,7 @@ const VulnerabilitySchema = z
     PkgIdentifier: PkgIdentifierSchema.optional(),
     InstalledVersion: z.string().optional(),
     FixedVersion: z.string().optional(),
-    Status: TrivyStatusSchema.optional(),
+    Status: z.string().optional(),
     Layer: LayerSchema.optional(),
     SeveritySource: z.string().optional(),
     PrimaryURL: z.string().optional(),
@@ -180,7 +167,8 @@ const VulnerabilitySchema = z
     Description: z.string().optional(),
     Severity: z.string().optional(),
     CweIDs: z.array(z.string()).optional(),
-    VendorSeverity: z.record(z.string(), TrivySeverityIndexSchema).optional(),
+    // Values index into UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL
+    VendorSeverity: z.record(z.string(), z.number().int()).optional(),
     CVSS: z.record(z.string(), CvssSchema).optional(),
     References: z.array(z.string()).optional(),
     PublishedDate: z.string().optional(),
@@ -335,7 +323,14 @@ export async function scanImageBlobStream(
   blobDigest: string,
   signal?: AbortSignal,
 ): Promise<TrivyScanResultResponse> {
-  return TrivyScanResultResponseSchema.parse(await scanStream(stream, blobDigest, 'image', signal))
+  const body = await scanStream(stream, blobDigest, 'image', signal)
+  const result = TrivyScanResultResponseSchema.safeParse(body)
+  if (!result.success) {
+    // Keep the scan rather than discard it when Trivy's output drifts from the schema
+    log.warn({ blobDigest, issues: result.error.issues }, 'Trivy scan result does not match the expected schema.')
+    return body as TrivyScanResultResponse
+  }
+  return result.data
 }
 
 // 5 mins

@@ -96,7 +96,7 @@ describe('connectors > artefactScanning > trivy > TrivyImageScanningConnector', 
     expect(result.artefactKind).toBe(ArtefactKind.IMAGE)
   })
 
-  test('scan() summarises a vulnerability without an ID', async () => {
+  test('scan() summarises each vulnerability without an ID', async () => {
     artefactScanClientMocks.getCachedArtefactScanInfo.mockResolvedValueOnce({
       trivyVersion: '0.77.0',
     })
@@ -106,7 +106,15 @@ describe('connectors > artefactScanning > trivy > TrivyImageScanningConnector', 
       abort: vi.fn(),
     })
     artefactScanClientMocks.scanImageBlobStream.mockResolvedValueOnce({
-      Results: [{ Target: 'debian 12', Vulnerabilities: [{ Title: 'No ID' }] }],
+      Results: [
+        {
+          Target: 'debian 12',
+          Vulnerabilities: [
+            { PkgName: 'libc6', Title: 'No ID A' },
+            { PkgName: 'openssl', Title: 'No ID B' },
+          ],
+        },
+      ],
     })
     const connector = new TrivyImageScanningConnector()
     await connector.init()
@@ -118,7 +126,8 @@ describe('connectors > artefactScanning > trivy > TrivyImageScanningConnector', 
     } as any)
 
     expect(result.summary).toStrictEqual([
-      { severity: 'unknown', vulnerabilityDescription: 'Unknown vulnerability: No ID' },
+      { severity: 'unknown', vulnerabilityDescription: 'libc6: No ID A' },
+      { severity: 'unknown', vulnerabilityDescription: 'openssl: No ID B' },
     ])
   })
 

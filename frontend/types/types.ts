@@ -925,7 +925,7 @@ export type TrivyScanResultResponse = {
     RepoTags?: string[]
     RepoDigests?: string[]
     Reference?: unknown
-    ImageConfig?: Record<string, unknown>
+    ImageConfig?: TrivyImageConfig
     Layers?: TrivyLayer[]
     RepoURL?: string
     Branch?: string
@@ -957,22 +957,40 @@ export type Results = {
   ExperimentalModifiedFindings?: unknown[]
 }
 
+export type TrivyImageConfig = {
+  architecture?: string
+  author?: string
+  container?: string
+  created?: string
+  docker_version?: string
+  history?: {
+    author?: string
+    created?: string
+    created_by?: string
+    comment?: string
+    empty_layer?: boolean
+  }[]
+  os?: string
+  'os.version'?: string
+  variant?: string
+  rootfs?: {
+    type?: string
+    diff_ids?: string[]
+  }
+  config?: {
+    Cmd?: string[]
+    Env?: string[]
+    WorkingDir?: string
+    ArgsEscaped?: boolean
+  }
+}
+
 export type TrivyLayer = {
   Size?: number
   Digest?: string
   DiffID?: string
   CreatedBy?: string
 }
-
-export type TrivyStatus =
-  | 'unknown'
-  | 'not_affected'
-  | 'affected'
-  | 'fixed'
-  | 'under_investigation'
-  | 'will_not_fix'
-  | 'fix_deferred'
-  | 'end_of_life'
 
 export type TrivyCvss = {
   V2Vector?: string
@@ -996,7 +1014,7 @@ export type Vulnerabilities = {
   }
   InstalledVersion?: string
   FixedVersion?: string
-  Status?: TrivyStatus
+  Status?: string
   Layer?: TrivyLayer
   SeveritySource?: string
   PrimaryURL?: string

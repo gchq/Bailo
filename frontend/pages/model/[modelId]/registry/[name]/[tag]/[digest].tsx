@@ -132,8 +132,8 @@ export default function ImageTagInformation() {
           for (const result of results.additionalInfo.Results) {
             if (result.Vulnerabilities) {
               for (const vulnerability of result.Vulnerabilities) {
-                const cve = vulnerability.VulnerabilityID ?? 'Unknown vulnerability'
                 const packageId = vulnerability.PkgID ?? vulnerability.PkgName ?? 'Unknown package'
+                const cve = vulnerability.VulnerabilityID ?? `${packageId}: ${vulnerability.Title ?? ''}`
                 const existingItem = resultList.find((resultListItem) => resultListItem.cve === cve)
                 if (existingItem) {
                   existingItem.packageList.push(packageId)

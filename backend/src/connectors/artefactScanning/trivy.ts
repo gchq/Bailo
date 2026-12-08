@@ -78,14 +78,16 @@ export class TrivyImageScanningConnector extends BaseArtefactScanningConnector {
           }
 
           for (const vulnerability of result.Vulnerabilities) {
-            const key = vulnerability.VulnerabilityID ?? 'Unknown vulnerability'
             const title = vulnerability.Title ?? ''
+            const id = vulnerability.VulnerabilityID ?? vulnerability.PkgName ?? 'Unknown package'
+            // Without an ID, include the title so distinct vulnerabilities are not merged
+            const key = vulnerability.VulnerabilityID ?? `${id}: ${title}`
             const severity = vulnerability.Severity ?? SeverityLevel.UNKNOWN
 
             if (!summaries.get(key)) {
               summaries.set(key, {
                 severity: severity.toLowerCase() as SeverityLevelKeys,
-                vulnerabilityDescription: `${key}: ${title}`,
+                vulnerabilityDescription: `${id}: ${title}`,
               })
             }
           }

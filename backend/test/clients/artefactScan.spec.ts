@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 const fetchMock = vi.hoisted(() => vi.fn())
 vi.stubGlobal('fetch', fetchMock)
 
+const logMock = vi.hoisted(() => ({ warn: vi.fn() }))
+vi.mock('../../src/services/log.js', () => ({ default: logMock }))
+
 // Read a request body built from an async iterable back into a string
 async function readBody(body: AsyncIterable<Buffer>) {
   const chunks: Buffer[] = []
@@ -334,19 +337,47 @@ describe('clients > artefactScan', () => {
     expect(response).toStrictEqual(expectedResponse)
   })
 
-  test('scanImageBlobStream > rejects an unknown vulnerability status', async () => {
+  test('scanImageBlobStream > accepts unrecognised status and severity values', async () => {
     const { scanImageBlobStream } = await loadClient()
 
+    const expectedResponse = {
+      SchemaVersion: 2,
+      Results: [
+        {
+          Target: 'debian 12',
+          Vulnerabilities: [{ VulnerabilityID: 'CVE-1', Status: 'new_status', VendorSeverity: { nvd: 5 } }],
+        },
+      ],
+    }
     fetchMock.mockReturnValueOnce({
       ok: true,
       text: vi.fn(),
-      json: vi.fn(() => ({
-        SchemaVersion: 2,
-        Results: [{ Target: 'debian 12', Vulnerabilities: [{ VulnerabilityID: 'CVE-1', Status: 'not_a_status' }] }],
-      })),
+      json: vi.fn(() => expectedResponse),
     })
 
-    await expect(() => scanImageBlobStream({} as Readable, 'sha256:abc')).rejects.toThrow()
+    const response = await scanImageBlobStream({} as Readable, 'sha256:abc')
+
+    expect(response).toStrictEqual(expectedResponse)
+    expect(logMock.warn).not.toHaveBeenCalled()
+  })
+
+  test('scanImageBlobStream > returns the raw body and logs when the schema does not match', async () => {
+    const { scanImageBlobStream } = await loadClient()
+
+    const rawResponse = { SchemaVersion: 2, Results: [{ Target: 1 }] }
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      text: vi.fn(),
+      json: vi.fn(() => rawResponse),
+    })
+
+    const response = await scanImageBlobStream({} as Readable, 'sha256:abc')
+
+    expect(response).toStrictEqual(rawResponse)
+    expect(logMock.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ blobDigest: 'sha256:abc', issues: expect.any(Array) }),
+      'Trivy scan result does not match the expected schema.',
+    )
   })
 
   test('scanImageBlobStream > bad response', async () => {
