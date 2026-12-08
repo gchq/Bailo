@@ -13,7 +13,7 @@ import ReviewRoleList from 'src/reviewRoles/ReviewRoleList'
 import SchemaCompare from 'src/schemas/SchemaCompare'
 import SchemaMigrationList from 'src/schemas/SchemaMigrationList'
 import SchemaTab from 'src/schemas/SchemaTab'
-import { Roles } from 'types/types'
+import { hasSystemRole, PageRequiredRoles } from 'utils/roles'
 
 export const AdminSection = {
   SCHEMA_LIST: 'schema-list',
@@ -58,7 +58,7 @@ export default function Admin() {
     })
   }
 
-  if (!currentUser.systemRoles?.includes(Roles.Admin)) {
+  if (!hasSystemRole(currentUser, PageRequiredRoles.admin)) {
     return <Forbidden errorMessage='Only administrators can view this page.' />
   }
 
