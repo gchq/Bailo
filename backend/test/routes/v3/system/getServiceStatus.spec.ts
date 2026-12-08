@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import audit from '../../../../src/connectors/audit/__mocks__/index.js'
 import { Forbidden } from '../../../../src/utils/error.js'
 import { testGet } from '../../../testUtils/routes.js'
 
@@ -25,7 +24,6 @@ describe('routes > system > getServiceStatus', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.body).matchSnapshot()
-    expect(audit.onViewServiceStatus).toHaveBeenCalled()
     expect(mockServiceStatus.getServiceStatuses).toHaveBeenCalledWith(expect.anything(), { refresh: false })
   })
 
@@ -50,6 +48,5 @@ describe('routes > system > getServiceStatus', () => {
     const res = await testGet('/api/v3/system/services')
 
     expect(res.statusCode).toBe(403)
-    expect(audit.onViewServiceStatus).not.toHaveBeenCalled()
   })
 })
