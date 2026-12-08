@@ -1,10 +1,12 @@
 import CompareArrows from '@mui/icons-material/CompareArrows'
+import MonitorHeart from '@mui/icons-material/MonitorHeart'
 import PublishedWithChanges from '@mui/icons-material/PublishedWithChanges'
 import Schema from '@mui/icons-material/Schema'
 import SupervisorAccount from '@mui/icons-material/SupervisorAccount'
 import { Container, Divider, List, Paper, Stack, Typography } from '@mui/material'
 import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
+import ServiceStatusList from 'src/admin/ServiceStatusList'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import Title from 'src/common/Title'
 import ReviewRoleList from 'src/reviewRoles/ReviewRoleList'
@@ -17,6 +19,7 @@ export const AdminSection = {
   COMPARE: 'compare',
   MIGRATION: 'migration',
   ROLES: 'roles',
+  SERVICES: 'services',
 } as const
 
 export type AdminSectionKeys = (typeof AdminSection)[keyof typeof AdminSection]
@@ -26,7 +29,8 @@ function isAdminSection(value: string | string[] | undefined): value is AdminSec
     value === AdminSection.SCHEMA_LIST ||
     value === AdminSection.COMPARE ||
     value === AdminSection.MIGRATION ||
-    value === AdminSection.ROLES
+    value === AdminSection.ROLES ||
+    value === AdminSection.SERVICES
   )
 }
 
@@ -98,12 +102,22 @@ export default function Admin() {
               >
                 Roles
               </SimpleListItemButton>
+              <Divider sx={{ mb: 2, mt: 1 }} />
+              <Typography variant='caption'>System</Typography>
+              <SimpleListItemButton
+                selected={selectedSection === AdminSection.SERVICES}
+                onClick={() => handleListItemClick(AdminSection.SERVICES)}
+                icon={<MonitorHeart color={selectedSection === AdminSection.SERVICES ? 'secondary' : 'inherit'} />}
+              >
+                Service status
+              </SimpleListItemButton>
             </List>
             <Container>
               {selectedSection === AdminSection.SCHEMA_LIST && <SchemaTab />}
               {selectedSection === AdminSection.COMPARE && <SchemaCompare />}
               {selectedSection === AdminSection.MIGRATION && <SchemaMigrationList />}
               {selectedSection === AdminSection.ROLES && <ReviewRoleList />}
+              {selectedSection === AdminSection.SERVICES && <ServiceStatusList />}
             </Container>
           </Stack>
         </Paper>
