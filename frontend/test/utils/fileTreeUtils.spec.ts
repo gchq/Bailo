@@ -13,6 +13,7 @@ import {
   hasAnyNestedFiles,
   joinUploadPath,
   validateFolderPath,
+  validateUploadPath,
 } from 'utils/fileTreeUtils'
 import { describe, expect, it } from 'vitest'
 
@@ -355,6 +356,44 @@ describe('File tree utils', () => {
 
     it('rejects a path containing empty segments', () => {
       expect(validateFolderPath('models/ /v2')).toBe('Path contains empty segments')
+    })
+
+    it('rejects a path containing a backslash, which the backend does not accept', () => {
+      expect(validateFolderPath('models\\v2')).toBe('Path should not contain backslashes')
+    })
+
+    it('rejects a path containing a null character', () => {
+      expect(validateFolderPath('models\0v2')).toBe('Path should not contain null characters')
+    })
+
+    it.each(['..', 'models/..', '../models', 'models/./v2'])('rejects the traversal path %s', (path) => {
+      expect(validateFolderPath(path)).toBe("Path should not contain '.' or '..' segments")
+    })
+
+    it('allows dots that are part of a folder name', () => {
+      expect(validateFolderPath('models/v2.1/.config')).toBe(null)
+    })
+  })
+
+  describe('validateUploadPath', () => {
+    it('returns null for a plain file name', () => {
+      expect(validateUploadPath('model.bin')).toBe(null)
+    })
+
+    it('returns null for a file inside a folder', () => {
+      expect(validateUploadPath('weights/v1/model.bin')).toBe(null)
+    })
+
+    it('rejects an empty file name', () => {
+      expect(validateUploadPath('  ')).toBe('File name cannot be empty')
+    })
+
+    it('rejects a file name containing a backslash', () => {
+      expect(validateUploadPath('weights\\test')).toBe('Path should not contain backslashes')
+    })
+
+    it('rejects a file name that traverses out of its folder', () => {
+      expect(validateUploadPath('../model.bin')).toBe("Path should not contain '.' or '..' segments")
     })
   })
 

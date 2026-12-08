@@ -10,6 +10,8 @@ import { type FileUploadMetadata, type FileUploadWithMetadata } from 'types/type
 interface FileToBeUploadedProps {
   fileWithMetadata: FileUploadWithMetadata
   showMetaDataInput?: boolean
+  error?: string
+  disabled?: boolean
   onFileMetadataChange: (metadata: FileUploadMetadata, relativePath: string) => void
   onDelete: (relativePath: string) => void
 }
@@ -17,6 +19,8 @@ interface FileToBeUploadedProps {
 export default function FileToBeUploaded({
   fileWithMetadata,
   showMetaDataInput = false,
+  error,
+  disabled = false,
   onFileMetadataChange,
   onDelete,
 }: FileToBeUploadedProps) {
@@ -53,7 +57,7 @@ export default function FileToBeUploaded({
       sx={{
         borderStyle: 'solid',
         borderWidth: 1,
-        borderColor: 'divider',
+        borderColor: error ? 'error.main' : 'divider',
         borderRadius: 1,
         p: 2,
       }}
@@ -93,11 +97,17 @@ export default function FileToBeUploaded({
           <IconButton
             size='small'
             aria-label={`remove ${displayName} from files to upload`}
+            disabled={disabled}
             onClick={() => onDelete(fileWithMetadata.relativePath)}
           >
             <Delete fontSize='small' />
           </IconButton>
         </Stack>
+        {error && (
+          <Typography variant='caption' color='error' role='alert'>
+            {error}
+          </Typography>
+        )}
         {showMetaDataInput && (
           <LimitedTextField
             size='small'
@@ -106,12 +116,14 @@ export default function FileToBeUploaded({
             label='Metadata'
             placeholder='Enter metadata details...'
             fullWidth
+            disabled={disabled}
           />
         )}
         <TagSelector
           restrictedToAction='editEntry'
           onChange={handleFileTagSelectorOnChange}
           tags={fileWithMetadata.metadata ? fileWithMetadata.metadata?.tags : []}
+          disabled={disabled}
         />
       </Stack>
     </Box>
