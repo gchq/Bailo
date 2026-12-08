@@ -13,11 +13,6 @@ vi.mock('../../src/connectors/authorisation/index.js', () => ({ default: { getSe
 vi.mock('../../src/connectors/audit/index.js', () => ({ default: { getServiceChecks: () => [] } }))
 vi.mock('../../src/connectors/metrics/index.js', () => ({ default: { getServiceChecks: () => [] } }))
 
-const scannersMock = vi.hoisted(() => ({
-  getServiceChecks: vi.fn(() => [] as ServiceCheck[]),
-}))
-vi.mock('../../src/connectors/artefactScanning/index.js', () => ({ default: scannersMock }))
-
 const peersMock = vi.hoisted(() => ({
   getServiceChecks: vi.fn(() => [] as ServiceCheck[]),
 }))
@@ -97,14 +92,13 @@ describe('services > serviceStatus', () => {
   })
 
   test('getServiceStatuses > includes connector checks', async () => {
-    authenticationMock.getServiceChecks.mockReturnValue([buildCheck({ id: 'cognito' })])
-    scannersMock.getServiceChecks.mockReturnValue([buildCheck({ id: 'scanner-clam-av' })])
+    authenticationMock.getServiceChecks.mockReturnValue([buildCheck({ id: 'custom-auth' })])
     peersMock.getServiceChecks.mockReturnValue([buildCheck({ id: 'peer-a' })])
     const { getServiceStatuses } = await importService()
 
     const { services } = await getServiceStatuses(adminUser)
 
-    expect(services.map((service) => service.id)).toEqual(['cognito', 'scanner-clam-av', 'peer-a'])
+    expect(services.map((service) => service.id)).toEqual(['custom-auth', 'peer-a'])
   })
 
   test('getServiceStatuses > reports a check that times out as down', async () => {
