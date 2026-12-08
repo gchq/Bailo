@@ -1,5 +1,8 @@
+import { uniqBy } from 'lodash-es'
 import qs from 'querystring'
+import { useMemo } from 'react'
 import useSWR from 'swr'
+import useSWRInfinite from 'swr/infinite'
 
 import {
   type BailoError,
@@ -109,6 +112,74 @@ export function useListEntries({
     entryErrors: data ? data.errors : {},
     isEntriesLoading: isLoading,
     isEntriesError: error,
+  }
+}
+
+export const ENTRY_PAGE_SIZE = 20
+
+export type EntrySortKind = 'createdAt' | 'updatedAt'
+
+interface EntrySearchPage {
+  models: EntrySearchResult[]
+  errors?: Record<string, BailoError>
+  hasMore?: boolean
+}
+
+export function useListEntriesInfinite({
+  kind,
+  roles,
+  libraries,
+  organisations,
+  states,
+  peers,
+  users,
+  search,
+  titleOnly,
+  sort = 'updatedAt',
+  enabled = true,
+}: Pick<
+  UseListEntriesProps,
+  'kind' | 'roles' | 'libraries' | 'organisations' | 'states' | 'peers' | 'users' | 'search' | 'titleOnly' | 'enabled'
+> & { sort?: EntrySortKind }) {
+  const queryParams = {
+    ...(kind && { kind }),
+    ...(roles && { filters: roles }),
+    ...(libraries && { libraries }),
+    ...(organisations && { organisations }),
+    ...(states && { states }),
+    ...(peers && { peers }),
+    ...(users && { users }),
+    ...(search && { search }),
+    ...(titleOnly && { titleOnly }),
+    sort,
+    // shortcut: peer results are trimmed when merged so later pages would skip entries, so fetch everything when
+    // peers are selected; upgrade to per-source cursors if peer browsing gets slow
+    ...(!peers?.length && { limit: ENTRY_PAGE_SIZE }),
+  }
+
+  const { data, isLoading, isValidating, error, size, setSize } = useSWRInfinite<EntrySearchPage, ErrorInfo>(
+    // The v3 API treats cursor as a page index, not an item offset
+    (pageIndex, previousPage: EntrySearchPage | null) =>
+      enabled && (!previousPage || previousPage.hasMore)
+        ? `/api/v3/models/search?${qs.stringify({ ...queryParams, cursor: pageIndex })}`
+        : null,
+    fetcher,
+  )
+
+  const entries = useMemo(() => {
+    // An entry edited while browsing moves between pages, so drop repeats
+    return uniqBy(data?.flatMap((page) => page.models) ?? [], (entry) => `${entry.peerId}:${entry.id}`)
+  }, [data])
+  const entryErrors = useMemo(() => Object.assign({}, ...(data ?? []).map((page) => page.errors ?? {})), [data])
+
+  return {
+    entries,
+    entryErrors,
+    hasMore: !!data?.[data.length - 1]?.hasMore,
+    isEntriesLoading: isLoading,
+    isLoadingMore: isValidating && size > (data?.length ?? 0),
+    isEntriesError: error,
+    loadMore: () => setSize(size + 1),
   }
 }
 

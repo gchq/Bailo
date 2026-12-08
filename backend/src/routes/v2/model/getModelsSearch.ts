@@ -17,7 +17,11 @@ const getModelsSearchPathSpecV2 = {
   schema: getModelsSearchSchema,
 }
 
-registerPath({ ...getModelsSearchPathSpecV2, path: '/api/v2/models/search' })
+registerPath({
+  ...getModelsSearchPathSpecV2,
+  path: '/api/v2/models/search',
+  deprecated: true,
+})
 
 export const getModelsSearch = createGetModelsSearch(getModelsSearchSchema)
 export { getModelsSearchSchema }
