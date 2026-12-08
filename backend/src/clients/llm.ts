@@ -1,5 +1,6 @@
 import { checkHttpReachable } from '../services/http.js'
 import log from '../services/log.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { ConfigurationError, InternalError } from '../utils/error.js'
 
@@ -20,6 +21,14 @@ export async function pingLlm(signal?: AbortSignal) {
     headers: { ...(config.llm.apiKey && { Authorization: `Bearer ${config.llm.apiKey}` }) },
   })
 }
+
+export const llmServiceCheck = {
+  id: 'llm',
+  name: 'LLM',
+  category: 'Integrations',
+  isEnabled: () => config.ui.llmImport.enabled,
+  check: pingLlm,
+} satisfies ServiceCheck
 
 export async function callLlmChatCompletion(messages: ChatMessage[]): Promise<string> {
   if (!config.ui.llmImport.enabled) {

@@ -1,4 +1,5 @@
 import { checkHttpReachable } from '../services/http.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { BadReq, InternalError, Unauthorized } from '../utils/error.js'
 
@@ -12,6 +13,14 @@ interface InferenceService {
 export async function pingInference(signal?: AbortSignal) {
   await checkHttpReachable(config.ui.inference.connection.host, { signal })
 }
+
+export const inferenceServiceCheck = {
+  id: 'inference',
+  name: 'Inference',
+  category: 'Integrations',
+  isEnabled: () => config.ui.inference.enabled,
+  check: pingInference,
+} satisfies ServiceCheck
 
 export async function createInferenceService(inferenceServiceParams: InferenceService) {
   const authorisationToken = config.inference.authorisationToken

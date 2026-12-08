@@ -12,7 +12,7 @@ import { type ServiceCheck, ServiceState, type ServiceStatus } from '../../types
 import config from '../../utils/config.js'
 import { Forbidden, InternalError } from '../../utils/error.js'
 import log from '../log.js'
-import { builtInChecks } from './checks/index.js'
+import { builtInChecks } from './builtInChecks.js'
 
 export type ServiceStatusResult = {
   services: ServiceStatus[]

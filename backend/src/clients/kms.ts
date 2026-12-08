@@ -1,5 +1,6 @@
 import { DescribeKeyCommand, KMSClient, SignCommand, type SignCommandOutput } from '@aws-sdk/client-kms'
 
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { InternalError } from '../utils/error.js'
 
@@ -22,6 +23,16 @@ export async function describeKey(client: KMSClient = getKmsClient(), signal?: A
     abortSignal: signal,
   })
 }
+
+export const kmsServiceCheck = {
+  id: 'kms',
+  name: 'KMS signing key',
+  category: 'Integrations',
+  isEnabled: () => config.modelMirror.export.kmsSignature.enabled,
+  check: async (signal) => {
+    await describeKey(undefined, signal)
+  },
+} satisfies ServiceCheck
 
 export async function sign(hash: string) {
   const keyId = config.modelMirror.export.kmsSignature.keyId

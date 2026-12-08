@@ -22,6 +22,7 @@ import { NodeHttpHandler } from '@smithy/node-http-handler'
 
 import log from '../services/log.js'
 import { isBailoError } from '../types/error.js'
+import { type ServiceCheck } from '../types/types.js'
 import { formatBytes } from '../utils/bytes.js'
 import config from '../utils/config.js'
 import { InternalError } from '../utils/error.js'
@@ -246,6 +247,22 @@ export async function ensureBucketExists(bucket: string) {
 export async function checkBucketExists(bucket: string, signal?: AbortSignal) {
   await headBucket(bucket, signal)
 }
+
+export const s3UploadsServiceCheck = {
+  id: 's3-uploads',
+  name: 'Object storage (uploads bucket)',
+  category: 'Storage',
+  isEnabled: () => true,
+  check: (signal) => checkBucketExists(config.s3.buckets.uploads, signal),
+} satisfies ServiceCheck
+
+export const s3RegistryServiceCheck = {
+  id: 's3-registry',
+  name: 'Object storage (registry bucket)',
+  category: 'Storage',
+  isEnabled: () => true,
+  check: (signal) => checkBucketExists(config.s3.buckets.registry, signal),
+} satisfies ServiceCheck
 
 export async function headObject(key: string, bucket: string = config.s3.buckets.uploads) {
   const client = getS3Client()
