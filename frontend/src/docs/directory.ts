@@ -84,6 +84,7 @@ export const flatDirectory: DocumentationNavigationEntry[] = [
   { title: 'Deployment Architecture', slug: 'administration/getting-started/deployment-architecture' },
   { title: 'App Configuration', slug: 'administration/getting-started/app-configuration' },
   { title: 'Model Lifecycle Configuration', slug: 'administration/getting-started/model-lifecycle-configuration' },
+  { title: 'Service Status', slug: 'administration/getting-started/service-status' },
 
   /// LLM
   { title: 'LLM', slug: 'administration/llm', header: true },
