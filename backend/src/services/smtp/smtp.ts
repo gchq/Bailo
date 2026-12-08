@@ -50,6 +50,10 @@ async function generateTransporter(transportOption: TransportOption): Promise<Tr
   }
 }
 
+export async function verifyTransporter() {
+  await transporter.verify()
+}
+
 async function dispatchEmail(entities: string[], emailContent: EmailContent) {
   const userInfoLists = await Promise.all(
     entities.map(async (entity) => Promise.all(await authentication.getUserInformationList(entity))),

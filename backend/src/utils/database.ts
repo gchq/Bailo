@@ -31,6 +31,13 @@ export async function connectToMongoose() {
   }
 }
 
+export async function pingMongo() {
+  if (Number(mongoose.connection.readyState) !== 1 || !mongoose.connection.db) {
+    throw new Error('Not connected to MongoDB.')
+  }
+  await mongoose.connection.db.admin().ping()
+}
+
 export async function disconnectFromMongoose() {
   await mongoose.disconnect()
   log.info({ log: false }, 'Disconnected from Mongoose')
