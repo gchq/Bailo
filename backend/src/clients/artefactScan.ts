@@ -3,6 +3,7 @@ import { type Readable } from 'node:stream'
 import NodeCache from 'node-cache'
 
 import { z } from '../lib/zod.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { GenericError, InternalError } from '../utils/error.js'
 import { createMultipartFileUpload } from '../utils/multipart.js'
@@ -306,3 +307,16 @@ export async function getCachedArtefactScanInfo() {
 
   return inFlight
 }
+
+export const artefactScanServiceCheck = {
+  id: 'artefactscan',
+  name: 'ArtefactScan (ModelScan and Trivy)',
+  category: 'Artefact scanning',
+  isEnabled: () => config.connectors.artefactScanners.kinds.some((kind) => kind === 'modelScan' || kind === 'trivy'),
+  check: async (signal) => {
+    const info = await getArtefactScanInfo(signal)
+    return {
+      message: `API ${info.apiVersion}, ModelScan ${info.modelscanVersion}, Trivy ${info.trivyVersion}`,
+    }
+  },
+} satisfies ServiceCheck

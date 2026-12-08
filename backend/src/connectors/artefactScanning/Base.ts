@@ -4,7 +4,6 @@ import { type FileInterface } from '../../models/File.js'
 import { type ImageRef } from '../../models/Release.js'
 import { type ArtefactKindKeys, type ScanInterface } from '../../models/Scan.js'
 import log from '../../services/log.js'
-import { type ServiceCheck } from '../../types/types.js'
 import { formatBytes } from '../../utils/bytes.js'
 import config from '../../utils/config.js'
 
@@ -40,21 +39,6 @@ export abstract class BaseArtefactScanningConnector {
   }
 
   abstract init(): Promise<void>
-
-  /** Check the scanner is reachable without changing its state */
-  protected abstract ping(signal: AbortSignal): Promise<void>
-
-  getServiceChecks(): ServiceCheck[] {
-    return [
-      {
-        id: `scanner-${this.toolName.toLowerCase().replace(/\s+/g, '-')}`,
-        name: this.toolName,
-        category: 'Artefact scanning',
-        isEnabled: () => true,
-        check: (signal) => this.ping(signal),
-      },
-    ]
-  }
 
   protected abstract executeScan(artefact: ArtefactInterface, signal: AbortSignal): Promise<ArtefactScanResult>
 

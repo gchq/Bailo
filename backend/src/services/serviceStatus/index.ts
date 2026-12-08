@@ -1,6 +1,5 @@
 import NodeCache from 'node-cache'
 
-import scanners from '../../connectors/artefactScanning/index.js'
 import audit from '../../connectors/audit/index.js'
 import { Roles } from '../../connectors/authentication/constants.js'
 import authentication from '../../connectors/authentication/index.js'
@@ -42,7 +41,6 @@ function getConnectorChecks(): ServiceCheck[] {
     ...authorisation.getServiceChecks(),
     ...audit.getServiceChecks(),
     ...metrics.getServiceChecks(),
-    ...scanners.getServiceChecks(),
     ...peers.getServiceChecks(),
   ]
 }

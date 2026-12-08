@@ -1,7 +1,6 @@
 import { type Request } from 'express'
 import os from 'os'
 
-import { pingStroom } from '../../clients/stroom.js'
 import { type AccessRequestDoc } from '../../models/AccessRequest.js'
 import { type DeploymentAssessmentDoc } from '../../models/DeploymentAssessment.js'
 import { type FileInterface, type FileInterfaceDoc, type FileWithScanResultsAggregate } from '../../models/File.js'
@@ -23,12 +22,7 @@ import { type FileMirrorInformation } from '../../services/mirroredModel/importe
 import { type ImageMirrorInformation } from '../../services/mirroredModel/importers/image.js'
 import { processBatch, saveEvent } from '../../services/stroom.js'
 import { type BailoError } from '../../types/error.js'
-import {
-  type EntrySearchResult,
-  isFileMirrorInformation,
-  isMongoDocumentMirrorInformation,
-  type ServiceCheck,
-} from '../../types/types.js'
+import { type EntrySearchResult, isFileMirrorInformation, isMongoDocumentMirrorInformation } from '../../types/types.js'
 import config from '../../utils/config.js'
 import { ConfigurationError } from '../../utils/error.js'
 import { AuditKind, BaseAuditConnector } from './Base.js'
@@ -203,18 +197,6 @@ export class StroomAuditConnector extends BaseAuditConnector {
         log.error({ err }, 'Failed to process batch of STROOM events.')
       })
     }, config.stroom.interval)
-  }
-
-  getServiceChecks(): ServiceCheck[] {
-    return [
-      {
-        id: 'stroom',
-        name: 'STROOM',
-        category: 'Audit',
-        isEnabled: () => config.stroom.sendEvents,
-        check: pingStroom,
-      },
-    ]
   }
 
   getReadableFileId(file: FileInterface | FileInterfaceDoc) {
