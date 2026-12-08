@@ -38,7 +38,7 @@ services:
     ports:
       - 1080:1080
       - 1025:1025
-    image: marlonb/mailcrab:v1.10.0@sha256:dd0e3933e35200ed9956aeb76bb27fc700dd452bd6586448107ccf8fe411c0a1
+    image: marlonb/mailcrab:v1.11.0@sha256:8bf94d06fdb9af0afac2532b37f36008655aae43562d8b60cf2478a3767adacb
 
   webhook-tester:
     networks:
