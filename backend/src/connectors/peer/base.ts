@@ -8,6 +8,7 @@ import {
   FederationState,
   type FederationStateKeys,
   type RemoteFederationConfig,
+  type ServiceCheck,
   type SystemStatus,
 } from '../../types/types.js'
 
@@ -67,6 +68,23 @@ export abstract class BasePeerConnector {
    * Fetch the peer's system status
    */
   abstract getPeerStatus(): Promise<SystemStatus>
+
+  getServiceChecks(): ServiceCheck[] {
+    return [
+      {
+        id: `peer-${this.id}`,
+        name: this.config.label || this.id,
+        category: 'Federation',
+        isEnabled: () => !this.isDisabled(),
+        check: async () => {
+          const status = await this.getPeerStatus()
+          if (status.ping !== 'pong') {
+            throw status.error ?? new Error('Peer did not respond to the status check.')
+          }
+        },
+      },
+    ]
+  }
 
   abstract searchEntries(user: UserInterface, opts: EntrySearchOptionsParams): Promise<EntrySearchResultWithErrors>
 
