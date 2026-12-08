@@ -26,7 +26,7 @@ vi.mock('../../src/connectors/peer/index.js', () => ({ default: peersMock }))
 const builtInChecksMock = vi.hoisted(() => ({
   builtInChecks: [] as ServiceCheck[],
 }))
-vi.mock('../../src/services/serviceStatus/checks/index.js', () => builtInChecksMock)
+vi.mock('../../src/services/serviceStatus/builtInChecks.js', () => builtInChecksMock)
 
 function buildCheck(overrides: Partial<ServiceCheck> = {}): ServiceCheck {
   return {
