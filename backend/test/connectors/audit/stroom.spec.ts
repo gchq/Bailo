@@ -3,7 +3,11 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { StroomAuditConnector } from '../../../src/connectors/audit/stroom.js'
 import { type AccessRequestDoc } from '../../../src/models/AccessRequest.js'
-import { type FileInterfaceDoc, type FileWithScanResultsInterface } from '../../../src/models/File.js'
+import {
+  type FileInterface,
+  type FileInterfaceDoc,
+  type FileWithScanResultsInterface,
+} from '../../../src/models/File.js'
 import { type InferenceDoc } from '../../../src/models/Inference.js'
 import { type ModelCardInterface, type ModelDoc, type ModelInterface } from '../../../src/models/Model.js'
 import { type ImageTagRef, type ReleaseDoc } from '../../../src/models/Release.js'
@@ -210,7 +214,7 @@ describe('connectors > audit > stroom', () => {
 
   test('onViewFiles > save expected event', async () => {
     await connector.onViewFiles(viewEventRequest, 'model Id', [
-      { _id: 'test-file', name: 'myFile' } as unknown as FileInterfaceDoc,
+      { _id: 'test-file', name: 'myFile' } as unknown as FileInterface,
     ])
     expect(mockStroomService.saveEvent.mock.calls.at(0)).toMatchSnapshot()
   })

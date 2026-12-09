@@ -1758,17 +1758,15 @@ exports[`connectors > audit > stroom > onViewFile > save expected event 1`] = `
     "EventDetail": {
       "TypeId": "TestType",
       "View": {
-        "File": [
-          {
-            "Created": undefined,
-            "Description": "test description",
-            "Id": "myFile (test-file)",
-            "Modified": undefined,
-            "Name": "testKind",
-            "Path": "uploads/undefined",
-            "Size": undefined,
-          },
-        ],
+        "File": {
+          "Created": undefined,
+          "Description": "test description",
+          "Id": "myFile (test-file)",
+          "Modified": undefined,
+          "Name": "testKind",
+          "Path": "uploads/undefined",
+          "Size": undefined,
+        },
       },
     },
     "EventSource": {
