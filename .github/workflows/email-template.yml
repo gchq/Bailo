@@ -1,0 +1,56 @@
+name: Email template check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Restrict PR execution to files that affect this workflow to reduce CI runtime and GitHub Actions consumption
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            relevant:
+              - 'backend/src/services/smtp/templates/email.mjml'
+              - 'backend/src/services/smtp/templates/email.html.hbs'
+              - 'backend/package.json'
+              - '.github/workflows/email-template.yml'
+
+  email_template_check:
+    needs: changes
+    if: github.ref == 'refs/heads/main' || needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Compile email template
+        working-directory: ./backend
+        run: npm run compile-email-template
+
+      - name: Check the compiled template is up to date
+        run: |
+          if ! git diff --exit-code -- backend/src/services/smtp/templates/email.html.hbs; then
+            echo "::error file=backend/src/services/smtp/templates/email.html.hbs::email.html.hbs is out of date with email.mjml. Run 'npm run compile-email-template' in backend/ and commit the result."
+            exit 1
+          fi
