@@ -53,6 +53,31 @@ describe('FolderNavigableList', () => {
     expect(rows).toEqual(['folder:configs', 'folder:weights', 'file:alpha.txt', 'file:zeta.txt'])
   })
 
+  it('shows only the empty state, without a lone Root breadcrumb, when there are no files', () => {
+    renderList([])
+
+    expect(screen.queryByText('Root')).toBeNull()
+    expect(screen.getByText('No files')).toBeTruthy()
+  })
+
+  it('keeps a caller-provided empty message when there are no files', () => {
+    render(
+      <ThemeProvider theme={lightTheme}>
+        <FolderNavigableList files={[]} emptyListText='No files found'>
+          {({ data }) => <span>{data.name}</span>}
+        </FolderNavigableList>
+      </ThemeProvider>,
+    )
+
+    expect(screen.getByText('No files found')).toBeTruthy()
+  })
+
+  it('shows the Root breadcrumb once there are files', () => {
+    renderList([testFile('model.bin')])
+
+    expect(screen.getByText('Root')).toBeTruthy()
+  })
+
   it('does not submit a surrounding form when navigating with the breadcrumbs', () => {
     const onSubmit = vi.fn((event: FormEvent) => event.preventDefault())
     render(
