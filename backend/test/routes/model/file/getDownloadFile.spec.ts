@@ -3,6 +3,7 @@ import { Readable } from 'node:stream'
 import { describe, expect, test, vi } from 'vitest'
 
 import audit from '../../../../src/connectors/audit/__mocks__/index.js'
+import log from '../../../../src/services/log.js'
 import { testGet } from '../../../testUtils/routes.js'
 
 vi.mock('../../../../src/connectors/audit/index.js')
@@ -88,6 +89,7 @@ describe('routes > files > getDownloadFile', () => {
     })
 
     test('500 > error when stream errors before headers sent', async () => {
+      const logErrorSpy = vi.spyOn(log, 'error').mockImplementation(() => {})
       fileMock.downloadFile.mockResolvedValueOnce(
         new Readable({
           read() {
@@ -103,6 +105,10 @@ describe('routes > files > getDownloadFile', () => {
         name: 'File download error',
         message: 'Error occurred whilst streaming file',
       })
+      expect(logErrorSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ err: expect.any(Error), fileId: expect.any(String) }),
+        'Error occurred whilst streaming file.',
+      )
     })
 
     test('304 > not modified when If-None-Match matches', async () => {
