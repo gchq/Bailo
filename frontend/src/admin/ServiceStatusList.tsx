@@ -1,7 +1,11 @@
 import BlockOutlined from '@mui/icons-material/BlockOutlined'
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined'
 import Done from '@mui/icons-material/Done'
 import ErrorIcon from '@mui/icons-material/Error'
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined'
+import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import Refresh from '@mui/icons-material/Refresh'
+import WarningAmber from '@mui/icons-material/WarningAmber'
 import {
   Box,
   Button,
@@ -9,6 +13,7 @@ import {
   CircularProgress,
   Container,
   FormControl,
+  IconButton,
   InputLabel,
   MenuItem,
   Select,
@@ -21,9 +26,11 @@ import {
   TableRow,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import { circularProgressClasses } from '@mui/material/CircularProgress'
+import { visuallyHidden } from '@mui/utils'
 import { getRefreshedServiceStatus, useGetServiceStatus } from 'actions/system'
 import { useEffect, useMemo, useState } from 'react'
 import EmptyBlob from 'src/common/EmptyBlob'
@@ -57,7 +64,7 @@ function formatCountdown(seconds: number) {
 }
 
 /** Counts down to the next auto-refresh, and holds at zero while the refresh request runs */
-function AutoRefreshCountdown({ intervalMs, isRefreshing }: { intervalMs: number; isRefreshing: boolean }) {
+function AutoRefreshCountdown({ intervalMs, isFetching }: { intervalMs: number; isFetching: boolean }) {
   const [elapsedMs, setElapsedMs] = useState(0)
 
   useEffect(() => {
@@ -66,7 +73,7 @@ function AutoRefreshCountdown({ intervalMs, isRefreshing }: { intervalMs: number
     return () => clearInterval(interval)
   }, [intervalMs])
 
-  const displayedElapsedMs = isRefreshing ? intervalMs : elapsedMs
+  const displayedElapsedMs = isFetching ? intervalMs : elapsedMs
   const secondsRemaining = Math.ceil((intervalMs - displayedElapsedMs) / 1000)
 
   return (
@@ -107,6 +114,67 @@ const stateFilterOptions: { value: ServiceStateKeys; label: string }[] = [
   { value: ServiceState.Disabled, label: 'Disabled' },
 ]
 
+const responseTimeRatings = {
+  fast: { label: 'Fast', range: 'under 100 ms', color: 'success.main', Icon: CheckCircleOutlineOutlined },
+  moderate: { label: 'Moderate', range: '100-499 ms', color: 'warning.main', Icon: WarningAmber },
+  slow: { label: 'Slow', range: '500 ms or more', color: 'error.main', Icon: ErrorOutlineOutlined },
+}
+
+function getResponseTimeRating(responseTimeMs: number) {
+  if (responseTimeMs >= 500) {
+    return responseTimeRatings.slow
+  }
+  if (responseTimeMs >= 100) {
+    return responseTimeRatings.moderate
+  }
+  return responseTimeRatings.fast
+}
+
+/** Only rates services that are up, as the time taken by a failed check does not reflect responsiveness */
+function ResponseTimeDisplay({ responseTimeMs, state }: { responseTimeMs: number; state: ServiceStateKeys }) {
+  if (state !== ServiceState.Up) {
+    return <Typography variant='body2'>{`${responseTimeMs} ms`}</Typography>
+  }
+
+  const rating = getResponseTimeRating(responseTimeMs)
+  return (
+    <Stack direction='row' spacing={1} sx={{ alignItems: 'center', color: rating.color }}>
+      <rating.Icon fontSize='small' />
+      <Typography variant='body2'>
+        {`${responseTimeMs} ms`}
+        <Box component='span' sx={visuallyHidden}>
+          {` (${rating.label})`}
+        </Box>
+      </Typography>
+    </Stack>
+  )
+}
+
+function ResponseTimeHeader() {
+  return (
+    <Stack direction='row' spacing={0.5} sx={{ alignItems: 'center' }}>
+      <span>Response time</span>
+      <Tooltip
+        title={
+          // Icons use the tooltip text colour, as the rating colours lack contrast on the tooltip background
+          <Stack spacing={0.5}>
+            {Object.values(responseTimeRatings).map((rating) => (
+              <Stack key={rating.label} direction='row' spacing={0.5} sx={{ alignItems: 'center' }}>
+                <rating.Icon fontSize='small' />
+                <span>{`${rating.label} (${rating.range})`}</span>
+              </Stack>
+            ))}
+          </Stack>
+        }
+      >
+        <IconButton size='small' aria-label='Response time ratings'>
+          <InfoOutlined fontSize='small' />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  )
+}
+
 function ServiceStateDisplay({ state }: { state: ServiceStatus['state'] }) {
   switch (state) {
     case ServiceState.Down:
@@ -130,7 +198,7 @@ function ServiceStateDisplay({ state }: { state: ServiceStatus['state'] }) {
 
 export default function ServiceStatusList() {
   const [autoRefreshIntervalMs, setAutoRefreshIntervalMs] = useState(0)
-  // Incremented after every refresh to restart the auto-refresh timer and progress bar together
+  // Incremented after every refresh to restart the auto-refresh timer and countdown together
   const [refreshCycle, setRefreshCycle] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [refreshErrorMessage, setRefreshErrorMessage] = useState('')
@@ -257,7 +325,7 @@ export default function ServiceStatusList() {
               <AutoRefreshCountdown
                 key={`${autoRefreshIntervalMs}-${refreshCycle}`}
                 intervalMs={autoRefreshIntervalMs}
-                isRefreshing={isFetching}
+                isFetching={isFetching}
               />
             )}
           </Stack>
@@ -287,7 +355,7 @@ export default function ServiceStatusList() {
         {services.length > 0 && filteredServicesByCategory.size === 0 && (
           <EmptyBlob text='No services match the filters' />
         )}
-        {Array.from(filteredServicesByCategory.entries()).map(([category, categoryServices]) => (
+        {Array.from(filteredServicesByCategory.entries()).map(([category, categoryServices], categoryIndex) => (
           <Stack key={category} spacing={1}>
             <Typography variant='subtitle1' component='h3' sx={{ fontWeight: 'bold' }}>
               {category}
@@ -298,7 +366,10 @@ export default function ServiceStatusList() {
                   <TableRow>
                     <TableCell sx={{ width: '35%' }}>Service</TableCell>
                     <TableCell sx={{ width: '15%' }}>Status</TableCell>
-                    <TableCell sx={{ width: '15%' }}>Response time</TableCell>
+                    <TableCell sx={{ width: '15%' }}>
+                      {/* The ratings only need explaining once, on the first table */}
+                      {categoryIndex === 0 ? <ResponseTimeHeader /> : 'Response time'}
+                    </TableCell>
                     <TableCell>Details</TableCell>
                   </TableRow>
                 </TableHead>
@@ -310,7 +381,9 @@ export default function ServiceStatusList() {
                         <ServiceStateDisplay state={service.state} />
                       </TableCell>
                       <TableCell>
-                        {service.responseTimeMs !== undefined ? `${service.responseTimeMs} ms` : ''}
+                        {service.responseTimeMs !== undefined && (
+                          <ResponseTimeDisplay responseTimeMs={service.responseTimeMs} state={service.state} />
+                        )}
                       </TableCell>
                       <TableCell sx={{ wordBreak: 'break-word' }}>{service.message}</TableCell>
                     </TableRow>
