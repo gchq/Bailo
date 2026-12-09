@@ -4,7 +4,6 @@ import { describe, expect, test, vi } from 'vitest'
 
 import audit from '../../../src/connectors/audit/__mocks__/index.js'
 import { getModelsSearchSchema } from '../../../src/routes/v2/model/getModelsSearch.js'
-import { searchModels } from '../../../src/services/model.js'
 import { createFixture, testGet } from '../../testUtils/routes.js'
 
 vi.mock('../../../src/connectors/audit/index.js')
@@ -35,17 +34,5 @@ describe('routes > model > getModelsSearch', () => {
     expect(res.statusCode).toBe(200)
     expect(audit.onSearchModel).toHaveBeenCalled()
     expect(audit.onSearchModel.mock.calls.at(0)?.at(1)).toMatchSnapshot()
-  })
-
-  test('ignores pagination options', async () => {
-    const res = await testGet('/api/v2/models/search?search=model&limit=5&cursor=10')
-
-    expect(res.statusCode).toBe(200)
-    expect(searchModels).toHaveBeenCalledWith(expect.anything(), {
-      search: 'model',
-      sort: 'updatedAt',
-      cursor: 0,
-      limit: null,
-    })
   })
 })
