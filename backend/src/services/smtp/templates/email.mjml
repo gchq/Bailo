@@ -63,6 +63,7 @@
     </mj-section>
     <mj-section css-class="diagonal gradient-bg"> </mj-section>
     <mj-section css-class="diagonal gradient-bg-border"> </mj-section>
+    <mj-raw>{{#if metadata.length}}</mj-raw>
     <mj-section background-color="#9e60f2" padding-top="25px" padding-bottom="25px">
       <mj-column width="100%">
         <mj-table
@@ -96,6 +97,10 @@
         </mj-table>
       </mj-column>
     </mj-section>
+    <mj-raw>{{else}}</mj-raw>
+    <!-- No details: keep the same small gap below the header as before -->
+    <mj-section background-color="#9e60f2" padding-top="0px" padding-bottom="15px"> </mj-section>
+    <mj-raw>{{/if}}</mj-raw>
     <mj-section background-color="#4d3075" padding-bottom="20px" padding-top="20px">
       <mj-column width="100%">
         <mj-raw>{{#each actions}}</mj-raw>

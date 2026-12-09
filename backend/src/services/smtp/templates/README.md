@@ -31,8 +31,10 @@ from Prettier so that formatting does not alter the Outlook-specific markup MJML
 
 - **Placeholders:** the template receives `title`, `metadata` (a list of `{ title, data }`) and `actions` (a list of
   `{ name, url }`). Values are sanitised in `emailBuilder.ts` and escaped by Handlebars.
-- **Loops around MJML components** need wrapping in `<mj-raw>` so they survive compilation, for example
-  `<mj-raw>{{#each actions}}</mj-raw>`. Loops inside `<mj-table>` don't, because its content is passed through as HTML.
+- **Handlebars blocks around MJML components**, such as `{{#each}}` and `{{#if}}`, need each tag wrapping in `<mj-raw>`
+  so they survive compilation, for example `<mj-raw>{{#each actions}}</mj-raw>`. Blocks inside `<mj-table>` don't,
+  because its content is passed through as HTML. The details section uses `{{#if metadata.length}}` so that emails with
+  no details don't show an empty gap.
 - **Email clients** support far less HTML and CSS than browsers. Classic desktop Outlook for Windows uses Word's
   rendering engine and ignores flexbox, grid and `inline-block`. Keep layouts to MJML components and tables, and check
   changes in Outlook and a webmail client.
