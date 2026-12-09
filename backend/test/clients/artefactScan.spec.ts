@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 const fetchMock = vi.hoisted(() => vi.fn())
 vi.stubGlobal('fetch', fetchMock)
 
+const logMock = vi.hoisted(() => ({ warn: vi.fn() }))
+vi.mock('../../src/services/log.js', () => ({ default: logMock }))
+
 // Read a request body built from an async iterable back into a string
 async function readBody(body: AsyncIterable<Buffer>) {
   const chunks: Buffer[] = []
@@ -281,6 +284,100 @@ describe('clients > artefactScan', () => {
     expect(fetchMock).toHaveBeenCalledOnce()
     expect(fetchMock.mock.calls[0][0]).toBe('http://127.0.0.1:3311/scan/image')
     expect(response).toStrictEqual(expectedResponse)
+  })
+
+  test('scanImageBlobStream > accepts fields matching the Trivy report specification', async () => {
+    const { scanImageBlobStream } = await loadClient()
+
+    const expectedResponse = {
+      SchemaVersion: 2,
+      Trivy: { Version: '0.77.0' },
+      ReportID: 'report-id',
+      CreatedAt: '2024-11-27T12:00:00Z',
+      ArtifactName: 'sha256:abc',
+      ArtifactType: 'cyclonedx',
+      Metadata: {
+        OS: { Family: 'debian', Name: '12', EOSL: false, Supplier: 'seal' },
+        Layers: [{ Size: 10, Digest: 'sha256:layer', DiffID: 'sha256:diff', CreatedBy: 'RUN true' }],
+      },
+      Results: [
+        {
+          Target: 'debian 12',
+          Vulnerabilities: [
+            {
+              VulnerabilityID: 'CVE-2024-0001',
+              VendorIDs: ['DSA-1'],
+              PkgName: 'libc6',
+              PkgPath: 'usr/lib/libc.so',
+              PkgIdentifier: { PURL: 'pkg:deb/debian/libc6@2.36', UID: 'uid', BOMRef: 'ref' },
+              Status: 'will_not_fix',
+              Layer: { Digest: 'sha256:layer', DiffID: 'sha256:diff' },
+              SeveritySource: 'nvd',
+              PrimaryURL: 'https://avd.aquasec.com/nvd/cve-2024-0001',
+              DataSource: { ID: 'debian', Name: 'Debian', URL: 'https://salsa.debian.org', BaseID: 'debian' },
+              Fingerprint: 'fingerprint',
+              Severity: 'HIGH',
+              VendorSeverity: { nvd: 3, debian: 0 },
+              CVSS: { nvd: { V2Vector: 'AV:N', V2Score: 5, V40Vector: 'CVSS:4.0/AV:N', V40Score: 8.7 } },
+              References: ['https://example.com/advisory', 'openwall.com/lists/oss-security/2024/01/01/1', ''],
+            },
+          ],
+        },
+      ],
+    }
+
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      text: vi.fn(),
+      json: vi.fn(() => expectedResponse),
+    })
+
+    const response = await scanImageBlobStream({} as Readable, 'sha256:abc')
+
+    expect(response).toStrictEqual(expectedResponse)
+  })
+
+  test('scanImageBlobStream > accepts unrecognised status and severity values', async () => {
+    const { scanImageBlobStream } = await loadClient()
+
+    const expectedResponse = {
+      SchemaVersion: 2,
+      Results: [
+        {
+          Target: 'debian 12',
+          Vulnerabilities: [{ VulnerabilityID: 'CVE-1', Status: 'new_status', VendorSeverity: { nvd: 5 } }],
+        },
+      ],
+    }
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      text: vi.fn(),
+      json: vi.fn(() => expectedResponse),
+    })
+
+    const response = await scanImageBlobStream({} as Readable, 'sha256:abc')
+
+    expect(response).toStrictEqual(expectedResponse)
+    expect(logMock.warn).not.toHaveBeenCalled()
+  })
+
+  test('scanImageBlobStream > returns the raw body and logs when the schema does not match', async () => {
+    const { scanImageBlobStream } = await loadClient()
+
+    const rawResponse = { SchemaVersion: 2, Results: [{ Target: 1 }] }
+    fetchMock.mockReturnValueOnce({
+      ok: true,
+      text: vi.fn(),
+      json: vi.fn(() => rawResponse),
+    })
+
+    const response = await scanImageBlobStream({} as Readable, 'sha256:abc')
+
+    expect(response).toStrictEqual(rawResponse)
+    expect(logMock.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ blobDigest: 'sha256:abc', issues: expect.any(Array) }),
+      'Trivy scan result does not match the expected schema.',
+    )
   })
 
   test('scanImageBlobStream > bad response', async () => {
