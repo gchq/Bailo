@@ -56,10 +56,15 @@ function getErrorMessage(error: unknown) {
   return 'Unknown error.'
 }
 
-/** Run a check, aborting its signal and rejecting if it takes longer than `timeoutMs` */
+class CheckTimeoutError extends Error {}
+
+/** Run a check, aborting its signal and rejecting with a `CheckTimeoutError` if it takes longer than `timeoutMs` */
 async function runWithTimeout(check: ServiceCheck, timeoutMs: number) {
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(new Error(`Check timed out after ${timeoutMs}ms.`)), timeoutMs)
+  const timeout = setTimeout(
+    () => controller.abort(new CheckTimeoutError(`Check timed out after ${timeoutMs}ms.`)),
+    timeoutMs,
+  )
   const aborted = new Promise<never>((_resolve, reject) => {
     controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
   })
@@ -95,7 +100,8 @@ export async function runCheck(check: ServiceCheck): Promise<ServiceStatus> {
       name,
       category,
       state: ServiceState.Down,
-      responseTimeMs: Math.round(performance.now() - start),
+      // A timed out check only reports how long the timeout was, not how long the service took to respond
+      ...(!(error instanceof CheckTimeoutError) && { responseTimeMs: Math.round(performance.now() - start) }),
       message: getErrorMessage(error),
     }
   }
