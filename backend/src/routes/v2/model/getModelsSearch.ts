@@ -6,7 +6,10 @@ import { z } from '../../../lib/zod.js'
 import { EntryKind } from '../../../models/Model.js'
 import { searchModels } from '../../../services/model.js'
 import { registerPath } from '../../../services/specification.js'
-import { EntrySearchOptionsWithoutPaginationSchema, type EntrySearchResultWithErrors } from '../../../types/types.js'
+import {
+  type EntrySearchOptionsWithoutPaginationSchema,
+  type EntrySearchResultWithErrors,
+} from '../../../types/types.js'
 import { coerceArray, parse } from '../../../utils/validate.js'
 
 export const getModelsSearchSchema = z.object({
