@@ -7,7 +7,8 @@ import { EntryKind } from '../../../models/Model.js'
 import { searchModels } from '../../../services/model.js'
 import { registerPath } from '../../../services/specification.js'
 import {
-  type EntrySearchOptionsWithoutPaginationSchema,
+  type EntrySearchOptionsWithoutPaginationParams,
+  EntrySearchOptionsWithoutPaginationSchema,
   type EntrySearchResultWithErrors,
 } from '../../../types/types.js'
 import { coerceArray, parse } from '../../../utils/validate.js'
@@ -63,7 +64,7 @@ export const getModelsSearch = [
   async (req: Request, res: Response<EntrySearchResultWithErrors>): Promise<void> => {
     req.audit = AuditInfo.SearchModels
 
-    const opts: { query: EntrySearchOptionsWithoutPaginationSchema } = parse(req, getModelsSearchSchema)
+    const opts: { query: EntrySearchOptionsWithoutPaginationParams } = parse(req, getModelsSearchSchema)
 
     const results = await searchModels(req.user, opts.query)
 

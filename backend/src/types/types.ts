@@ -400,6 +400,7 @@ export interface SearchPagination {
 }
 
 export type EntrySearchOptionsParams = Optional<EntrySearchOptions & SearchPagination>
+export type EntrySearchOptionsWithoutPaginationParams = Optional<EntrySearchOptions>
 
 const entrySearchOptionsSchema = z.object({
   kind: coerceArray(z.array(z.enum(EntryKind))).optional(),
