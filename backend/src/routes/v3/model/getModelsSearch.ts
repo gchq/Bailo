@@ -2,7 +2,7 @@ import { type Request, type Response } from 'express'
 
 import { AuditInfo } from '../../../connectors/audit/Base.js'
 import audit from '../../../connectors/audit/index.js'
-import { z, type ZodType } from '../../../lib/zod.js'
+import { z } from '../../../lib/zod.js'
 import { EntryKind } from '../../../models/Model.js'
 import { searchModels } from '../../../services/model.js'
 import { type PathConfig, registerPath } from '../../../services/specification.js'
@@ -62,20 +62,16 @@ export const getModelsSearchPathSpec: Omit<PathConfig, 'path'> = {
 
 registerPath({ ...getModelsSearchPathSpec, path: '/api/v3/models/search' }, 'v3')
 
-export function createGetModelsSearch<T extends EntrySearchOptionsParams>(schema: ZodType<{ query: T }>) {
-  return [
-    async (req: Request, res: Response<EntrySearchResultWithErrors>): Promise<void> => {
-      req.audit = AuditInfo.SearchModels
+export const getModelsSearch = [
+  async (req: Request, res: Response<EntrySearchResultWithErrors>): Promise<void> => {
+    req.audit = AuditInfo.SearchModels
 
-      const opts: { query: EntrySearchOptionsParams } = parse(req, schema)
+    const opts: { query: EntrySearchOptionsParams } = parse(req, getModelsSearchSchema)
 
-      const results = await searchModels(req.user, opts.query)
+    const results = await searchModels(req.user, opts.query)
 
-      await audit.onSearchModel(req, results.models)
+    await audit.onSearchModel(req, results.models)
 
-      res.json(results)
-    },
-  ]
-}
-
-export const getModelsSearch = createGetModelsSearch(getModelsSearchSchema)
+    res.json(results)
+  },
+]
