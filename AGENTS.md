@@ -57,6 +57,8 @@ Bailo expects Node.js 26 (see `.nvmrc`).
 - Format check: `npm run check-style`
 - Run a script: `npm run script`
 - Seed database: `npm run seed`
+- Regenerate the email template after editing `src/services/smtp/templates/email.mjml`: `npm run compile-email-template`
+  (see the `README.md` in that folder)
 
 ### Frontend (`frontend/`)
 
