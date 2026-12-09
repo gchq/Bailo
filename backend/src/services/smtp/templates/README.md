@@ -38,5 +38,9 @@ from Prettier so that formatting does not alter the Outlook-specific markup MJML
 - **Email clients** support far less HTML and CSS than browsers. Classic desktop Outlook for Windows uses Word's
   rendering engine and ignores flexbox, grid and `inline-block`. Keep layouts to MJML components and tables, and check
   changes in Outlook and a webmail client.
+- **Header colours:** the header's gradient and angled edge are CSS (`linear-gradient`, `transform`) that classic
+  Outlook ignores. Each header section therefore also has a solid `background-color` (the middle of its gradient), which
+  Outlook shows instead. The gradient CSS is `!important` and also targets each section's inner table, so browsers still
+  show the gradient. If you change the gradient colours, update the fallback colours to match.
 - **Tests** in `backend/test/services/smtp/emailBuilder.spec.ts` check every detail and button is rendered, and that no
   MJML remains in the output.
