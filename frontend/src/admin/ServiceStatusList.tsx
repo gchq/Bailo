@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
   Container,
   FormControl,
   InputLabel,
@@ -22,6 +23,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material'
+import { circularProgressClasses } from '@mui/material/CircularProgress'
 import { getRefreshedServiceStatus, useGetServiceStatus } from 'actions/system'
 import { useEffect, useMemo, useState } from 'react'
 import EmptyBlob from 'src/common/EmptyBlob'
@@ -50,39 +52,51 @@ const spinningIconSx = {
   '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
 }
 
-/** Fills from left to right over the auto-refresh interval, and stays full while the refresh request runs */
-function AutoRefreshProgress({ intervalMs }: { intervalMs: number }) {
+function formatCountdown(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+/** Counts down to the next auto-refresh, and holds at zero while the refresh request runs */
+function AutoRefreshCountdown({ intervalMs, isRefreshing }: { intervalMs: number; isRefreshing: boolean }) {
+  const [elapsedMs, setElapsedMs] = useState(0)
+
+  useEffect(() => {
+    const startedAt = Date.now()
+    const interval = setInterval(() => setElapsedMs(Math.min(Date.now() - startedAt, intervalMs)), 1000)
+    return () => clearInterval(interval)
+  }, [intervalMs])
+
+  const displayedElapsedMs = isRefreshing ? intervalMs : elapsedMs
+  const secondsRemaining = Math.ceil((intervalMs - displayedElapsedMs) / 1000)
+
   return (
-    <Box
-      sx={{
-        position: 'absolute',
-        inset: 0,
-        borderRadius: 1,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        '@media (prefers-reduced-motion: reduce)': { display: 'none' },
-      }}
-    >
-      <Box
-        data-test='autoRefreshProgress'
-        style={{ animationDuration: `${intervalMs}ms` }}
+    <Box sx={{ position: 'relative', display: 'inline-flex' }} data-test='autoRefreshCountdown'>
+      <CircularProgress
+        variant='determinate'
         sx={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: '4px',
-          bgcolor: 'primary.main',
-          transformOrigin: 'left',
-          animationName: 'service-status-auto-refresh',
-          animationTimingFunction: 'linear',
-          animationFillMode: 'forwards',
-          '@keyframes service-status-auto-refresh': {
-            from: { transform: 'scaleX(0)' },
-            to: { transform: 'scaleX(1)' },
+          // Match the transition to the 1 second tick so the ring fills continuously
+          [`& .${circularProgressClasses.circle}`]: {
+            transition: 'stroke-dashoffset 1s linear',
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
           },
         }}
+        value={(displayedElapsedMs / intervalMs) * 100}
+        aria-label='Time until next auto-refresh'
+        aria-valuetext={formatCountdown(secondsRemaining)}
       />
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Typography variant='caption' component='div' color='text.secondary'>
+          {formatCountdown(secondsRemaining)}
+        </Typography>
+      </Box>
     </Box>
   )
 }
@@ -224,7 +238,7 @@ export default function ServiceStatusList() {
             >
               Refresh
             </Button>
-            <FormControl size='small' sx={{ minWidth: 160, position: 'relative' }}>
+            <FormControl size='small' sx={{ minWidth: 160 }}>
               <InputLabel id='service-status-auto-refresh-label'>Auto-refresh</InputLabel>
               <Select
                 labelId='service-status-auto-refresh-label'
@@ -238,13 +252,14 @@ export default function ServiceStatusList() {
                   </MenuItem>
                 ))}
               </Select>
-              {autoRefreshIntervalMs > 0 && (
-                <AutoRefreshProgress
-                  key={`${autoRefreshIntervalMs}-${refreshCycle}`}
-                  intervalMs={autoRefreshIntervalMs}
-                />
-              )}
             </FormControl>
+            {autoRefreshIntervalMs > 0 && (
+              <AutoRefreshCountdown
+                key={`${autoRefreshIntervalMs}-${refreshCycle}`}
+                intervalMs={autoRefreshIntervalMs}
+                isRefreshing={isFetching}
+              />
+            )}
           </Stack>
         </Stack>
         {refreshErrorMessage && <MessageAlert message={refreshErrorMessage} severity='error' />}
