@@ -807,6 +807,22 @@ export type PeerConfigStatus = {
   status: SystemStatus
 }
 
+export const ServiceState = {
+  Up: 'up',
+  Down: 'down',
+  Disabled: 'disabled',
+} as const
+export type ServiceStateKeys = (typeof ServiceState)[keyof typeof ServiceState]
+
+export type ServiceStatus = {
+  id: string
+  name: string
+  category: string
+  state: ServiceStateKeys
+  message?: string
+  responseTimeMs?: number
+}
+
 // For completion stats on the model info page
 export interface FormStats {
   totalQuestions: number
