@@ -72,7 +72,10 @@ export async function uploadFile(
   await file.save()
 
   runScans({ file }).catch((error) => {
-    log.error({ file, error }, 'Unable to set failure state after failing to run file scans. Safely aborted.')
+    log.error(
+      { fileId: file.id, modelId: file.modelId, error },
+      'Unable to set failure state after failing to run file scans. Safely aborted.',
+    )
   })
 
   const ret: FileWithScanResultsInterface = Object.assign(file, { scanResults: [] })
@@ -187,7 +190,10 @@ export async function finishUploadMultipartFile(
   await file.save()
 
   runScans({ file }).catch((error) => {
-    log.error({ file, error }, 'Unable to set failure state after failing to run file scans. Safely aborted.')
+    log.error(
+      { fileId: file.id, modelId: file.modelId, error },
+      'Unable to set failure state after failing to run file scans. Safely aborted.',
+    )
   })
 
   const ret: FileWithScanResultsInterface = Object.assign(file, { scanResults: [] })
