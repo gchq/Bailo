@@ -89,4 +89,52 @@ describe('services > log', () => {
       }),
     )
   })
+
+  test('mixin > adds the request ID inside a request context', async () => {
+    const { requestContext, requestContextMixin } = await import('../../src/services/log.js')
+
+    expect(requestContext.run({ reqId: 'abc' }, requestContextMixin)).toEqual({ reqId: 'abc' })
+  })
+
+  test('mixin > adds nothing outside a request context', async () => {
+    const { requestContextMixin } = await import('../../src/services/log.js')
+
+    expect(requestContextMixin()).toEqual({})
+  })
+
+  test('mixin > is passed to pino', async () => {
+    const { requestContextMixin } = await import('../../src/services/log.js')
+    const pino = (await import('pino')).default
+
+    expect(pino).toHaveBeenCalledWith(expect.objectContaining({ mixin: requestContextMixin }))
+  })
+
+  test('requestContextMiddleware > exposes the request ID to code run by next', async () => {
+    const { requestContextMiddleware, requestContextMixin } = await import('../../src/services/log.js')
+    let mixinResult = {}
+
+    requestContextMiddleware({ id: 'req-1' } as any, {} as any, async () => {
+      await Promise.resolve()
+      mixinResult = requestContextMixin()
+    })
+    await vi.waitFor(() => expect(mixinResult).toEqual({ reqId: 'req-1' }))
+  })
+
+  test('httpLogLevel > maps responses to levels', async () => {
+    const { httpLogLevel } = await import('../../src/services/log.js')
+
+    const req = {} as any
+
+    expect(httpLogLevel(req, { statusCode: 200 } as any)).toBe('info')
+    expect(httpLogLevel(req, { statusCode: 404 } as any)).toBe('info')
+    expect(httpLogLevel(req, { statusCode: 500 } as any)).toBe('error')
+    expect(httpLogLevel(req, { statusCode: 200 } as any, new Error('aborted'))).toBe('error')
+  })
+
+  test('httpLogLevel > is passed to pino-http', async () => {
+    const { httpLogLevel } = await import('../../src/services/log.js')
+    const { pinoHttp } = await import('pino-http')
+
+    expect(pinoHttp).toHaveBeenCalledWith(expect.objectContaining({ customLogLevel: httpLogLevel }))
+  })
 })

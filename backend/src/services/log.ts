@@ -1,10 +1,24 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
+import { type IncomingMessage, type ServerResponse } from 'node:http'
 
-import { type Request } from 'express'
+import { type NextFunction, type Request, type Response } from 'express'
 import pino from 'pino'
 import { pinoHttp } from 'pino-http'
 
 import config from '../utils/config.js'
+
+interface RequestContext {
+  reqId: string
+}
+
+// Lets logs from services and background work started by a request carry that request's ID
+export const requestContext = new AsyncLocalStorage<RequestContext>()
+
+export function requestContextMixin(): Partial<RequestContext> {
+  const context = requestContext.getStore()
+  return context ? { reqId: context.reqId } : {}
+}
 
 const targets: pino.TransportTargetOptions<Record<string, any>>[] = []
 
@@ -40,6 +54,7 @@ const log = pino({
   },
   // pino only serialises errors under `err` by default, so `{ error }` would otherwise log as `{}`
   serializers: { error: pino.stdSerializers.err },
+  mixin: requestContextMixin,
 })
 
 export default log
@@ -47,6 +62,7 @@ export default log
 export const httpLog = pinoHttp({
   wrapSerializers: false,
   logger: log,
+  customLogLevel: httpLogLevel,
   // The serializers are bound by the middleware order whereas this function is not.
   customSuccessObject(req: Request, res, originalLog) {
     return {
@@ -90,3 +106,11 @@ export const httpLog = pinoHttp({
     return id
   },
 })
+
+export function httpLogLevel(_req: IncomingMessage, res: ServerResponse, err?: Error): pino.Level {
+  return err || res.statusCode >= 500 ? 'error' : 'info'
+}
+
+export function requestContextMiddleware(req: Request, _res: Response, next: NextFunction) {
+  requestContext.run({ reqId: String(req.id) }, next)
+}
