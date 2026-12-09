@@ -18,7 +18,8 @@ import Loading from 'src/common/Loading'
 import PythonIcon from 'src/common/PythonIcon'
 import MessageAlert from 'src/MessageAlert'
 import { NavMenuItem } from 'src/wrapper/NavMenuItem'
-import { ReviewKind, Roles } from 'types/types'
+import { ReviewKind } from 'types/types'
+import { PageRequiredRoles } from 'utils/roles'
 
 const StyledList = styled(List)(({ theme }) => ({
   paddingTop: 0,
@@ -191,7 +192,7 @@ export default function SideNavigation({
                   menuPage='admin'
                   title='Admin panel'
                   icon={<AdminPanelSettings />}
-                  requiredRole={Roles.Admin}
+                  requiredRole={PageRequiredRoles.admin}
                 />
                 <NavMenuItem
                   href='/metrics'
@@ -201,7 +202,7 @@ export default function SideNavigation({
                   menuPage='metrics'
                   title='Metrics'
                   icon={<Equalizer />}
-                  requiredRole={Roles.Compliance}
+                  requiredRole={PageRequiredRoles.metrics}
                 />
               </StyledList>
               <StyledList>
