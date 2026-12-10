@@ -14,6 +14,7 @@ import { getModelSystemRoles } from '../../services/model.js'
 import { checkAccessRequestsApproved } from '../../services/response.js'
 import { validateTokenForModel, validateTokenForUse } from '../../services/token.js'
 import { isBailoError } from '../../types/error.js'
+import { type ServiceCheck } from '../../types/types.js'
 import { toEntity } from '../../utils/entity.js'
 import { BadReq } from '../../utils/error.js'
 import { Roles } from '../authentication/constants.js'
@@ -49,6 +50,11 @@ const NON_ADMIN_SCHEMA_MIGRATION_ACTIONS: SchemaMigrationActionKeys[] = [SchemaM
 const NON_ADMIN_REVIEW_ROLE_ACTIONS: ReviewRoleActionKeys[] = [ReviewRoleAction.View]
 
 export class BasicAuthorisationConnector {
+  /** Health checks for upstream services used by this connector, shown on the admin service status page */
+  getServiceChecks(): ServiceCheck[] {
+    return []
+  }
+
   async hasModelVisibilityAccess(user: UserInterface, model: ModelInterface) {
     if (model.visibility === EntryVisibility.Public) {
       return true

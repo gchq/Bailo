@@ -383,6 +383,11 @@ module.exports = {
     authorisationToken: '',
   },
 
+  serviceStatus: {
+    cacheTtlSeconds: 30,
+    checkTimeoutMs: 5000,
+  },
+
   llm: {
     endpoint: '',
     apiKey: '',

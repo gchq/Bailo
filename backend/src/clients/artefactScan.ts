@@ -4,6 +4,7 @@ import NodeCache from 'node-cache'
 
 import { z } from '../lib/zod.js'
 import log from '../services/log.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { GenericError, InternalError } from '../utils/error.js'
 import { createMultipartFileUpload } from '../utils/multipart.js'
@@ -263,7 +264,7 @@ async function handleBadResponse(res: Response, context?: Record<string, unknown
   })
 }
 
-async function getArtefactScanInfo() {
+export async function getArtefactScanInfo(signal?: AbortSignal) {
   const url = `${config.artefactScanning.artefactscan.protocol}://${config.artefactScanning.artefactscan.host}:${config.artefactScanning.artefactscan.port}`
   let res: Response
 
@@ -271,6 +272,7 @@ async function getArtefactScanInfo() {
     res = await fetch(`${url}/info`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
+      ...(signal && { signal }),
     })
   } catch (err) {
     throw InternalError('Unable to communicate with the ArtefactScan service.', { err })
@@ -364,3 +366,16 @@ export async function getCachedArtefactScanInfo() {
 
   return inFlight
 }
+
+export const artefactScanServiceCheck = {
+  id: 'artefactscan',
+  name: 'ArtefactScan (ModelScan and Trivy)',
+  category: 'Artefact scanning',
+  isEnabled: () => config.connectors.artefactScanners.kinds.some((kind) => kind === 'modelScan' || kind === 'trivy'),
+  check: async (signal) => {
+    const info = await getArtefactScanInfo(signal)
+    return {
+      message: `API ${info.apiVersion}, ModelScan ${info.modelscanVersion}, Trivy ${info.trivyVersion}`,
+    }
+  },
+} satisfies ServiceCheck
