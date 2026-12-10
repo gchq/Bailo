@@ -1,5 +1,5 @@
 import dayjs, { type Dayjs } from '@dayjs'
-import { Stack } from '@mui/material'
+import { Stack, type SxProps, type Theme } from '@mui/material'
 import { cheerfulFiestaPaletteDark } from '@mui/x-charts'
 import { BarChart, type BarChartProps } from '@mui/x-charts/BarChart'
 import { useGetVolumeForModel } from 'actions/metrics'
@@ -8,6 +8,27 @@ import { MonthlyUploadsSelector } from 'src/metrics/components/MonthlyUploadsSel
 import { type ModelVolume, type ModelVolumeData } from 'types/types'
 import { formatDateStringAsMonthAndYear, setAsFirstDayOfMonth, setAsLastDayOfMonth } from 'utils/dateUtils'
 import { dateFormat, filterSelectTypes } from 'utils/metricsUtils'
+
+export const metricsBarChartStyle = {
+  config: {
+    height: 250,
+    margin: { left: 0 },
+    yAxis: [{ width: 50 }],
+    colors: cheerfulFiestaPaletteDark,
+    borderRadius: 2,
+  } satisfies Partial<BarChartProps>,
+  sx: {
+    '& .MuiBarElement-root': {
+      transformBox: 'fill-box',
+      transformOrigin: 'center bottom',
+      transition: 'transform 0.15s, filter 0.15s',
+    },
+    '& .MuiChartsAxisHighlight-root': {
+      fill: (theme) => theme.palette.action.hover,
+      fillOpacity: 1,
+    },
+  } satisfies SxProps<Theme>,
+}
 
 type BarChartRow = {
   label: string
@@ -24,13 +45,7 @@ export function MetricsBarChart({ organisationList, selectedOrganisation, onSele
   const [startDate, setStartDate] = useState<Dayjs | null>(null)
   const [endDate, setEndDate] = useState<Dayjs | null>(dayjs(new Date()))
   const [errorMessage, setErrorMessage] = useState('')
-  const [barChartConfig, setBarChartConfig] = useState<Partial<BarChartProps>>({
-    height: 250,
-    margin: { left: 0 },
-    yAxis: [{ width: 50 }],
-    colors: cheerfulFiestaPaletteDark,
-    borderRadius: 2,
-  })
+  const [barChartConfig, setBarChartConfig] = useState<Partial<BarChartProps>>(metricsBarChartStyle.config)
 
   const { modelVolume } = useGetVolumeForModel(
     'month',
@@ -116,18 +131,7 @@ export function MetricsBarChart({ organisationList, selectedOrganisation, onSele
             onSelectMonth(row.month as string)
           }
         }}
-        sx={{
-          cursor: 'pointer',
-          '& .MuiBarElement-root': {
-            transformBox: 'fill-box',
-            transformOrigin: 'center bottom',
-            transition: 'transform 0.15s, filter 0.15s',
-          },
-          '& .MuiChartsAxisHighlight-root': {
-            fill: (theme) => theme.palette.action.hover,
-            fillOpacity: 1,
-          },
-        }}
+        sx={{ cursor: 'pointer', ...metricsBarChartStyle.sx }}
         {...barChartConfig}
       />
     </Stack>

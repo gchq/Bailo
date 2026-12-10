@@ -9,6 +9,7 @@ interface MonthlyUploadsSelectorProps {
   startDate: Dayjs | null
   endDate: Dayjs | null
   showTitle?: boolean
+  title?: string
   condensed?: boolean
   errorMessage?: string
   onStartDateChange: (date: Dayjs | null) => void
@@ -19,6 +20,7 @@ export function MonthlyUploadsSelector({
   startDate,
   endDate,
   showTitle = true,
+  title = 'Monthly uploads between',
   errorMessage,
   onStartDateChange,
   onEndDateChange,
@@ -55,7 +57,7 @@ export function MonthlyUploadsSelector({
       <Stack direction={{ sm: 'column', md: 'row' }} spacing={1} sx={{ alignItems: 'center' }}>
         {showTitle && (
           <Typography sx={{ fontWeight: 'bold', paddingRight: 1 }} variant='h6' color='primary'>
-            Monthly uploads between
+            {title}
           </Typography>
         )}
         <DatePicker
