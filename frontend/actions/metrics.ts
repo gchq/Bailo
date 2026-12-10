@@ -134,11 +134,26 @@ export function useGetUnapprovedReleasesPolicyMetrics() {
   }
 }
 
-export function useGetDeploymentAssessmentMetrics() {
+export interface DeploymentAssessmentMetricsFilters {
+  draft?: boolean
+  schemaId?: string
+  modelIds?: string[]
+  riskOwner?: string
+  createdBy?: string
+}
+
+export function useGetDeploymentAssessmentMetrics(filters: DeploymentAssessmentMetricsFilters = {}) {
+  const queryParams = {
+    ...(filters.draft !== undefined && { draft: filters.draft }),
+    ...(filters.schemaId && { schemaId: filters.schemaId }),
+    ...(filters.modelIds?.length && { modelIds: filters.modelIds }),
+    ...(filters.riskOwner && { riskOwner: filters.riskOwner }),
+    ...(filters.createdBy && { createdBy: filters.createdBy }),
+  }
   const { data, isLoading, error, mutate } = useSWR<
     { deploymentAssessments: DeploymentAssessmentSummary[] },
     ErrorInfo
-  >('/api/v3/metrics/compliance/deployment-assessments', fetcher)
+  >(`/api/v3/metrics/compliance/deployment-assessments?${qs.stringify(queryParams)}`, fetcher)
 
   return {
     mutateDeploymentAssessmentMetrics: mutate,
