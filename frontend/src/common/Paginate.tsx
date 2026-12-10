@@ -39,6 +39,11 @@ interface PaginateProps<T> {
   hideDividers?: boolean
   groupByProperty?: keyof T
   onSearchChange?: (query: string) => void
+  onSortChange?: (value: keyof T) => void
+  // Replaces page numbers with a "Load more" button for lists fetched from the server in batches
+  onLoadMore?: () => void
+  hasMore?: boolean
+  isLoadingMore?: boolean
   children: ({ data }: { data: T }) => ReactElement
 }
 
@@ -70,6 +75,10 @@ export default function Paginate<T>({
   hideDividers = false,
   groupByProperty,
   onSearchChange,
+  onSortChange,
+  onLoadMore,
+  hasMore = false,
+  isLoadingMore = false,
   children,
 }: PaginateProps<T>) {
   const [page, setPage] = useState(1)
@@ -191,6 +200,7 @@ export default function Paginate<T>({
           onClick={() => {
             setOrderByValue(sortingProperty.value)
             setOrderByButtonTitle(sortingProperty.title)
+            onSortChange?.(sortingProperty.value)
           }}
           sx={{ px: 2.5 }}
           selected={checkMenuOption(sortingProperty.value.toString())}
@@ -213,7 +223,7 @@ export default function Paginate<T>({
         </MenuItem>
       )
     },
-    [checkMenuOption, displaySortingKindIcon],
+    [checkMenuOption, displaySortingKindIcon, onSortChange],
   )
 
   const ascOrDescMenuListItems = (direction: SortingDirectionKeys) => (
@@ -259,12 +269,8 @@ export default function Paginate<T>({
   }, [sortingProperties, orderByMenuListItems])
 
   const listDisplay = useMemo(() => {
-    let sortedList
-    if (orderByValue === 'semver') {
-      sortedList = filteredList.sort(compareSemanticVersions)
-      sortedList = sortedList.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-    } else {
-      sortedList = filteredList.sort(sortByValue)
+    let sortedList = filteredList.sort(orderByValue === 'semver' ? compareSemanticVersions : sortByValue)
+    if (!onLoadMore) {
       sortedList = sortedList.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     }
     if (isArray(sortedList)) {
@@ -274,7 +280,7 @@ export default function Paginate<T>({
         </div>
       ))
     }
-  }, [orderByValue, filteredList, compareSemanticVersions, sortByValue, currentPage, pageSize, children])
+  }, [orderByValue, filteredList, compareSemanticVersions, sortByValue, currentPage, pageSize, children, onLoadMore])
 
   if (list.length === 0) {
     return <EmptyBlob text={emptyListText} />
@@ -331,9 +337,10 @@ export default function Paginate<T>({
         </Button>
         <Menu open={menuOpen} anchorEl={anchorEl} onClose={handleMenuButtonClose} sx={{ minWidth: '200px' }}>
           {sortingPropertyMenuItems}
-          <Divider />
-          {ascOrDescMenuListItems(SortingDirection.ASC)}
-          {ascOrDescMenuListItems(SortingDirection.DESC)}
+          {/* The server only sorts newest first, so direction cannot apply to unloaded items */}
+          {!onLoadMore && <Divider />}
+          {!onLoadMore && ascOrDescMenuListItems(SortingDirection.ASC)}
+          {!onLoadMore && ascOrDescMenuListItems(SortingDirection.DESC)}
         </Menu>
       </Stack>
       <Box sx={{ px: 2, width: '100%' }}>
@@ -359,13 +366,21 @@ export default function Paginate<T>({
           pb: 1,
         }}
       >
-        <Pagination
-          count={pageCount}
-          color='secondary'
-          page={currentPage}
-          onChange={handlePageOnChange}
-          aria-label='bottom page pagination navigation'
-        />
+        {onLoadMore ? (
+          hasMore && (
+            <Button onClick={onLoadMore} loading={isLoadingMore}>
+              Load more
+            </Button>
+          )
+        ) : (
+          <Pagination
+            count={pageCount}
+            color='secondary'
+            page={currentPage}
+            onChange={handlePageOnChange}
+            aria-label='bottom page pagination navigation'
+          />
+        )}
       </Stack>
     </>
   )

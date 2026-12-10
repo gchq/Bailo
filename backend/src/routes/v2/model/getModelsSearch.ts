@@ -22,6 +22,7 @@ registerPath({
   path: '/api/v2/models/search',
   tags: ['model'],
   description: 'Search models',
+  deprecated: true,
   schema: getModelsSearchSchema,
   responses: {
     200: {
