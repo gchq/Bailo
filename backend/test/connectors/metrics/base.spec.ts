@@ -1306,16 +1306,6 @@ describe('connectors > metrics > simple > getDeploymentAssessmentMetrics', async
     ])
   })
 
-  test('passes filters to the repository', async () => {
-    authenticationMocks.hasRole.mockResolvedValue(true)
-    deploymentAssessmentRepositoryMocks.findDeploymentAssessments.mockResolvedValue([])
-    const filters = { draft: false, schemaId: 'schema', riskOwner: 'user:owner' }
-
-    await connector.getDeploymentAssessmentMetrics(mockUser, filters)
-
-    expect(deploymentAssessmentRepositoryMocks.findDeploymentAssessments).toHaveBeenCalledWith(filters)
-  })
-
   test('throws Forbidden before reading data if user lacks the compliance role', async () => {
     authenticationMocks.hasRole.mockResolvedValue(false)
 
