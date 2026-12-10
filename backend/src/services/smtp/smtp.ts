@@ -101,7 +101,7 @@ export async function notifyRiskOwnerOfDeploymentAssessment(
   creatorName: string,
 ) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'notifyRiskOwnerOfDeploymentAssessment' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -134,7 +134,7 @@ export async function notifyModelOwnersOfDeploymentAssessment(
   creatorName: string,
 ) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'notifyModelOwnersOfDeploymentAssessment' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -170,7 +170,7 @@ export async function notifyModelOwnersOfDeploymentAssessment(
 
 export async function requestReviewForRelease(entities: string[], review: ReviewDoc, release: ReleaseDoc) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'requestReviewForRelease' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -205,7 +205,7 @@ export async function requestReviewForAccessRequest(
   accessRequest: AccessRequestDoc,
 ) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'requestReviewForAccessRequest' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -236,22 +236,23 @@ export async function requestReviewForAccessRequest(
 
 export async function notifyReviewResponseForRelease(reviewResponse: ResponseInterface, release: ReleaseDoc) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'notifyReviewResponseForRelease' }, 'Not sending email due to SMTP disabled')
     return
   }
 
+  const logData = { modelId: release.modelId, semver: release.semver }
   if (!reviewResponse) {
-    log.info('response not found')
+    log.warn(logData, 'Not sending release review response email: response not found.')
     return
   }
 
   if (!reviewResponse.role) {
-    log.info('response role not found')
+    log.warn(logData, 'Not sending release review response email: response role not found.')
     return
   }
 
   if (!reviewResponse.decision) {
-    log.info('response decision not found')
+    log.warn(logData, 'Not sending release review response email: response decision not found.')
     return
   }
 
@@ -277,7 +278,7 @@ export async function notifyReviewResponseForRelease(reviewResponse: ResponseInt
 
 export async function notifyLifeCycleReview(modelId: string, reviewId: string, dueIn?: string) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'notifyLifeCycleReview' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -305,22 +306,23 @@ export async function notifyReviewResponseForAccess(
   accessRequest: AccessRequestDoc,
 ) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'notifyReviewResponseForAccess' }, 'Not sending email due to SMTP disabled')
     return
   }
 
+  const logData = { modelId: accessRequest.modelId, accessRequestId: accessRequest.id }
   if (!reviewResponse) {
-    log.info('response not found')
+    log.warn(logData, 'Not sending access request review response email: response not found.')
     return
   }
 
   if (!reviewResponse.role) {
-    log.info('response role not found')
+    log.warn(logData, 'Not sending access request review response email: response role not found.')
     return
   }
 
   if (!reviewResponse.decision) {
-    log.info('response decision not found')
+    log.warn(logData, 'Not sending access request review response email: response decision not found.')
     return
   }
   const emailContent = await buildEmail(
@@ -399,7 +401,7 @@ export async function notifyReviewRoleOfAdditionalReview(user: UserInterface, re
 
 export async function startImportNotification(metadata: BaseMirrorMetadata) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'startImportNotification' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -427,7 +429,7 @@ export async function startImportNotification(metadata: BaseMirrorMetadata) {
 
 export async function notifyReleaseOnApproval(modelId: string, release: ReleaseDoc) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'notifyReleaseOnApproval' }, 'Not sending email due to SMTP disabled')
     return
   }
 
@@ -457,7 +459,7 @@ export async function transferCompleteNotification(
   artefacts: Record<string, string[]>,
 ) {
   if (!config.smtp.enabled) {
-    log.info('Not sending email due to SMTP disabled')
+    log.debug({ notification: 'transferCompleteNotification' }, 'Not sending email due to SMTP disabled')
     return
   }
 

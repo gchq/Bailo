@@ -70,7 +70,10 @@ export async function createAccessRequest(
     await createAccessRequestReviews(model, accessRequest)
   } catch (error) {
     // Transactions here would solve this issue.
-    log.warn(error, 'Error when creating Release Review Requests. Approval cannot be given to this Access Request')
+    log.warn(
+      { error, modelId, accessRequestId },
+      'Error when creating Access Request Review Requests. Approval cannot be given to this Access Request',
+    )
   }
 
   dispatchWebhooks(

@@ -198,7 +198,7 @@ export async function notifyReviewer(user: UserInterface, reviewId: string) {
   try {
     await notifyReviewRoleOfAdditionalReview(user, review)
   } catch (err) {
-    log.error(err, 'Failed to notify reviewer')
+    log.error({ err, reviewId, modelId: model.id }, 'Failed to notify reviewer')
     throw InternalError('Notification to reviewer(s) could not be sent', { modelId: model.id, err })
   }
   return

@@ -118,14 +118,19 @@ export async function sendWebhooks(
       })
       if (!response.ok) {
         log.error(
-          { eventKind, response: { status: response.status, body: await response.text() } },
+          {
+            eventKind,
+            modelId,
+            webhookId: webhook.id,
+            response: { status: response.status, body: await response.text() },
+          },
           'Non 200 response received when sending Webhook.',
         )
       } else {
         log.debug({ webhook, event: eventKind }, 'Successfully sent webhook')
       }
     } catch (err) {
-      log.error({ eventKind, err }, 'Unable to send Webhook.')
+      log.error({ eventKind, modelId, webhookId: webhook.id, err }, 'Unable to send Webhook.')
     }
   }
 }

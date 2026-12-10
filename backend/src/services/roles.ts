@@ -35,7 +35,7 @@ export async function getAllEntryRoles(
         systemRole: role.systemRole,
       }))
     } else {
-      log.info({ modelId }, 'Schema has not been set on the model. Returning system roles.')
+      log.debug({ modelId }, 'Schema has not been set on the model. Returning system roles.')
     }
   }
 
