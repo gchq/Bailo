@@ -211,6 +211,8 @@ Path-filtered (only run when relevant files change):
 10. **Python unit tests** - pytest across Python 3.11-3.15 (when `lib/python/` changes)
 11. **ArtefactScan tests** - pytest (when `lib/artefactscan_api/` changes)
 12. **Docs style** - `frontend/scripts/check-docs-style.sh` (when `frontend/pages/docs/**/*.mdx` changes)
+13. **Email template** - `npm run compile-email-template` must leave `email.html.hbs` unchanged (when the template,
+    `backend/package.json` or `backend/package-lock.json` changes)
 
 ## Security
 
