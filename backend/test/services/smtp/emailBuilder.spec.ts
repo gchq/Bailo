@@ -3,23 +3,23 @@ import { describe, expect, test } from 'vitest'
 import { buildEmail } from '../../../src/services/smtp/emailBuilder.js'
 
 describe('services > smtp > emailBuilder', () => {
-  test('buildEmail > success', async () => {
+  test('buildEmail > success', () => {
     const title = 'Your model has done something'
-    const emailContent = await buildEmail(title, [], [], true)
+    const emailContent = buildEmail(title, [], [], true)
 
     expect(emailContent?.html).toContain(title)
     expect(emailContent?.subject).toContain(title)
   })
 
-  test('buildEmail > XSS > fail', async () => {
+  test('buildEmail > XSS > fail', () => {
     const badString = '<script> alert("This is a bad model"); </script>'
-    const emailContent = await buildEmail(badString, [], [], true)
+    const emailContent = buildEmail(badString, [], [], true)
 
     expect(emailContent.html).not.toContain(badString)
   })
 
-  test('buildEmail > text content', async () => {
-    const emailContent = await buildEmail(
+  test('buildEmail > text content', () => {
+    const emailContent = buildEmail(
       'Title',
       [
         { title: 'Model', data: 'name' },
@@ -48,11 +48,11 @@ describe('services > smtp > emailBuilder', () => {
     [0, 2],
     [1, 2],
     [5, 3],
-  ])('buildEmail > html includes all %i metadata items and %i actions', async (metadataCount, actionCount) => {
+  ])('buildEmail > html includes all %i metadata items and %i actions', (metadataCount, actionCount) => {
     const metadata = metadataItems.slice(0, metadataCount)
     const actions = actionItems.slice(0, actionCount)
 
-    const { html } = await buildEmail('Release 1.2.0 is ready for your review', metadata, actions)
+    const { html } = buildEmail('Release 1.2.0 is ready for your review', metadata, actions)
 
     expect(html).toContain('Release 1.2.0 is ready for your review')
     for (const { title, data } of metadata) {
@@ -64,19 +64,18 @@ describe('services > smtp > emailBuilder', () => {
       // Handlebars escapes '=' in the query string as an HTML entity, which browsers decode
       expect(html).toContain(`href="${url.replaceAll('=', '&#x3D;')}"`)
     }
-    // One details-table row per metadata item, counted by its label cell (the only cell 40% wide)
-    expect((html as string).match(/width: 40%/g) ?? []).toHaveLength(metadataCount)
+    expect((html as string).match(/class="detail-row"/g) ?? []).toHaveLength(metadataCount)
   })
 
-  test('buildEmail > html is pre-compiled, with no MJML left to render', async () => {
-    const { html } = await buildEmail('Title', metadataItems, actionItems)
+  test('buildEmail > html is pre-compiled, with no MJML left to render', () => {
+    const { html } = buildEmail('Title', metadataItems, actionItems)
 
     expect(html).not.toMatch(/<\/?mj-/)
     expect(html).not.toContain('{{')
   })
 
-  test('buildEmail > html escapes values', async () => {
-    const { html } = await buildEmail('Title', [{ title: 'Note', data: 'say "hello"' }], [])
+  test('buildEmail > html escapes values', () => {
+    const { html } = buildEmail('Title', [{ title: 'Note', data: 'say "hello"' }], [])
 
     expect(html).toContain('say &quot;hello&quot;')
   })

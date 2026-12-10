@@ -12,7 +12,6 @@
         right: 0;
         left: 0;
         width: 100%;
-        height: 50px;
         z-index: 0;
         transform: skewY(2deg);
         transform-origin: top right;
@@ -82,7 +81,7 @@
         >
           {{!-- mj-table content is passed through as HTML, so this loop needs no mj-raw wrapper --}}
           {{#each metadata}}
-          <tr>
+          <tr class="detail-row">
             <td
               style="
                 padding: 6px 16px 6px 0;
@@ -117,7 +116,6 @@
           font-size="14px"
           align="center"
           font-weight="bold"
-          border="none"
           padding="15px 30px"
           border-radius="10px"
           href="{{this.url}}"

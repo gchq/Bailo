@@ -45,12 +45,12 @@ function sanitizeInput<T>(input: T) {
 
   return input
 }
-export async function buildEmail(
+export function buildEmail(
   title: string,
   metadata: Info[],
   actions: actions[],
   actionRequired?: boolean,
-): Promise<EmailContent> {
+): EmailContent {
   title = sanitizeInput(title)
   metadata = sanitizeInput(metadata)
   actions = sanitizeInput(actions)
