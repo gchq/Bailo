@@ -42,7 +42,7 @@ interface MetricsBarChartProps {
 
 export function MetricsBarChart({ organisationList, selectedOrganisation, onSelectMonth }: MetricsBarChartProps) {
   const [structuredModelVolume, setStructuredModelVolume] = useState<BarChartRow[]>([])
-  const [startDate, setStartDate] = useState<Dayjs | null>(null)
+  const [startDate, setStartDate] = useState<Dayjs | null>(() => dayjs().subtract(1, 'year'))
   const [endDate, setEndDate] = useState<Dayjs | null>(dayjs(new Date()))
   const [errorMessage, setErrorMessage] = useState('')
   const [barChartConfig, setBarChartConfig] = useState<Partial<BarChartProps>>(metricsBarChartStyle.config)
@@ -52,18 +52,6 @@ export function MetricsBarChart({ organisationList, selectedOrganisation, onSele
     `${startDate ? setAsFirstDayOfMonth(startDate) : setAsFirstDayOfMonth(dayjs(new Date()))}`,
     `${endDate ? setAsLastDayOfMonth(endDate) : setAsLastDayOfMonth(dayjs(new Date()))}`,
   )
-
-  const updateStartDate = useEffectEvent((newDate: Date) => {
-    setStartDate(dayjs(newDate))
-  })
-
-  useEffect(() => {
-    if (!startDate) {
-      const updatedStartDate = new Date()
-      updatedStartDate.setFullYear(updatedStartDate.getFullYear() - 1)
-      updateStartDate(updatedStartDate)
-    }
-  }, [startDate])
 
   const updateModelVolume = useEffectEvent((modelVolume: ModelVolume, changedOrganisation: string) => {
     setBarChartConfig((prev) => ({
