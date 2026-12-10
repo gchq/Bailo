@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { ModelAction } from '../../../src/connectors/authorisation/actions.js'
 import {
+  countReviewsForUser,
   createReview,
   findReviewById,
   isLifecycleReviewDateValid,
@@ -40,6 +42,11 @@ const smtpMock = vi.hoisted(() => ({
   notifyReviewRoleOfAdditionalReview: vi.fn(),
 }))
 vi.mock('../../../src/services/smtp/smtp.js', () => smtpMock)
+
+const repositoryMocks = vi.hoisted(() => ({
+  countReviewsByModel: vi.fn(),
+}))
+vi.mock('../../../src/repositories/review.js', () => repositoryMocks)
 
 const FIXED_DATE = new Date('2026-01-01T00:00:00.000Z')
 
@@ -183,6 +190,77 @@ test('notifyReviewer > successfully notifies a review role', async () => {
   ])
   smtpMock.notifyReviewRoleOfAdditionalReview.mockResolvedValueOnce(() => Promise.resolve())
   await notifyReviewer({} as any, '6a2c20a481e52c790216eaaa')
+})
+
+describe('countReviewsForUser', () => {
+  const user: any = { dn: 'test' }
+  const modelA = { id: 'model-a', kind: 'model', visibility: 'public', collaborators: [] }
+  const modelB = { id: 'model-b', kind: 'model', visibility: 'private', collaborators: [] }
+
+  test('passes the kinds, open filter and user entities to the repository', async () => {
+    repositoryMocks.countReviewsByModel.mockResolvedValueOnce([])
+
+    await countReviewsForUser(user, { kinds: [ReviewKind.Release, ReviewKind.Access], open: true })
+
+    expect(repositoryMocks.countReviewsByModel).toHaveBeenCalledWith({
+      kinds: [ReviewKind.Release, ReviewKind.Access],
+      reviewerEntities: ['user:test'],
+      open: true,
+    })
+  })
+
+  test('counts every review kind when no kinds are given', async () => {
+    repositoryMocks.countReviewsByModel.mockResolvedValueOnce([])
+
+    await countReviewsForUser(user, {})
+
+    expect(repositoryMocks.countReviewsByModel).toHaveBeenCalledWith({
+      kinds: Object.values(ReviewKind),
+      reviewerEntities: ['user:test'],
+      open: undefined,
+    })
+  })
+
+  test('sums the counts of every authorised model', async () => {
+    repositoryMocks.countReviewsByModel.mockResolvedValueOnce([
+      { model: modelA, count: 3 },
+      { model: modelB, count: 2 },
+    ])
+    authMocks.default.models.mockResolvedValueOnce([
+      { id: 'model-a', success: true },
+      { id: 'model-b', success: true },
+    ])
+
+    const count = await countReviewsForUser(user, { open: true })
+
+    expect(authMocks.default.models).toHaveBeenCalledTimes(1)
+    expect(authMocks.default.models).toHaveBeenCalledWith(user, [modelA, modelB], ModelAction.View)
+    expect(count).toBe(5)
+  })
+
+  test('excludes reviews on models the user is not authorised to view', async () => {
+    repositoryMocks.countReviewsByModel.mockResolvedValueOnce([
+      { model: modelA, count: 3 },
+      { model: modelB, count: 2 },
+    ])
+    authMocks.default.models.mockResolvedValueOnce([
+      { id: 'model-a', success: false, info: 'Token may not be used for this model' },
+      { id: 'model-b', success: true },
+    ])
+
+    const count = await countReviewsForUser(user, { open: true })
+
+    expect(count).toBe(2)
+  })
+
+  test('returns 0 without checking authorisation when there are no reviews', async () => {
+    repositoryMocks.countReviewsByModel.mockResolvedValueOnce([])
+
+    const count = await countReviewsForUser(user, { open: true })
+
+    expect(authMocks.default.models).not.toHaveBeenCalled()
+    expect(count).toBe(0)
+  })
 })
 
 describe('isLifecycleReviewDateValid > config variants', () => {
