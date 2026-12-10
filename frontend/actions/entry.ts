@@ -152,9 +152,7 @@ export function useListEntriesInfinite({
     ...(search && { search }),
     ...(titleOnly && { titleOnly }),
     sort,
-    // shortcut: peer results are trimmed when merged so later pages would skip entries, so fetch everything when
-    // peers are selected; upgrade to per-source cursors if peer browsing gets slow
-    ...(!peers?.length && { limit: ENTRY_PAGE_SIZE }),
+    limit: ENTRY_PAGE_SIZE,
   }
 
   const { data, isLoading, isValidating, error, size, setSize } = useSWRInfinite<EntrySearchPage, ErrorInfo>(
@@ -171,7 +169,6 @@ export function useListEntriesInfinite({
     return uniqBy(data?.flatMap((page) => page.models) ?? [], (entry) => `${entry.peerId}:${entry.id}`)
   }, [data])
   const entryErrors = useMemo(() => Object.assign({}, ...(data ?? []).map((page) => page.errors ?? {})), [data])
-
   return {
     entries,
     entryErrors,

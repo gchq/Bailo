@@ -368,7 +368,7 @@ export default function Paginate<T>({
       >
         {onLoadMore ? (
           hasMore && (
-            <Button variant='outlined' onClick={onLoadMore} loading={isLoadingMore}>
+            <Button onClick={onLoadMore} loading={isLoadingMore}>
               Load more
             </Button>
           )
