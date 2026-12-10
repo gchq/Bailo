@@ -442,6 +442,19 @@ describe('services > model', () => {
       expect(result.models).toMatchObject([{ id: 'a', name: 'A', tags: ['tag'], sourceModelId: 'source' }])
     })
 
+    test('handles a limit of 10000 models without exceeding the call stack', async () => {
+      const models = Array.from({ length: 10000 }, (_, i) => ({ id: `${i}`, settings: { mirror: {} } }))
+      repositoryMocks.findModels.mockResolvedValueOnce(models)
+      vi.mocked(authorisation.models).mockResolvedValueOnce(
+        Array.from({ length: 10000 }, () => ({ success: true })) as any,
+      )
+
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 10000 })
+
+      expect(result.models).toHaveLength(10000)
+      expect(result.hasMore).toBe(false)
+    })
+
     test('removes results the user is not authorised to view', async () => {
       const user: any = { dn: 'test' }
       repositoryMocks.findModels.mockResolvedValueOnce([

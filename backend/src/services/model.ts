@@ -316,8 +316,8 @@ export async function searchModels(
   })
 
   const processLocalModels = localModelsPromise.then((localModels) => {
-    results.models.push(
-      ...localModels.models.map((model) => ({
+    for (const model of localModels.models) {
+      results.models.push({
         id: model.id,
         name: model.name,
         description: model.description,
@@ -330,8 +330,8 @@ export async function searchModels(
         updatedAt: model.updatedAt,
         sourceModelId: model.settings?.mirror?.sourceModelId,
         visibility: model.visibility,
-      })),
-    )
+      })
+    }
     if (opts.limit !== null && opts.limit !== undefined) {
       localHasMore = localModels.hasMore
     }
@@ -345,7 +345,9 @@ export async function searchModels(
     const processRemoteModels = remotePromise.then((remoteResponses) => {
       for (const response of remoteResponses.flat()) {
         if (response.models) {
-          results.models.push(...response.models)
+          for (const model of response.models) {
+            results.models.push(model)
+          }
         }
         if (response.hasMore) {
           peerHasMore = true
@@ -529,7 +531,9 @@ async function searchLocalModels(
       authorisedSkipped += Math.min(remainingToSkip, authorised.length)
     }
 
-    models.push(...pageModels)
+    for (const model of pageModels) {
+      models.push(model)
+    }
     databaseCursor += batch.length
 
     // A short batch is the end of the database results. It can still contain
