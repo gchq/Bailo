@@ -706,7 +706,6 @@ describe('services > deploymentAssessment', () => {
         { dn: 'creator' },
         deploymentAssessments,
         'deployment_assessment:view',
-        false,
       )
       expect(result).toStrictEqual([
         {

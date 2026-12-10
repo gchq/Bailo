@@ -111,6 +111,11 @@ vi.mock('../../../src/models/ReviewRole.js', () => ({
   default: reviewRoleMocks,
 }))
 
+const deploymentAssessmentRepositoryMocks = vi.hoisted(() => ({
+  findDeploymentAssessments: vi.fn(),
+}))
+vi.mock('../../../src/repositories/deploymentAssessment.js', () => deploymentAssessmentRepositoryMocks)
+
 const authenticationMocks = vi.hoisted(() => ({
   hasRole: vi.fn(() => true),
 }))
@@ -1271,5 +1276,52 @@ describe('connectors > metrics > simple > getLifecycleComplianceMetrics', async 
     authenticationMocks.hasRole.mockResolvedValue(false)
 
     await expect(connector.getLifecycleComplianceMetrics(mockUser, 2)).rejects.toThrow()
+  })
+})
+
+describe('connectors > metrics > simple > getDeploymentAssessmentMetrics', async () => {
+  let connector
+  beforeEach(async () => {
+    vi.resetModules()
+    vi.clearAllMocks()
+
+    const { BaseMetricsConnector } = await loadConnector()
+    connector = new BaseMetricsConnector([])
+  })
+
+  test('returns all assessments including drafts with a single role check', async () => {
+    authenticationMocks.hasRole.mockResolvedValue(true)
+    deploymentAssessmentRepositoryMocks.findDeploymentAssessments.mockResolvedValue([
+      { id: 'published', name: 'Published', draft: false, createdBy: 'a' },
+      { id: 'draft', name: 'Draft', draft: true, createdBy: 'b' },
+    ])
+
+    const result = await connector.getDeploymentAssessmentMetrics(mockUser)
+
+    expect(authenticationMocks.hasRole).toHaveBeenCalledTimes(1)
+    expect(deploymentAssessmentRepositoryMocks.findDeploymentAssessments).toHaveBeenCalledWith({})
+    expect(result.map(({ id, draft }) => ({ id, draft }))).toStrictEqual([
+      { id: 'published', draft: false },
+      { id: 'draft', draft: true },
+    ])
+  })
+
+  test('passes filters to the repository', async () => {
+    authenticationMocks.hasRole.mockResolvedValue(true)
+    deploymentAssessmentRepositoryMocks.findDeploymentAssessments.mockResolvedValue([])
+    const filters = { draft: false, schemaId: 'schema', riskOwner: 'user:owner' }
+
+    await connector.getDeploymentAssessmentMetrics(mockUser, filters)
+
+    expect(deploymentAssessmentRepositoryMocks.findDeploymentAssessments).toHaveBeenCalledWith(filters)
+  })
+
+  test('throws Forbidden before reading data if user lacks the compliance role', async () => {
+    authenticationMocks.hasRole.mockResolvedValue(false)
+
+    await expect(connector.getDeploymentAssessmentMetrics(mockUser)).rejects.toThrow(
+      'You do not have the required role.',
+    )
+    expect(deploymentAssessmentRepositoryMocks.findDeploymentAssessments).not.toHaveBeenCalled()
   })
 })

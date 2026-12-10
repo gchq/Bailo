@@ -21,7 +21,6 @@ export const getDeploymentAssessmentsSchema = z.object({
       createdBefore: z.iso.date().optional(),
       draft: strictCoerceBoolean(z.boolean()).optional(),
       search: z.string().min(1).optional(),
-      compliance: strictCoerceBoolean(z.boolean()).optional(),
     })
     .strict()
     .refine(

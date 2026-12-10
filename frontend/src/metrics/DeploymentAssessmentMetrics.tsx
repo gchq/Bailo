@@ -1,5 +1,5 @@
 import { Container, Stack, TableCell, Typography } from '@mui/material'
-import { useGetDeploymentAssessments } from 'actions/deploymentAssessments'
+import { useGetDeploymentAssessmentMetrics } from 'actions/metrics'
 import renderQueryState from 'src/common/renderQueryState'
 import UserDisplay from 'src/common/UserDisplay'
 import Link from 'src/Link'
@@ -40,10 +40,10 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
 ]
 
 export default function DeploymentAssessmentMetrics() {
-  const { deploymentAssessments, isDeploymentAssessmentsLoading, isDeploymentAssessmentsError } =
-    useGetDeploymentAssessments({ compliance: true })
+  const { deploymentAssessmentMetrics, isDeploymentAssessmentMetricsLoading, isDeploymentAssessmentMetricsError } =
+    useGetDeploymentAssessmentMetrics()
 
-  const queryState = renderQueryState([isDeploymentAssessmentsError], isDeploymentAssessmentsLoading)
+  const queryState = renderQueryState([isDeploymentAssessmentMetricsError], isDeploymentAssessmentMetricsLoading)
 
   if (queryState) {
     return queryState
@@ -51,7 +51,11 @@ export default function DeploymentAssessmentMetrics() {
   return (
     <Container maxWidth='lg'>
       <Stack spacing={4} sx={{ mt: 2, mb: 4 }}>
-        <MetricsBreakdownTable headers={headers} data={deploymentAssessments} cellRenderFunctions={tableRowFormat} />
+        <MetricsBreakdownTable
+          headers={headers}
+          data={deploymentAssessmentMetrics}
+          cellRenderFunctions={tableRowFormat}
+        />
       </Stack>
     </Container>
   )
