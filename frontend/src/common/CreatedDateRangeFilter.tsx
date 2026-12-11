@@ -1,6 +1,7 @@
 import dayjs from '@dayjs'
 import { Box, Stack, Typography } from '@mui/material'
 import { DatePicker } from '@mui/x-date-pickers'
+import { useDatePickerDraft } from 'src/hooks/useDatePickerDraft'
 
 interface CreatedDateRangeFilterProps {
   createdAfter?: string
@@ -16,6 +17,12 @@ export default function CreatedDateRangeFilter({
   onCreatedBeforeChange,
 }: CreatedDateRangeFilterProps) {
   const hasError = Boolean(createdAfter && createdBefore && dayjs(createdAfter).isAfter(dayjs(createdBefore)))
+  const afterPicker = useDatePickerDraft(createdAfter ? dayjs(createdAfter) : null, (date) =>
+    onCreatedAfterChange(date?.format('YYYY-MM-DD')),
+  )
+  const beforePicker = useDatePickerDraft(createdBefore ? dayjs(createdBefore) : null, (date) =>
+    onCreatedBeforeChange(date?.format('YYYY-MM-DD')),
+  )
   const pickerSx = { width: 180 }
 
   return (
@@ -24,10 +31,9 @@ export default function CreatedDateRangeFilter({
         <Box data-test='createdAfterFilter'>
           <DatePicker
             label='From'
-            value={createdAfter ? dayjs(createdAfter) : null}
-            onChange={(date) => onCreatedAfterChange(date?.format('YYYY-MM-DD') || undefined)}
-            maxDate={createdBefore ? dayjs(createdBefore) : undefined}
-            slotProps={{ textField: { size: 'small', error: hasError } }}
+            {...afterPicker}
+            // `false` would hide the picker's own invalid / out-of-range error, so pass undefined instead
+            slotProps={{ textField: { size: 'small', error: hasError || undefined } }}
             sx={pickerSx}
           />
         </Box>
@@ -35,10 +41,8 @@ export default function CreatedDateRangeFilter({
         <Box data-test='createdBeforeFilter'>
           <DatePicker
             label='To'
-            value={createdBefore ? dayjs(createdBefore) : null}
-            onChange={(date) => onCreatedBeforeChange(date?.format('YYYY-MM-DD') || undefined)}
-            minDate={createdAfter ? dayjs(createdAfter) : undefined}
-            slotProps={{ textField: { size: 'small', error: hasError } }}
+            {...beforePicker}
+            slotProps={{ textField: { size: 'small', error: hasError || undefined } }}
             sx={pickerSx}
           />
         </Box>
