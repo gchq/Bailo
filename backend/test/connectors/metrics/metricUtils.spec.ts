@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import {
   addInterval,
@@ -12,10 +12,6 @@ import {
 import { SystemRoles } from '../../../src/models/Model.js'
 
 describe('connectors > metrics > metricUtils > addInterval', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('adds one day', () => {
     const result = addInterval(new Date('2026-01-01T00:00:00.000Z'), 'day')
 
@@ -48,10 +44,6 @@ describe('connectors > metrics > metricUtils > addInterval', () => {
 })
 
 describe('connectors > metrics > metricUtils > buildModelMatchStage', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('returns empty match for undefined organisation (global)', () => {
     const result = buildModelMatchStage({})
 
@@ -76,10 +68,6 @@ describe('connectors > metrics > metricUtils > buildModelMatchStage', () => {
 })
 
 describe('connectors > metrics > metricUtils > getApplicableRoleSet', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('returns only default roles when schemaId is undefined', () => {
     const result = getApplicableRoleSet({ schema1: ['owner'] }, undefined)
 
@@ -100,10 +88,6 @@ describe('connectors > metrics > metricUtils > getApplicableRoleSet', () => {
 })
 
 describe('connectors > metrics > metricUtils > getActiveRoleSet', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('collects roles from collaborators', () => {
     const collaborators = [
       { entity: 'user1', roles: ['msro', 'mtr'] },
@@ -144,10 +128,6 @@ describe('connectors > metrics > metricUtils > getActiveRoleSet', () => {
 })
 
 describe('connectors > metrics > metricUtils > getModelOwners', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('returns collaborators with the Owner role', () => {
     const collaborators = [
       { entity: 'user1', roles: [SystemRoles.Owner] },
@@ -176,10 +156,6 @@ describe('connectors > metrics > metricUtils > getModelOwners', () => {
 })
 
 describe('connectors > metrics > metricUtils > buildReleaseKey', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('builds a unique release key from model id and semver', () => {
     const result = buildReleaseKey('model-123', '1.2.3')
 
@@ -188,10 +164,6 @@ describe('connectors > metrics > metricUtils > buildReleaseKey', () => {
 })
 
 describe('connectors > metrics > metricUtils > semverToString', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   test('returns string semvers unchanged', () => {
     const result = semverToString('1.2.3')
 

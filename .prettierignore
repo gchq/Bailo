@@ -51,3 +51,6 @@ lib/python
 *env
 .dockerignore
 .pytest_cache
+
+# Generated from backend/src/services/smtp/templates/email.mjml by `npm run compile-email-template` (in backend/)
+backend/src/services/smtp/templates/email.html.hbs

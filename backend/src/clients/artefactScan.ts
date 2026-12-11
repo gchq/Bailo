@@ -3,6 +3,7 @@ import { type Readable } from 'node:stream'
 import NodeCache from 'node-cache'
 
 import { z } from '../lib/zod.js'
+import log from '../services/log.js'
 import config from '../utils/config.js'
 import { GenericError, InternalError } from '../utils/error.js'
 import { createMultipartFileUpload } from '../utils/multipart.js'
@@ -65,9 +66,12 @@ export const ModelScanResponseSchema = z.object({
 })
 export type ModelScanResponse = z.infer<typeof ModelScanResponseSchema>
 
+// Mirrors Trivy v0.77.0 Go structs https://github.com/aquasecurity/trivy/tree/v0.77.0/pkg/types
+
 // There's no formal definition of the JSON schema so this must be permissive
 const ImageHistorySchema = z
   .object({
+    author: z.string().optional(),
     created: z.string().optional(),
     created_by: z.string().optional(),
     comment: z.string().optional(),
@@ -78,9 +82,14 @@ const ImageHistorySchema = z
 const ImageConfigSchema = z
   .object({
     architecture: z.string().optional(),
+    author: z.string().optional(),
+    container: z.string().optional(),
     created: z.string().optional(),
+    docker_version: z.string().optional(),
     history: z.array(ImageHistorySchema).optional(),
     os: z.string().optional(),
+    'os.version': z.string().optional(),
+    variant: z.string().optional(),
     rootfs: z
       .object({
         type: z.string().optional(),
@@ -100,83 +109,117 @@ const ImageConfigSchema = z
   })
   .loose()
 
+const PkgIdentifierSchema = z
+  .object({
+    UID: z.string().optional(),
+    PURL: z.string().optional(),
+    BOMRef: z.string().optional(),
+  })
+  .loose()
+
+const LayerSchema = z
+  .object({
+    Size: z.number().int().optional(),
+    Digest: z.string().optional(),
+    DiffID: z.string().optional(),
+    CreatedBy: z.string().optional(),
+  })
+  .loose()
+
+const DataSourceSchema = z
+  .object({
+    ID: z.string().optional(),
+    Name: z.string().optional(),
+    URL: z.string().optional(),
+    BaseID: z.string().optional(),
+  })
+  .loose()
+
+const CvssSchema = z
+  .object({
+    V2Vector: z.string().optional(),
+    V3Vector: z.string().optional(),
+    V40Vector: z.string().optional(),
+    V2Score: z.number().optional(),
+    V3Score: z.number().optional(),
+    V40Score: z.number().optional(),
+  })
+  .loose()
+
 const VulnerabilitySchema = z
   .object({
-    VulnerabilityID: z.string(),
+    VulnerabilityID: z.string().optional(),
+    VendorIDs: z.array(z.string()).optional(),
     PkgID: z.string().optional(),
-    PkgName: z.string(),
-    PkgIdentifier: z
-      .object({
-        PURL: z.string(),
-        UID: z.string(),
-      })
-      .loose()
-      .optional(),
+    PkgName: z.string().optional(),
+    PkgPath: z.string().optional(),
+    PkgIdentifier: PkgIdentifierSchema.optional(),
     InstalledVersion: z.string().optional(),
     FixedVersion: z.string().optional(),
     Status: z.string().optional(),
-    Layer: z
-      .object({
-        DiffID: z.string().optional(),
-      })
-      .loose()
-      .optional(),
-    PrimaryURL: z.url().optional(),
-    DataSource: z
-      .object({
-        ID: z.string().optional(),
-        Name: z.string().optional(),
-        URL: z.url().optional(),
-      })
-      .loose()
-      .optional(),
+    Layer: LayerSchema.optional(),
+    SeveritySource: z.string().optional(),
+    PrimaryURL: z.string().optional(),
+    DataSource: DataSourceSchema.optional(),
+    Fingerprint: z.string().optional(),
+    Custom: z.unknown().optional(),
     Title: z.string().optional(),
     Description: z.string().optional(),
     Severity: z.string().optional(),
     CweIDs: z.array(z.string()).optional(),
-    VendorSeverity: z.record(z.string(), z.number()).optional(),
-    CVSS: z
-      .record(
-        z.string(),
-        z
-          .object({
-            V3Vector: z.string().optional(),
-            V3Score: z.number().optional(),
-          })
-          .loose()
-          .optional(),
-      )
-      .optional(),
-    References: z.array(z.url()).optional(),
+    // Values index into UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL
+    VendorSeverity: z.record(z.string(), z.number().int()).optional(),
+    CVSS: z.record(z.string(), CvssSchema).optional(),
+    References: z.array(z.string()).optional(),
     PublishedDate: z.string().optional(),
     LastModifiedDate: z.string().optional(),
   })
   .loose()
 
+// Only the vuln scanner runs, so other findings are untyped
 const ResultSchema = z
   .object({
     Target: z.string(),
     Class: z.string().optional(),
-    Type: z.string(),
+    Type: z.string().optional(),
+    Packages: z.array(z.unknown()).optional(),
     Vulnerabilities: z.array(VulnerabilitySchema).optional(),
+    MisconfSummary: z.object({ Successes: z.number().int(), Failures: z.number().int() }).loose().optional(),
     Misconfigurations: z.array(z.unknown()).optional(),
     Secrets: z.array(z.unknown()).optional(),
     Licenses: z.array(z.unknown()).optional(),
+    CryptoAssets: z.array(z.unknown()).optional(),
+    CryptoFindings: z.array(z.unknown()).optional(),
+    CustomResources: z.array(z.unknown()).optional(),
+    ExperimentalModifiedFindings: z.array(z.unknown()).optional(),
   })
   .loose()
 
 export const TrivyScanResultResponseSchema = z
   .object({
     SchemaVersion: z.literal(2),
+    Trivy: z
+      .object({
+        Version: z.string().optional(),
+        Server: z.unknown().optional(),
+      })
+      .loose()
+      .optional(),
+    ReportID: z.string().optional(),
     CreatedAt: z.string().optional(),
-    ArtifactName: z.string(),
+    ArtifactID: z.string().optional(),
+    ArtifactName: z.string().optional(),
     ArtifactType: z.string().optional(),
     Metadata: z
       .object({
+        Size: z.number().int().optional(),
         OS: z
           .object({
-            Family: z.string().optional(),
-            Name: z.string().optional(),
+            Family: z.string(),
+            Name: z.string(),
+            EOSL: z.boolean().optional(),
+            Supplier: z.string().optional(),
+            extended: z.boolean().optional(),
           })
           .loose()
           .optional(),
@@ -184,7 +227,16 @@ export const TrivyScanResultResponseSchema = z
         DiffIDs: z.array(z.string()).optional(),
         RepoTags: z.array(z.string()).optional(),
         RepoDigests: z.array(z.string()).optional(),
+        Reference: z.unknown().optional(),
         ImageConfig: ImageConfigSchema.optional(),
+        Layers: z.array(LayerSchema).optional(),
+        RepoURL: z.string().optional(),
+        Branch: z.string().optional(),
+        Tags: z.array(z.string()).optional(),
+        Commit: z.string().optional(),
+        CommitMsg: z.string().optional(),
+        Author: z.string().optional(),
+        Committer: z.string().optional(),
       })
       .loose()
       .optional(),
@@ -271,7 +323,14 @@ export async function scanImageBlobStream(
   blobDigest: string,
   signal?: AbortSignal,
 ): Promise<TrivyScanResultResponse> {
-  return TrivyScanResultResponseSchema.parse(await scanStream(stream, blobDigest, 'image', signal))
+  const body = await scanStream(stream, blobDigest, 'image', signal)
+  const result = TrivyScanResultResponseSchema.safeParse(body)
+  if (!result.success) {
+    // Keep the scan rather than discard it when Trivy's output drifts from the schema
+    log.warn({ blobDigest, issues: result.error.issues }, 'Trivy scan result does not match the expected schema.')
+    return body as TrivyScanResultResponse
+  }
+  return result.data
 }
 
 // 5 mins

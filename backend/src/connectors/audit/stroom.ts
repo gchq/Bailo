@@ -40,7 +40,13 @@ type EventDetailVariant =
       Delete: EventObject | EventFile
     }
   | {
-      View: EventObject | { Object: Array<ObjectInfo> } | { File: Array<FileInfo> } | { Object: { Id: null } }
+      View:
+        | EventObject
+        | EventFile
+        | { Object: Array<ObjectInfo> }
+        | { File: Array<FileInfo> }
+        | { Object: { Id: null } }
+        | { File: { Id: null } }
     }
   | UpdateEventDetail
   | SearchEventDetail
@@ -199,7 +205,7 @@ export class StroomAuditConnector extends BaseAuditConnector {
     }, config.stroom.interval)
   }
 
-  getReadableFileId(file: FileInterface | FileInterfaceDoc) {
+  getReadableFileId(file: FileInterface | FileWithScanResultsAggregate) {
     return `${file.name} (${file._id.toString()})`
   }
 
@@ -251,15 +257,15 @@ export class StroomAuditConnector extends BaseAuditConnector {
   }
 
   async onCreateFile(req: Request, file: FileInterfaceDoc): Promise<void> {
-    this.auditFileEvent(req, [file])
+    this.auditFileEvent(req, file)
   }
 
   async onViewFile(req: Request, file: FileInterfaceDoc): Promise<void> {
-    this.auditFileEvent(req, [file])
+    this.auditFileEvent(req, file)
   }
 
   async onViewFiles(req: Request, modelId: string, files: FileInterface[]): Promise<void> {
-    this.auditFileEvent(req, files)
+    this.auditMultipleFileViewEvent(req, files)
   }
 
   async onUpdateFile(req: Request, modelId: string, fileId: string): Promise<void> {
@@ -267,7 +273,7 @@ export class StroomAuditConnector extends BaseAuditConnector {
   }
 
   async onDeleteFile(req: Request, file: FileWithScanResultsAggregate): Promise<void> {
-    this.auditFileEvent(req, [file])
+    this.auditFileEvent(req, file)
   }
 
   async onCreateRelease(req: Request, release: ReleaseDoc): Promise<void> {
@@ -723,22 +729,10 @@ export class StroomAuditConnector extends BaseAuditConnector {
     this.generateEvent(req, eventDetail)
   }
 
-  auditFileEvent(req: Request, files: FileInterfaceDoc[] | FileInterface[]): void {
+  auditFileEvent(req: Request, file: FileInterfaceDoc | FileWithScanResultsAggregate): void {
     let eventDetail: EventDetail
     switch (req.audit.auditKind) {
       case AuditKind.Create: {
-        const file = files.at(0)
-        if (!file) {
-          log.error(
-            {
-              auditkind: req.audit.auditKind,
-              typeId: req.audit.typeId,
-              files: files,
-            },
-            'Missing file',
-          )
-          return
-        }
         eventDetail = {
           TypeId: req.audit.typeId,
           Create: {
@@ -756,18 +750,6 @@ export class StroomAuditConnector extends BaseAuditConnector {
         break
       }
       case AuditKind.Delete: {
-        const file = files.at(0)
-        if (!file) {
-          log.error(
-            {
-              auditkind: req.audit.auditKind,
-              typeId: req.audit.typeId,
-              files: files,
-            },
-            'Missing file',
-          )
-          return
-        }
         eventDetail = {
           TypeId: req.audit.typeId,
           Delete: {
@@ -785,31 +767,23 @@ export class StroomAuditConnector extends BaseAuditConnector {
         break
       }
       case AuditKind.View: {
-        const infos = files.map((file) => ({
-          Id: this.getReadableFileId(file),
-          Name: req.audit.resourceKind,
-          Description: req.audit.description,
-          Path: `${config.s3.buckets.uploads}/${file.path}`,
-          Created: file.createdAt,
-          Modified: file.updatedAt,
-          Size: file.size,
-        }))
-        eventDetail = { TypeId: req.audit.typeId, View: { File: infos } }
+        eventDetail = {
+          TypeId: req.audit.typeId,
+          View: {
+            File: {
+              Id: this.getReadableFileId(file),
+              Name: req.audit.resourceKind,
+              Description: req.audit.description,
+              Path: `${config.s3.buckets.uploads}/${file.path}`,
+              Created: file.createdAt,
+              Modified: file.updatedAt,
+              Size: file.size,
+            },
+          },
+        }
         break
       }
       case AuditKind.Download: {
-        const file = files.at(0)
-        if (!file) {
-          log.error(
-            {
-              auditkind: req.audit.auditKind,
-              typeId: req.audit.typeId,
-              files: files,
-            },
-            'Missing file',
-          )
-          return
-        }
         eventDetail = {
           TypeId: req.audit.typeId,
           Export: {
@@ -833,13 +807,44 @@ export class StroomAuditConnector extends BaseAuditConnector {
           {
             auditkind: req.audit.auditKind,
             typeId: req.audit.typeId,
-            files: files,
+            file: file,
           },
           'Unable to create Event Detail',
         )
         return
     }
     this.generateEvent(req, eventDetail)
+  }
+
+  auditMultipleFileViewEvent(req: Request, files: FileInterface[]): void {
+    if (req.audit.auditKind !== AuditKind.View) {
+      log.error(
+        {
+          auditkind: req.audit.auditKind,
+          typeId: req.audit.typeId,
+        },
+        `View Multiple Event method incorrectly called for ${req.audit.auditKind} Event`,
+      )
+      return
+    }
+    if (files.length === 0) {
+      this.generateEvent(req, {
+        TypeId: req.audit.typeId,
+        Description: 'No files viewed',
+        View: { File: { Id: null } },
+      })
+      return
+    }
+    const infos = files.map((file) => ({
+      Id: this.getReadableFileId(file),
+      Name: req.audit.resourceKind,
+      Description: req.audit.description,
+      Path: `${config.s3.buckets.uploads}/${file.path}`,
+      Created: file.createdAt,
+      Modified: file.updatedAt,
+      Size: file.size,
+    }))
+    this.generateEvent(req, { TypeId: req.audit.typeId, View: { File: infos } })
   }
 
   auditMultipleViewEvent(req: Request, ids: Array<{ Id: string }>, name: string): void {

@@ -14,6 +14,14 @@ import { getTypedModelMock } from '../testUtils/setupMongooseModelMocks.js'
 
 vi.mock('../../src/connectors/artefactScanning/index.js')
 
+const logMock = vi.hoisted(() => ({
+  info: vi.fn(),
+  debug: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}))
+vi.mock('../../src/services/log.js', () => ({ default: logMock }))
+
 const ScanModelMock = getTypedModelMock('ScanModel')
 
 const authMocks = vi.hoisted(() => ({
@@ -106,6 +114,36 @@ describe('services > scan', () => {
           upsert: true,
         },
       })
+    })
+
+    test('logs scan states once scans complete', async () => {
+      ScanModelMock.find.mockResolvedValueOnce([])
+
+      await runScans({ file: { ...mockFile, modelId: 'model123' } })
+
+      expect(logMock.info).toHaveBeenCalledWith(
+        {
+          scanIdentifier: { artefactKind: ArtefactKind.FILE, fileId: 'file123' },
+          modelId: 'model123',
+          results: [{ toolName: 'Test', state: 'complete' }],
+        },
+        'Scans complete.',
+      )
+    })
+
+    test('logs image reference once image scans complete', async () => {
+      ScanModelMock.find.mockResolvedValueOnce([])
+      const layerRef = { repository: 'model123', name: 'image', tag: 'latest', layerDigest: 'sha256:layer1' }
+
+      await runScans({ layerRef })
+
+      expect(logMock.info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scanIdentifier: { artefactKind: ArtefactKind.IMAGE, layerDigest: 'sha256:layer1' },
+          image: layerRef,
+        }),
+        'Scans complete.',
+      )
     })
 
     test('sets scan state to Error when scanner throws', async () => {

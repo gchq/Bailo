@@ -4,7 +4,11 @@ import type Mail from 'nodemailer/lib/mailer/index.js'
 import { resolve } from 'path'
 import sanitizeHtml from 'sanitize-html'
 
-const emailTemplate = Handlebars.compile(readFileSync(resolve(import.meta.dirname, 'templates', 'email.hbs'), 'utf-8'))
+// email.html.hbs is plain HTML with Handlebars placeholders, compiled once from email.mjml by
+// `npm run compile-email-template`, so building an email only needs Handlebars.
+const emailTemplate = Handlebars.compile(
+  readFileSync(resolve(import.meta.dirname, 'templates', 'email.html.hbs'), 'utf-8'),
+)
 
 export type EmailContent = Pick<Mail.Options, 'subject' | 'text' | 'html' | 'attachments'>
 
@@ -41,12 +45,12 @@ function sanitizeInput<T>(input: T) {
 
   return input
 }
-export async function buildEmail(
+export function buildEmail(
   title: string,
   metadata: Info[],
   actions: actions[],
   actionRequired?: boolean,
-): Promise<EmailContent> {
+): EmailContent {
   title = sanitizeInput(title)
   metadata = sanitizeInput(metadata)
   actions = sanitizeInput(actions)
@@ -54,7 +58,7 @@ export async function buildEmail(
   return {
     subject: actionRequired ? `ACTION REQUIRED: ${title}` : title,
     text: emailText(title, metadata, actions),
-    html: await emailHtml(title, metadata, actions),
+    html: emailTemplate({ title, metadata, actions }),
   }
 }
 
@@ -68,12 +72,4 @@ function textMetadata(reviewMetadata: Info[]) {
 
 function textActions(actionsList: actions[]) {
   return `${actionsList.map((action) => `${action.name}: '${action.url}'\n`).join('')}`
-}
-
-async function emailHtml(title: string, metadata: Info[], actions: actions[]) {
-  const mjml = emailTemplate({ title, metadata, actions })
-  // Imported on first use as `mjml` is slow to load and only needed when an email is built
-  const { default: mjml2html } = await import('mjml')
-  const email = await mjml2html(mjml)
-  return email.html
 }

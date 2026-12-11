@@ -2,3 +2,6 @@ dist
 node_modules
 docs
 openapi-specs
+
+# Generated from src/services/smtp/templates/email.mjml by `npm run compile-email-template`
+src/services/smtp/templates/email.html.hbs
