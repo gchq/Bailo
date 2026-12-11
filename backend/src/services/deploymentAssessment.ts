@@ -29,8 +29,6 @@ import { checkSchemaKind, getSchemaById, validateContentAgainstSchema } from './
 import { notifyModelOwnersOfDeploymentAssessment, notifyRiskOwnerOfDeploymentAssessment } from './smtp/smtp.js'
 import { type deploymentAssessmentSchema, type deploymentAssessmentSummarySchema } from './specification.js'
 
-export type { SearchDeploymentAssessmentsParams }
-
 export interface DeploymentAssessmentDetails {
   deploymentAssessment: DeploymentAssessmentDoc
   responses: ResponseInterface[]
@@ -395,27 +393,20 @@ export async function searchDeploymentAssessments(user: UserInterface, params: S
 
   const auths = await authorisation.deploymentAssessments(user, deploymentAssessments, DeploymentAssessmentAction.View)
 
-  const authorisedAssessments = deploymentAssessments.filter((_, index) => auths[index].success)
+  return deploymentAssessments.filter((_, index) => auths[index].success).map(toDeploymentAssessmentSummary)
+}
 
-  const summaries: DeploymentAssessmentSummary[] = authorisedAssessments.reduce<DeploymentAssessmentSummary[]>(
-    (acc, assessment) => {
-      const { riskOwners } = assessment.metadata?.signOff ?? {}
-      const { modelIds } = assessment.metadata?.modelOverview ?? {}
-      acc.push({
-        id: assessment.id,
-        schemaId: assessment.schemaId,
-        name: assessment.name,
-        ...(riskOwners && riskOwners.length > 0 && { owner: riskOwners }),
-        ...(modelIds && { models: modelIds }),
-        draft: assessment.draft,
-        createdBy: assessment.createdBy,
-        createdAt: assessment.createdAt instanceof Date ? assessment.createdAt.toISOString() : assessment.createdAt,
-      })
-
-      return acc
-    },
-    [],
-  )
-
-  return summaries
+export function toDeploymentAssessmentSummary(assessment: DeploymentAssessmentInterface): DeploymentAssessmentSummary {
+  const { riskOwners } = assessment.metadata?.signOff ?? {}
+  const { modelIds } = assessment.metadata?.modelOverview ?? {}
+  return {
+    id: assessment.id,
+    schemaId: assessment.schemaId,
+    name: assessment.name,
+    ...(riskOwners && riskOwners.length > 0 && { owner: riskOwners }),
+    ...(modelIds && { models: modelIds }),
+    draft: assessment.draft,
+    createdBy: assessment.createdBy,
+    createdAt: assessment.createdAt instanceof Date ? assessment.createdAt.toISOString() : assessment.createdAt,
+  }
 }

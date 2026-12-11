@@ -5,6 +5,7 @@ import {
   type BaseNoReleaseMetrics,
   type BaseUnapprovedReleaseMetrics,
   type CollaboratorEntry,
+  type DeploymentAssessmentSummary,
   type EntryKindKeys,
   type ModelVolume,
   type OverviewMetrics,
@@ -130,6 +131,20 @@ export function useGetUnapprovedReleasesPolicyMetrics() {
     unapprovedReleasesPolicyMetrics: data,
     isUnapprovedReleasesPolicyMetricsLoading: isLoading,
     isUnapprovedReleasesPolicyMetricsError: error,
+  }
+}
+
+export function useGetDeploymentAssessmentMetrics() {
+  const { data, isLoading, error, mutate } = useSWR<
+    { deploymentAssessments: DeploymentAssessmentSummary[] },
+    ErrorInfo
+  >('/api/v3/metrics/compliance/deployment-assessments', fetcher)
+
+  return {
+    mutateDeploymentAssessmentMetrics: mutate,
+    deploymentAssessmentMetrics: data ? data.deploymentAssessments : [],
+    isDeploymentAssessmentMetricsLoading: isLoading,
+    isDeploymentAssessmentMetricsError: error,
   }
 }
 

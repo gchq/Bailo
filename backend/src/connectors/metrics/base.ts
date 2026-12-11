@@ -13,6 +13,10 @@ import ReviewRoleModel from '../../models/ReviewRole.js'
 import SchemaModel from '../../models/Schema.js'
 import { type UserInterface } from '../../models/User.js'
 import {
+  findDeploymentAssessments,
+  type SearchDeploymentAssessmentsParams,
+} from '../../repositories/deploymentAssessment.js'
+import {
   type EntryVolumeDataPoint,
   type EntryVolumeInterval,
   type GetEntryVolumeResponse,
@@ -28,6 +32,7 @@ import {
   type SchemaInfo,
   type StateInfo,
 } from '../../routes/v3/metrics/getUsageMetrics.js'
+import { type DeploymentAssessmentSummary, toDeploymentAssessmentSummary } from '../../services/deploymentAssessment.js'
 import { MetricsCacheKeys, ReviewKind } from '../../types/enums.js'
 import { EntryFilter, type MetricsEntrySearchOptionsParams } from '../../types/types.js'
 import { BadReq, Forbidden } from '../../utils/error.js'
@@ -1314,5 +1319,15 @@ export class BaseMetricsConnector {
       ...result,
       lastUpdated,
     }
+  }
+
+  // Every assessment including drafts; the compliance role replaces per-assessment authorisation
+  async getDeploymentAssessmentMetrics(
+    user: UserInterface,
+    params: SearchDeploymentAssessmentsParams = {},
+  ): Promise<DeploymentAssessmentSummary[]> {
+    await checkUserIsAuthorised(user)
+
+    return (await findDeploymentAssessments(params)).map(toDeploymentAssessmentSummary)
   }
 }
