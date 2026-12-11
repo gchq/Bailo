@@ -6,9 +6,8 @@ import { type ReactNode, useCallback, useMemo } from 'react'
 import HelpPopover from 'src/common/HelpPopover'
 import Loading from 'src/common/Loading'
 import MessageAlert from 'src/MessageAlert'
-import { type EntryInterface, RoleKind } from 'types/types'
+import { type EntryInterface, EntryKindLabel, RoleKind } from 'types/types'
 import { getRoleDisplayName } from 'utils/roles'
-import { toSentenceCase } from 'utils/stringUtils'
 
 interface EntryRolesInfoProps {
   entry: EntryInterface
@@ -104,11 +103,11 @@ export default function EntryRolesInfo({ entry }: EntryRolesInfoProps) {
         <Stack spacing={2}>
           <Typography>
             Roles in Bailo are split into two categories; system and review. System roles are generic across different
-            schema and are used for determining {`${toSentenceCase(entry.kind)}`} permissions for general purpose{' '}
-            {`${toSentenceCase(entry.kind)}`} upkeep, whereas review roles are created on a per schema basis and used as
-            part of the review process. The review roles presented below are specified on the schema selected for this{' '}
-            {`${toSentenceCase(entry.kind)}`} and may not apply to other {`${toSentenceCase(entry.kind)}s`} using a
-            different schema.
+            schema and are used for determining {EntryKindLabel[entry.kind]} permissions for general purpose{' '}
+            {EntryKindLabel[entry.kind]} upkeep, whereas review roles are created on a per schema basis and used as part
+            of the review process. The review roles presented below are specified on the schema selected for this{' '}
+            {EntryKindLabel[entry.kind]} and may not apply to other {`${EntryKindLabel[entry.kind]}s`} using a different
+            schema.
           </Typography>
           <Typography>Review roles can also optionally share permissions with system roles.</Typography>
           <Stack spacing={2}>
@@ -150,7 +149,7 @@ export default function EntryRolesInfo({ entry }: EntryRolesInfoProps) {
                   Dynamic Roles
                 </Typography>
                 <Typography variant='caption'>
-                  {`The following roles are specified by this ${toSentenceCase(entry.kind)}'s schema.`}
+                  {`The following roles are specified by this ${EntryKindLabel[entry.kind]}'s schema.`}
                 </Typography>
               </Box>
               {schemaRolesList}

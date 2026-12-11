@@ -431,7 +431,11 @@ export default function Marketplace() {
                         onChange={handleFilterChange}
                         endAdornment={
                           <Tooltip title={titleOnly ? 'Name' : 'Full Text'}>
-                            <IconButton aria-label='titleOnly' onClick={handleChangeTitleOnly} color='primary'>
+                            <IconButton
+                              aria-label='Toggle name-only search'
+                              onClick={handleChangeTitleOnly}
+                              color='primary'
+                            >
                               {titleOnly ? <TitleIcon /> : <SubjectIcon />}
                             </IconButton>
                           </Tooltip>
@@ -637,7 +641,7 @@ export default function Marketplace() {
               )}
               {selectedTab === EntryKind.DATA_CARD &&
                 entryErrors &&
-                MultipleErrorWrapper('Error with data-card search', entryErrors)}
+                MultipleErrorWrapper('Error with data card search', entryErrors)}
               {!isEntriesLoading && selectedTab === EntryKind.DATA_CARD && (
                 <div data-test='dataCardListBox'>
                   <EntryList

@@ -1,75 +1,126 @@
-import { List, ListItem, Typography } from '@mui/material'
-import { EntryKind, EntryKindLabel } from 'types/types'
+import SubjectIcon from '@mui/icons-material/Subject'
+import TitleIcon from '@mui/icons-material/Title'
+import { Box, Divider, Stack, Typography } from '@mui/material'
+import { type ReactNode } from 'react'
+import useIsMac from 'src/hooks/useIsMac'
+
+type Term = {
+  term: ReactNode
+  description: ReactNode
+}
+
+function TermList({ terms }: { terms: Term[] }) {
+  return (
+    <Box component='dl' sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 3, rowGap: 1, m: 0 }}>
+      {terms.map(({ term, description }, index) => (
+        <Box key={index} sx={{ display: 'contents' }}>
+          <Box component='dt' sx={{ fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            {term}
+          </Box>
+          <Box component='dd' sx={{ m: 0 }}>
+            {description}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+function SectionHeading({ children }: { children: ReactNode }) {
+  return (
+    <Typography variant='h6' component='h3' color='primary'>
+      {children}
+    </Typography>
+  )
+}
 
 export default function SearchInfo() {
-  function listEntryKinds(delimiter: string, plurality: boolean): string {
-    let kinds: string = ''
-    const ess = plurality ? 's' : ''
-    for (const [_key, value] of Object.entries(EntryKind)) {
-      let suffix = ''
-      if (kinds !== '') {
-        suffix += delimiter + EntryKindLabel[value] + ess
-      } else {
-        suffix += EntryKindLabel[value] + ess
-      }
-      kinds += suffix
-    }
-    return kinds
-  }
+  const isMac = useIsMac()
 
   return (
-    <>
-      <Typography
-        sx={{
-          fontSize: 16,
-          fontWeight: 'bold',
-        }}
-      >
-        Marketplace search
-      </Typography>
-      <List sx={{ listStyleType: 'disc', px: 3 }}>
-        <ListItem sx={{ display: 'list-item' }}>
-          <Typography>
-            {`The advanced search input is used for filtering the marketplace for the current selected tab (${listEntryKinds(' or ', false)}). By default it uses a full document search, so it will also look through the data of the
-            model card to find any items that exactly match your query. If you would like to query only on the title,
-            toggle off the "Full text" button. This will search with a partial match on the title.`}
-          </Typography>
-        </ListItem>
-        <ListItem sx={{ display: 'list-item' }}>
-          <Typography>Allows for additional granularity via specifying any of the following:</Typography>
-          <ListItem sx={{ display: 'list-item', listStyleType: 'circle' }}>
-            <Typography>
-              &quot;My Roles&quot; will only display results whereby you hold the selected role for that item. It also
-              contains an &quot;Any role&quot; option that will return results that you have been added to as a
-              collaborator with any role.
-            </Typography>
-          </ListItem>
-          <ListItem sx={{ display: 'list-item', listStyleType: 'circle' }}>
-            <Typography>Task (this searches for specific tags on {listEntryKinds(' / ', true)})</Typography>
-          </ListItem>
-          <ListItem sx={{ display: 'list-item', listStyleType: 'circle' }}>
-            <Typography>Libraries</Typography>
-          </ListItem>
-        </ListItem>
-      </List>
-      <Typography
-        sx={{
-          fontSize: 16,
-          fontWeight: 'bold',
-        }}
-      >
-        Top-right search
-      </Typography>
-      <List sx={{ listStyleType: 'disc', px: 3 }}>
-        <ListItem sx={{ display: 'list-item' }}>
-          <Typography>
-            Returns results of any type ({listEntryKinds(' and ', true)}) based on your search query
-          </Typography>
-        </ListItem>
-        <ListItem sx={{ display: 'list-item' }}>
-          <Typography>No additional granularity</Typography>
-        </ListItem>
-      </List>
-    </>
+    <Stack spacing={2.5}>
+      <Stack spacing={1.5}>
+        <SectionHeading>Marketplace search</SectionHeading>
+        <Typography>Searches the current tab (models or data cards).</Typography>
+        <TermList
+          terms={[
+            {
+              term: (
+                <>
+                  <SubjectIcon fontSize='small' color='primary' />
+                  Full text
+                </>
+              ),
+              description: 'The default. Searches names, descriptions, tags and model card contents.',
+            },
+            {
+              term: (
+                <>
+                  <TitleIcon fontSize='small' color='primary' />
+                  Name only
+                </>
+              ),
+              description: 'Skips model card contents. Switch modes with the button in the search box.',
+            },
+            {
+              term: 'Fuzzy matching',
+              description: 'Close spellings and partial words still match, with the best matches listed first.',
+            },
+          ]}
+        />
+        <Typography variant='subtitle1' component='h4' color='primary' sx={{ fontWeight: 'bold', pt: 1 }}>
+          Filters
+        </Typography>
+        <TermList
+          terms={[
+            { term: 'Organisations', description: 'The organisation that owns the item.' },
+            { term: 'States', description: 'The current lifecycle state.' },
+            { term: 'External repositories', description: 'Results from connected Bailo instances, where set up.' },
+            { term: 'Popular tags', description: 'The 10 most used tags.' },
+            {
+              term: 'Users and groups',
+              description: 'Items where the selected users or groups are collaborators.',
+            },
+            {
+              term: 'My roles',
+              description: 'Items where you hold the selected role. "Any role" includes everything you collaborate on.',
+            },
+            { term: 'Model kinds', description: 'Models tab only.' },
+          ]}
+        />
+      </Stack>
+      <Divider />
+      <Stack spacing={1.5}>
+        <SectionHeading>Top-right search</SectionHeading>
+        <Typography>
+          Searches models, data cards and documentation from any page. Open it with{' '}
+          <Box
+            component='kbd'
+            sx={{
+              px: 0.75,
+              py: 0.25,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 1,
+              fontFamily: 'monospace',
+              fontSize: '0.875em',
+            }}
+          >
+            {isMac ? '⌘K' : 'Ctrl + K'}
+          </Box>
+          .
+        </Typography>
+        <TermList
+          terms={[
+            {
+              term: 'Fuzzy matching',
+              description:
+                'Models and data cards match close spellings and partial words. Documentation matches partial words.',
+            },
+            { term: 'Categories', description: 'Narrow results to models, data cards or documentation.' },
+          ]}
+        />
+      </Stack>
+    </Stack>
   )
 }
