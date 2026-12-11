@@ -96,16 +96,15 @@ export const httpLog = pinoHttp({
       }
     },
   },
-  genReqId: function (req, res) {
-    const existingID = req.id ?? req.headers['x-request-id']
-    if (existingID) {
-      return existingID
-    }
-    const id = randomUUID()
-    res.setHeader('x-request-id', id)
-    return id
-  },
+  genReqId: generateRequestId,
 })
+
+// Always generated server-side, as a client-supplied `x-request-id` is not guaranteed to be unique
+export function generateRequestId(_req: IncomingMessage, res: ServerResponse): string {
+  const id = randomUUID()
+  res.setHeader('x-request-id', id)
+  return id
+}
 
 export function httpLogLevel(_req: IncomingMessage, res: ServerResponse, err?: Error): pino.Level {
   return err || res.statusCode >= 500 ? 'error' : 'info'
