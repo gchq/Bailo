@@ -32,7 +32,6 @@ export default function CreatedDateRangeFilter({
           <DatePicker
             label='From'
             {...afterPicker}
-            maxDate={createdBefore ? dayjs(createdBefore) : undefined}
             // `false` would hide the picker's own invalid / out-of-range error, so pass undefined instead
             slotProps={{ textField: { size: 'small', error: hasError || undefined } }}
             sx={pickerSx}
@@ -43,7 +42,6 @@ export default function CreatedDateRangeFilter({
           <DatePicker
             label='To'
             {...beforePicker}
-            minDate={createdAfter ? dayjs(createdAfter) : undefined}
             slotProps={{ textField: { size: 'small', error: hasError || undefined } }}
             sx={pickerSx}
           />
