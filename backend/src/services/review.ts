@@ -161,7 +161,10 @@ export async function createReleaseReviews(model: ModelDoc, release: ReleaseDoc)
       role,
     })
     requestReviewForRelease(entities, review, release).catch((error) =>
-      log.warn({ error, entities }, 'Error when sending notifications requesting review for release.'),
+      log.warn(
+        { error, entities, modelId: model.id, semver: release.semver, role },
+        'Error when sending notifications requesting review for release.',
+      ),
     )
     return review.save()
   })
@@ -191,7 +194,10 @@ export async function createAccessRequestReviews(model: ModelDoc, accessRequest:
       role,
     })
     requestReviewForAccessRequest(entities, review, accessRequest).catch((error) =>
-      log.warn({ error, entities }, 'Error when sending notifications requesting review for Access Request.'),
+      log.warn(
+        { error, entities, modelId: model.id, accessRequestId: accessRequest.id, role },
+        'Error when sending notifications requesting review for Access Request.',
+      ),
     )
     return review.save()
   })
