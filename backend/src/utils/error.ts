@@ -1,8 +1,13 @@
+import { fileURLToPath } from 'node:url'
+
 import { type Logger } from 'pino'
 
 import { type BailoError, isBailoError } from '../types/error.js'
 import { type RegistryError } from '../types/RegistryError.js'
 import { type RegistryErrorResponseBody } from './registryResponseTypes.js'
+
+// Stack frames may reference this module by URL or by path depending on the runtime
+const thisModuleLocations = [import.meta.url, fileURLToPath(import.meta.url)]
 
 export function GenericError(code: number, message: string, context?: BailoError['context'], logger?: Logger) {
   const err = Error(message) as BailoError
@@ -13,7 +18,7 @@ export function GenericError(code: number, message: string, context?: BailoError
     // Remove this file from stack traces.
     err.stack = err.stack
       .split('\n')
-      .filter((line) => !line.includes('backend/src/utils/v2/error.ts'))
+      .filter((line) => !thisModuleLocations.some((location) => line.includes(location)))
       .join('\n')
   }
 

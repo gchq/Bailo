@@ -14,12 +14,17 @@ const log: Record<string, Mock> = {
 export default log
 
 // Minimal pino-http mock
-export const httpLog: Mock = vi.fn(() => (req: any, _res: any, next?: () => void) => {
-  // simulate req.id behaviour
+export const httpLog: Mock = vi.fn((req: any, _res: any, next?: () => void) => {
+  // simulate req.id and req.log behaviour
   if (!req.id) {
     req.id = 'test-request-id'
+  }
+  if (!req.log) {
+    req.log = log
   }
   if (next) {
     next()
   }
 })
+
+export const requestContextMiddleware: Mock = vi.fn((_req: any, _res: any, next: () => void) => next())
