@@ -372,6 +372,16 @@ export async function updateDeploymentAssessment(
     deploymentAssessment.markModified('draft')
   }
 
+  // Re-check the authorisation after the Deployment Assessment has been updated
+  const recheckAuth = await authorisation.deploymentAssessment(
+    user,
+    deploymentAssessment,
+    DeploymentAssessmentAction.Update,
+  )
+  if (!recheckAuth.success) {
+    throw Forbidden(recheckAuth.info, { userDn: user.dn, deploymentAssessmentId })
+  }
+
   await deploymentAssessment.save()
 
   if (isBeingPublished) {
