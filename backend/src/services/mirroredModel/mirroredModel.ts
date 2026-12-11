@@ -85,7 +85,7 @@ export async function exportModel(
   // Explicitly check auths before adding to queue to return error to caller
   await documentsExporter.checkAuths()
 
-  log.debug(
+  log.info(
     { user, exportId, sourceModelId: modelId, mirroredModelId, semvers },
     'Request checks complete, starting export.',
   )
@@ -102,7 +102,7 @@ export async function exportModel(
       await documentsExporter.addData()
 
       await documentsExporter.finalise()
-      log.debug({ exportId, sourceModelId: modelId, mirroredModelId, semvers }, 'Successfully finalized Tarball file.')
+      log.info({ exportId, sourceModelId: modelId, mirroredModelId, semvers }, 'Successfully finalized Tarball file.')
 
       if (releases && releases.length > 0) {
         addAndFinaliseExporters(
@@ -421,6 +421,7 @@ export async function addAndFinaliseExporters(exporters: BaseExporter[], logData
       .add(async () => {
         await exporter.addData()
         await exporter.finalise()
+        log.info({ ...exporter.getLogData(), ...logData }, `Finished exporting ${exporter.constructor.name}.`)
       })
       .catch((error) => {
         log.error(

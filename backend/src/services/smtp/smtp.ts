@@ -105,7 +105,7 @@ export async function notifyRiskOwnerOfDeploymentAssessment(
     return
   }
 
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `You have been allocated as a Deployment Risk Owner for a Deployment Assessment`,
     [
       { title: 'Deployment Assessment Name', data: deployment.name },
@@ -140,7 +140,7 @@ export async function notifyModelOwnersOfDeploymentAssessment(
 
   const modelUrl = `${appBaseUrl}/${entryKindForRedirect(model.kind)}` + `/${encodeURIComponent(model.id)}`
 
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `A Deployment Assessment has been created for a model you own`,
     [
       { title: 'Deployment Assessment ID', data: deployment.id },
@@ -174,7 +174,7 @@ export async function requestReviewForRelease(entities: string[], review: Review
     return
   }
 
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `Release ${release.semver} for model ${release.modelId} is ready for your review`,
     [
       { title: 'Model ID', data: release.modelId },
@@ -209,7 +209,7 @@ export async function requestReviewForAccessRequest(
     return
   }
 
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `${requestingEntitiesText(accessRequest.metadata.overview.entities.length)} requesting access to model ${accessRequest.modelId}`,
     [
       { title: 'Model ID', data: accessRequest.modelId },
@@ -255,7 +255,7 @@ export async function notifyReviewResponseForRelease(reviewResponse: ResponseInt
     return
   }
 
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `Release ${release.semver} has been reviewed by ${
       (await authentication.getUserInformation(reviewResponse.entity)).name
     }`,
@@ -282,7 +282,7 @@ export async function notifyLifeCycleReview(modelId: string, reviewId: string, d
   }
 
   const model = await getModelByIdNoAuth(modelId)
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     dueIn
       ? `A lifecycle review for ${model.name} is due in ${dueIn}`
       : `A lifecycle review for ${model.name} has passed its due date`,
@@ -323,7 +323,7 @@ export async function notifyReviewResponseForAccess(
     log.info('response decision not found')
     return
   }
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `Access request for model ${accessRequest.modelId} has been reviewed by ${
       (await authentication.getUserInformation(reviewResponse.entity)).name
     }`,
@@ -349,7 +349,7 @@ export async function dispatchEmailToModelRole(modelId: string, role: string, em
 }
 
 async function notifyRole(review: ReviewInterface, title: string, fields: Info[], actionUrl: string) {
-  const emailContent = await buildEmail(title, fields, [
+  const emailContent = buildEmail(title, fields, [
     { name: 'Open item', url: actionUrl },
     { name: 'See Reviews', url: `${appBaseUrl}/review?category=access` },
   ])
@@ -416,7 +416,7 @@ export async function startImportNotification(metadata: BaseMirrorMetadata) {
     infoArray.push({ title: 'Releases', data: metadata.semvers.join(LINE_BREAK) })
   }
 
-  const emailContent = await buildEmail(`${mirroredModel.name} has begun importing`, infoArray, [
+  const emailContent = buildEmail(`${mirroredModel.name} has begun importing`, infoArray, [
     { name: 'See Model', url: `${appBaseUrl}/model/${mirroredModelId}` },
     { name: 'See Releases', url: `${appBaseUrl}/model/${mirroredModelId}?tab=releases` },
   ])
@@ -431,7 +431,7 @@ export async function notifyReleaseOnApproval(modelId: string, release: ReleaseD
     return
   }
 
-  const emailContent = await buildEmail(
+  const emailContent = buildEmail(
     `A new release has been approved`,
     [
       { title: 'Model ID', data: release.modelId },
@@ -483,7 +483,7 @@ export async function transferCompleteNotification(
     actions.push({ name: 'Contact Support', url: config.ui.issues.contactHref })
   }
 
-  const emailContent = await buildEmail(title, infoArray, actions)
+  const emailContent = buildEmail(title, infoArray, actions)
 
   const model = await getModelByIdNoAuth(modelId)
   const ownerEntities = getRoleEntities(['owner'], model.collaborators).owner

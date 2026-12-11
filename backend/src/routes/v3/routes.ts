@@ -21,6 +21,7 @@ import { getUnapprovedComplianceMetrics } from './metrics/getUnapprovedComplianc
 import { getUsageMetrics } from './metrics/getUsageMetrics.js'
 import { getModelsSearch } from './model/getModelsSearch.js'
 import { getLatestResponse } from './response/getLatestResponseForReview.js'
+import { headReviews } from './review/headReviews.js'
 import { postNotifyReviewer } from './review/postNotifyReviewer.js'
 import { postReview } from './review/postReview.js'
 import { postReviewResponse } from './review/postReviewResponse.js'
@@ -53,6 +54,7 @@ router.get('/metrics/compliance/deployment-assessments', ...getDeploymentAssessm
 router.get('/metrics/entryVolume', ...getEntryVolume)
 router.get('/metrics/breakdown', ...getModelBreakdown)
 
+router.head('/reviews', ...headReviews)
 router.post('/review/:reviewId/response', ...postReviewResponse)
 router.post('/review/:modelId', ...postReview)
 router.get('/review/:reviewId/responses/latest', ...getLatestResponse)
