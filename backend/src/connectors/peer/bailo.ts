@@ -38,6 +38,15 @@ export class BailoPeerConnector extends BasePeerConnector {
     if (opts.filters?.length) {
       opts.filters.forEach((filter) => query.append('filters', filter))
     }
+    if (opts.sort) {
+      query.append('sort', opts.sort)
+    }
+    if (opts.cursor !== undefined) {
+      query.append('cursor', opts.cursor.toString())
+    }
+    if (opts.limit !== undefined && opts.limit !== null) {
+      query.append('limit', opts.limit.toString())
+    }
 
     const results = await this.request<EntrySearchResultWithErrors>(`/api/v2/models/search?${query.toString()}`, user)
 
@@ -47,6 +56,7 @@ export class BailoPeerConnector extends BasePeerConnector {
         peerId: this.getId(),
       })),
       errors: results.errors,
+      hasMore: results.hasMore,
     }
   }
 

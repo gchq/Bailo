@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { findModels } from '../../src/repositories/model.js'
+import { findModels, findModelsCursor } from '../../src/repositories/model.js'
 import { getTypedModelMock } from '../testUtils/setupMongooseModelMocks.js'
 
 const ModelModelMock = getTypedModelMock('ModelModel')
@@ -20,7 +20,12 @@ function entry(id: string, name: string, description = 'cats', tags: string[] = 
 }
 
 function mockSort(results: unknown[]) {
-  return vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue(results) })
+  const query = {
+    lean: vi.fn().mockResolvedValue(results),
+    limit: vi.fn().mockReturnThis(),
+    skip: vi.fn().mockReturnThis(),
+  }
+  return vi.fn().mockReturnValue(query)
 }
 
 function mockFindResults(...resultSets: unknown[][]) {
@@ -37,7 +42,7 @@ describe('repositories > model', () => {
       ModelModelMock.find.mockReturnValue({ sort: mockSort([]) })
     })
 
-    test('applies no filters and sorts by most recently updated when no params are given', async () => {
+    test('applies no filters and sorts by creation time when no params are given', async () => {
       const [sort] = mockFindResults([entry('a', 'A')])
 
       const result = await findModels({})
@@ -46,6 +51,14 @@ describe('repositories > model', () => {
       expect(ModelModelMock.find).toHaveBeenCalledWith({}, projection)
       expect(sort).toHaveBeenCalledWith({ updatedAt: -1 })
       expect(result).toStrictEqual([entry('a', 'A')])
+    })
+
+    test('sorts by updated time when requested', async () => {
+      const [sort] = mockFindResults([])
+
+      await findModels({ sort: 'updatedAt' })
+
+      expect(sort).toHaveBeenCalledWith({ updatedAt: -1 })
     })
 
     test('ignores empty arrays', async () => {
@@ -224,6 +237,19 @@ describe('repositories > model', () => {
       expect(result.map((model) => model.id)).toStrictEqual(['newer', 'older'])
     })
 
+    test('applies pagination after fuzzy matches are filtered and ranked', async () => {
+      const [fuzzySort] = mockFindResults(
+        [entry('unrelated', 'Translator', 'words'), entry('match', 'Image classifier')],
+        [],
+      )
+
+      const result = await findModels({ search: 'classifier', cursor: 0, limit: 1, titleOnly: true })
+
+      expect(fuzzySort().skip).not.toHaveBeenCalled()
+      expect(fuzzySort().limit).not.toHaveBeenCalled()
+      expect(result.map((model) => model.id)).toStrictEqual(['match'])
+    })
+
     test('matches on tags', async () => {
       mockFindResults([entry('tagged', 'Unnamed', 'nothing', ['segmentation'])], [])
 
@@ -249,6 +275,22 @@ describe('repositories > model', () => {
       const result = await findModels({ search: 'classifier' })
 
       expect(result.map((model) => model.id)).toStrictEqual(['card-only'])
+    })
+  })
+
+  describe('findModelsCursor', () => {
+    test('uses a lean Mongoose query cursor instead of materialising results', () => {
+      const cursor = { [Symbol.asyncIterator]: vi.fn() }
+      const lean = vi.fn().mockReturnValue({ cursor: vi.fn().mockReturnValue(cursor) })
+      const sort = vi.fn().mockReturnValue({ lean })
+      ModelModelMock.find.mockReturnValueOnce({ sort })
+
+      const result = findModelsCursor({ organisations: ['organisation'], sort: 'updatedAt' })
+
+      expect(ModelModelMock.find).toHaveBeenCalledWith({ organisation: { $in: ['organisation'] } }, projection)
+      expect(sort).toHaveBeenCalledWith({ updatedAt: -1 })
+      expect(lean).toHaveBeenCalledWith()
+      expect(result).toBe(cursor)
     })
   })
 })

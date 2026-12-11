@@ -52,6 +52,7 @@ export const getModelsSearchPathSpec: Omit<PathConfig, 'path'> = {
                 }),
               )
               .optional(),
+            hasMore: z.boolean().optional(),
           }),
         },
       },

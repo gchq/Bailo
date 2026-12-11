@@ -370,6 +370,7 @@ export interface EntrySearchResultWithErrors {
   // Todo: Update models to 'entries'
   models: Array<EntrySearchResult>
   errors?: Record<string, BailoError>
+  hasMore?: boolean
 }
 
 export interface EntrySearchOptions {
@@ -389,9 +390,19 @@ export interface EntrySearchOptions {
   visibility: EntryVisibilityKeys
 }
 
-export type EntrySearchOptionsParams = Optional<EntrySearchOptions>
+export const PaginationSortKind = ['createdAt', 'updatedAt'] as const
+export type PaginationSortKind = (typeof PaginationSortKind)[number]
 
-export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = z.object({
+export interface SearchPagination {
+  sort?: PaginationSortKind
+  cursor?: number
+  limit?: number | null
+}
+
+export type EntrySearchOptionsParams = Optional<EntrySearchOptions & SearchPagination>
+export type EntrySearchOptionsWithoutPaginationParams = Optional<EntrySearchOptions>
+
+const entrySearchOptionsSchema = z.object({
   kind: coerceArray(z.array(z.enum(EntryKind))).optional(),
   task: z.string().toLowerCase().optional(),
   libraries: coerceArray(z.array(z.string().toLowerCase())).optional(),
@@ -407,6 +418,14 @@ export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown
   titleOnly: strictCoerceBoolean(z.boolean()).optional(),
   visibility: z.enum(EntryVisibility).optional(),
 })
+
+export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = entrySearchOptionsSchema.extend({
+  sort: z.enum(PaginationSortKind).default('updatedAt'),
+  cursor: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().positive().max(100).nullable().default(100),
+})
+
+export const EntrySearchOptionsWithoutPaginationSchema = entrySearchOptionsSchema
 
 export const EntryFilter = {
   WITH: 'with',

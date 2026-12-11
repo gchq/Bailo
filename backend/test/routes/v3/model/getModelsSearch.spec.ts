@@ -39,4 +39,19 @@ describe('routes > v3 > model > getModelsSearch', () => {
     expect(audit.onSearchModel).toHaveBeenCalled()
     expect(audit.onSearchModel.mock.calls.at(0)?.at(1)).toMatchSnapshot()
   })
+
+  test('accepts pagination options', async () => {
+    const fixture = createFixture(getModelsSearchSchema, { query: { search: 'model', titleOnly: 'false' } })
+    fixture.query = { search: fixture.query.search, limit: 5, cursor: 10, sort: 'updatedAt' }
+
+    const res = await testGet(`/api/v3/models/search?${querystring.stringify(fixture.query)}`)
+
+    expect(res.statusCode).toBe(200)
+  })
+
+  test('rejects an invalid sort option', async () => {
+    const res = await testGet('/api/v3/models/search?sort=name')
+
+    expect(res.statusCode).toBe(400)
+  })
 })
