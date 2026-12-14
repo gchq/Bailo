@@ -48,7 +48,14 @@ export class BailoPeerConnector extends BasePeerConnector {
       query.append('limit', opts.limit.toString())
     }
 
-    const results = await this.request<EntrySearchResultWithErrors>(`/api/v2/models/search?${query.toString()}`, user)
+    const path = `/models/search?${query.toString()}`
+    const results = await this.request<EntrySearchResultWithErrors>(`/api/v3${path}`, user).catch((err) => {
+      // Older Bailo peers have no v3 search route; v2 ignores sort/cursor/limit and never returns hasMore
+      if (err.context?.status === 404) {
+        return this.request<EntrySearchResultWithErrors>(`/api/v2${path}`, user)
+      }
+      throw err
+    })
 
     return {
       models: results.models.map((model) => ({

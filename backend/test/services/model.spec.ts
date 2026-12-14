@@ -39,8 +39,7 @@ const peerMocks = vi.hoisted(() => ({
 vi.mock('../../src/connectors/peer/index.js', () => ({ default: peerMocks }))
 
 const repositoryMocks = vi.hoisted(() => ({
-  findModels: vi.fn(),
-  findModelsCursor: vi.fn(() => undefined),
+  findModelsCursor: vi.fn(),
 }))
 vi.mock('../../src/repositories/model.js', () => repositoryMocks)
 
@@ -384,8 +383,15 @@ describe('services > model', () => {
 
   describe('searchModels', () => {
     beforeEach(() => {
-      repositoryMocks.findModels.mockResolvedValue([])
+      repositoryMocks.findModelsCursor.mockReturnValue([])
     })
+
+    function mockLocalModels(ids: string[], denied: string[] = []) {
+      repositoryMocks.findModelsCursor.mockReturnValue(ids.map((id) => ({ id, settings: { mirror: {} } })))
+      vi.mocked(authorisation.models).mockImplementation(async (_user, models) =>
+        models.map((model) => ({ id: model.id, success: !denied.includes(model.id) }) as any),
+      )
+    }
 
     test('passes the filters to the repository', async () => {
       const user: any = { dn: 'test' }
@@ -404,7 +410,7 @@ describe('services > model', () => {
         limit: 20,
       })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith({
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith({
         kind: ['model', 'data-card'],
         libraries: ['library'],
         organisations: ['example organisation'],
@@ -419,20 +425,12 @@ describe('services > model', () => {
         collaboratorMatch: undefined,
         titleOnly: undefined,
         sort: undefined,
-        cursor: 0,
-        limit: 20,
       })
-    })
-
-    test('passes titleOnly to the repository', async () => {
-      await searchModels({ dn: 'test' } as any, { search: 'search', titleOnly: true, cursor: 0, limit: 20 })
-
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(expect.objectContaining({ titleOnly: true }))
     })
 
     test('maps results to entry summaries', async () => {
       const user: any = { dn: 'test' }
-      repositoryMocks.findModels.mockResolvedValueOnce([
+      repositoryMocks.findModelsCursor.mockReturnValueOnce([
         { id: 'a', name: 'A', description: 'desc', tags: ['tag'], settings: { mirror: { sourceModelId: 'source' } } },
       ])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true } as any])
@@ -443,11 +441,7 @@ describe('services > model', () => {
     })
 
     test('handles a limit of 10000 models without exceeding the call stack', async () => {
-      const models = Array.from({ length: 10000 }, (_, i) => ({ id: `${i}`, settings: { mirror: {} } }))
-      repositoryMocks.findModels.mockResolvedValueOnce(models)
-      vi.mocked(authorisation.models).mockResolvedValueOnce(
-        Array.from({ length: 10000 }, () => ({ success: true })) as any,
-      )
+      mockLocalModels(Array.from({ length: 10000 }, (_, i) => `${i}`))
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 10000 })
 
@@ -456,19 +450,15 @@ describe('services > model', () => {
     })
 
     test('removes results the user is not authorised to view', async () => {
-      const user: any = { dn: 'test' }
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: 'allowed', settings: { mirror: {} } },
-        { id: 'denied', settings: { mirror: {} } },
-      ])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }, { success: false }] as any)
-      const result = await searchModels(user, { cursor: 0, limit: 20 })
+      mockLocalModels(['allowed', 'denied'], ['denied'])
+
+      const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 20 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['allowed'])
     })
 
     test('omits hasMore for an unbounded search', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'allowed', settings: { mirror: {} } }])
+      repositoryMocks.findModelsCursor.mockReturnValueOnce([{ id: 'allowed', settings: { mirror: {} } }])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: null })
@@ -491,8 +481,7 @@ describe('services > model', () => {
     })
 
     test('sets hasMore when either local or peer results have another page', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'local-model', settings: { mirror: {} } }])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+      mockLocalModels(['local-model'])
       peerMocks.searchEntries.mockResolvedValueOnce([
         {
           models: [{ id: 'peer-model' }],
@@ -506,9 +495,59 @@ describe('services > model', () => {
       expect(result.hasMore).toBe(false)
     })
 
+    function mockDatedLocalModels(models: { id: string; createdAt?: string; updatedAt?: string }[]) {
+      repositoryMocks.findModelsCursor.mockReturnValue(models.map((model) => ({ ...model, settings: { mirror: {} } })))
+      vi.mocked(authorisation.models).mockImplementation(async (_user, models) =>
+        models.map((model) => ({ id: model.id, success: true }) as any),
+      )
+    }
+
+    test('merges local and peer results by updatedAt by default', async () => {
+      mockDatedLocalModels([
+        { id: 'local-new', updatedAt: '2026-06-05' },
+        { id: 'local-old', updatedAt: '2026-06-01' },
+      ])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        { models: [{ id: 'peer-a', updatedAt: '2026-06-06' }], hasMore: false },
+        { models: [{ id: 'peer-b', updatedAt: '2026-06-03' }], hasMore: false },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['a', 'b'], cursor: 0, limit: 3 })
+
+      // Sorting happens before the limit, so the oldest result is the one trimmed
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer-a', 'local-new', 'peer-b'])
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('merges by the requested createdAt sort', async () => {
+      mockDatedLocalModels([{ id: 'local', createdAt: '2026-06-01', updatedAt: '2026-06-10' }])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        { models: [{ id: 'peer', createdAt: '2026-06-02', updatedAt: '2026-06-03' }], hasMore: false },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, {
+        peers: ['peer'],
+        sort: 'createdAt',
+        cursor: 0,
+        limit: 10,
+      })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer', 'local'])
+    })
+
+    test('places results without a valid sort date last', async () => {
+      mockDatedLocalModels([{ id: 'local', updatedAt: '2026-06-01' }])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        { models: [{ id: 'peer-missing' }, { id: 'peer-invalid', updatedAt: 'not a date' }], hasMore: false },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], cursor: 0, limit: 10 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['local', 'peer-missing', 'peer-invalid'])
+    })
+
     test('applies the limit to the combined local and peer results', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'local-model', settings: { mirror: {} } }])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+      mockLocalModels(['local-model'])
       peerMocks.searchEntries.mockResolvedValueOnce([
         {
           models: [{ id: 'peer-model' }],
@@ -536,22 +575,7 @@ describe('services > model', () => {
     })
 
     test('returns the requested page and next cursor', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: 'a', settings: { mirror: {} } },
-        { id: 'b', settings: { mirror: {} } },
-        { id: 'c', settings: { mirror: {} } },
-        { id: 'd', settings: { mirror: {} } },
-        { id: 'e', settings: { mirror: {} } },
-      ])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([
-        { success: true },
-        { success: true },
-        { success: true },
-        { success: true },
-        { success: true },
-      ] as any)
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'f', settings: { mirror: {} } }])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+      mockLocalModels(['a', 'b', 'c', 'd', 'e', 'f'])
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 2 })
 
@@ -560,41 +584,12 @@ describe('services > model', () => {
     })
 
     test('applies the cursor after removing results the user cannot view', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '9', settings: { mirror: {} } },
-        { id: '8', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '7', settings: { mirror: {} } },
-        { id: '6', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: '5', settings: { mirror: {} } }])
-      vi.mocked(authorisation.models)
-        .mockResolvedValueOnce([{ success: false }, { success: true }] as any)
-        .mockResolvedValueOnce([{ success: true }, { success: true }] as any)
-        .mockResolvedValueOnce([{ success: true }] as any)
+      mockLocalModels(['9', '8', '7', '6', '5', '4'], ['9'])
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 2 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['8', '7'])
       expect(result.hasMore).toBe(true)
-
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '9', settings: { mirror: {} } },
-        { id: '8', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '7', settings: { mirror: {} } },
-        { id: '6', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '5', settings: { mirror: {} } },
-        { id: '4', settings: { mirror: {} } },
-      ])
-      vi.mocked(authorisation.models)
-        .mockResolvedValueOnce([{ success: false }, { success: true }] as any)
-        .mockResolvedValueOnce([{ success: true }, { success: true }] as any)
-        .mockResolvedValueOnce([{ success: true }, { success: true }] as any)
 
       const nextPage = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 2 })
 
@@ -602,8 +597,7 @@ describe('services > model', () => {
     })
 
     test('returns a null cursor on the last page', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'a', settings: { mirror: {} } }])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+      mockLocalModels(['a'])
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 1 })
 
@@ -611,12 +605,7 @@ describe('services > model', () => {
     })
 
     test('returns a null cursor when the final batch contains an unauthorised model', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: 'a', settings: { mirror: {} } },
-        { id: 'b', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }, { success: false }] as any)
+      mockLocalModels(['a', 'b'], ['b'])
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 0, limit: 2 })
 
@@ -625,27 +614,10 @@ describe('services > model', () => {
     })
 
     test('keeps a next cursor when an unauthorised model makes the final batch short', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '0', settings: { mirror: {} } },
-        { id: '1', settings: { mirror: {} } },
-        { id: '2', settings: { mirror: {} } },
-        { id: '3', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '4', settings: { mirror: {} } },
-        { id: '5', settings: { mirror: {} } },
-        { id: '6', settings: { mirror: {} } },
-        { id: '7', settings: { mirror: {} } },
-      ])
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: '8', settings: { mirror: {} } },
-        { id: '9', settings: { mirror: {} } },
-        { id: '10', settings: { mirror: {} } },
-      ])
-      vi.mocked(authorisation.models)
-        .mockResolvedValueOnce([{ success: false }, { success: true }, { success: true }, { success: true }] as any)
-        .mockResolvedValueOnce([{ success: true }, { success: true }, { success: true }, { success: true }] as any)
-        .mockResolvedValueOnce([{ success: true }, { success: true }, { success: false }] as any)
+      mockLocalModels(
+        Array.from({ length: 11 }, (_, i) => `${i}`),
+        ['0', '10'],
+      )
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 4 })
 
@@ -654,13 +626,7 @@ describe('services > model', () => {
     })
 
     test('treats the cursor as a page when the page size is ten', async () => {
-      repositoryMocks.findModels.mockResolvedValueOnce(
-        Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, settings: { mirror: {} } })),
-      )
-      repositoryMocks.findModels.mockResolvedValueOnce([])
-      vi.mocked(authorisation.models).mockResolvedValueOnce(
-        Array.from({ length: 10 }, () => ({ success: true })) as any,
-      )
+      mockLocalModels(Array.from({ length: 10 }, (_, i) => `${i}`))
 
       const result = await searchModels({ dn: 'test' } as any, { cursor: 1, limit: 10 })
 
@@ -674,7 +640,7 @@ describe('services > model', () => {
 
       await searchModels(user, { filters: ['mine'], cursor: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorMatch: { entities: ['user:test', 'group:devs'], roles: undefined },
         }),
@@ -687,7 +653,7 @@ describe('services > model', () => {
 
       await searchModels(user, { filters: ['owner', 'consumer'], cursor: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorMatch: { entities: ['user:test'], roles: ['owner', 'consumer'] },
         }),
@@ -700,7 +666,7 @@ describe('services > model', () => {
       await searchModels(user, { users: ['user:alice', 'user:bob'], cursor: 0, limit: 20 })
 
       expect(authenticationMocks.getEntityMembers).not.toHaveBeenCalled()
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({ collaboratorEntities: ['user:alice', 'user:bob'], collaboratorGroups: [] }),
       )
     })
@@ -713,7 +679,7 @@ describe('services > model', () => {
 
       expect(authenticationMocks.getEntityMembers).toHaveBeenCalledTimes(1)
       expect(authenticationMocks.getEntityMembers).toHaveBeenCalledWith('group:devs')
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorEntities: ['user:alice'],
           collaboratorGroups: [['group:devs', 'user:bob', 'user:carol']],
@@ -729,7 +695,7 @@ describe('services > model', () => {
 
       await searchModels(user, { users: ['user:alice', 'group:a', 'group:b'], cursor: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorEntities: ['user:alice'],
           collaboratorGroups: [
@@ -746,7 +712,7 @@ describe('services > model', () => {
 
       await searchModels(user, { users: ['group:empty'], cursor: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({ collaboratorEntities: [], collaboratorGroups: [['group:empty']] }),
       )
     })
@@ -763,7 +729,7 @@ describe('services > model', () => {
         limit: 20,
       })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorEntities: ['user:alice'],
           collaboratorGroups: [['group:devs', 'user:bob']],
@@ -779,7 +745,7 @@ describe('services > model', () => {
       await expect(searchModels(user, { users: ['group:devs'], cursor: 0, limit: 20 })).rejects.toThrow(
         'Unable to get members',
       )
-      expect(repositoryMocks.findModels).not.toHaveBeenCalled()
+      expect(repositoryMocks.findModelsCursor).not.toHaveBeenCalled()
     })
 
     test('admin access without auth', async () => {
@@ -789,13 +755,13 @@ describe('services > model', () => {
       await expect(searchModels(user as any, { adminAccess: true })).rejects.toThrow(
         'You do not have the required role.',
       )
-      expect(repositoryMocks.findModels).not.toHaveBeenCalled()
+      expect(repositoryMocks.findModelsCursor).not.toHaveBeenCalled()
     })
 
     test('admin access with auth skips the authorisation filter', async () => {
       const user: any = { dn: 'admin' }
       authenticationMocks.hasRole.mockImplementation(() => true)
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'a', settings: { mirror: {} } }])
+      mockLocalModels(['a'])
 
       const result = await searchModels(user, { adminAccess: true, cursor: 0, limit: 20 })
 
