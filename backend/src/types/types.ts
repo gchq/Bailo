@@ -395,7 +395,7 @@ export type PaginationSortKind = (typeof PaginationSortKind)[number]
 
 export interface SearchPagination {
   sort?: PaginationSortKind
-  cursor?: number
+  offset?: number
   limit?: number | null
 }
 
@@ -424,7 +424,7 @@ export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown
   .omit({ titleOnly: true })
   .extend({
     sort: z.enum(PaginationSortKind).default('updatedAt'),
-    cursor: z.coerce.number().int().min(0).default(0),
+    offset: z.coerce.number().int().min(0).default(0),
     limit: z.coerce.number().int().positive().max(100).nullable().default(100),
   })
 

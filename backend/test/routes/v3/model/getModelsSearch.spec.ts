@@ -43,11 +43,18 @@ describe('routes > v3 > model > getModelsSearch', () => {
 
   test('accepts pagination options', async () => {
     const fixture = createFixture(getModelsSearchSchema, { query: { search: 'model' } })
-    fixture.query = { search: fixture.query.search, limit: 5, cursor: 10, sort: 'updatedAt' }
+    fixture.query = { search: fixture.query.search, limit: 5, offset: 10, sort: 'updatedAt' }
 
     const res = await testGet(`/api/v3/models/search?${querystring.stringify(fixture.query)}`)
 
     expect(res.statusCode).toBe(200)
+  })
+
+  test('ignores the removed cursor pagination option', async () => {
+    const res = await testGet('/api/v3/models/search?cursor=10&limit=5')
+
+    expect(res.statusCode).toBe(200)
+    expect(vi.mocked(searchModels).mock.lastCall?.[1]).not.toHaveProperty('cursor')
   })
 
   test('drops the v2-only titleOnly option', async () => {

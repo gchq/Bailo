@@ -41,8 +41,8 @@ export class BailoPeerConnector extends BasePeerConnector {
     if (opts.sort) {
       query.append('sort', opts.sort)
     }
-    if (opts.cursor !== undefined) {
-      query.append('cursor', opts.cursor.toString())
+    if (opts.offset !== undefined) {
+      query.append('offset', opts.offset.toString())
     }
     if (opts.limit !== undefined && opts.limit !== null) {
       query.append('limit', opts.limit.toString())
@@ -50,7 +50,7 @@ export class BailoPeerConnector extends BasePeerConnector {
 
     const path = `/models/search?${query.toString()}`
     const results = await this.request<EntrySearchResultWithErrors>(`/api/v3${path}`, user).catch((err) => {
-      // Older Bailo peers have no v3 search route; v2 ignores sort/cursor/limit and never returns hasMore
+      // Older Bailo peers have no v3 search route; v2 ignores sort/offset/limit and never returns hasMore
       if (err.context?.status === 404) {
         return this.request<EntrySearchResultWithErrors>(`/api/v2${path}`, user)
       }

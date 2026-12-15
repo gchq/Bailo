@@ -34,11 +34,11 @@ describe('connectors > peer > bailo', () => {
   test('searchEntries > calls v3 with pagination and returns hasMore', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { models: [{ id: 'model' }], hasMore: true }))
 
-    const result = await connector.searchEntries(user, { search: 'abc', sort: 'createdAt', cursor: 10, limit: 5 })
+    const result = await connector.searchEntries(user, { search: 'abc', sort: 'createdAt', offset: 10, limit: 5 })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0][0]).toBe(
-      'http://peer.example/api/v3/models/search?search=abc&sort=createdAt&cursor=10&limit=5',
+      'http://peer.example/api/v3/models/search?search=abc&sort=createdAt&offset=10&limit=5',
     )
     expect(result).toEqual({ models: [{ id: 'model', peerId: 'peer' }], errors: undefined, hasMore: true })
   })
@@ -48,10 +48,10 @@ describe('connectors > peer > bailo', () => {
       .mockResolvedValueOnce(jsonResponse(404))
       .mockResolvedValueOnce(jsonResponse(200, { models: [{ id: 'model' }] }))
 
-    const result = await connector.searchEntries(user, { search: 'abc', cursor: 0, limit: 5 })
+    const result = await connector.searchEntries(user, { search: 'abc', offset: 0, limit: 5 })
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(fetchMock.mock.calls[1][0]).toBe('http://peer.example/api/v2/models/search?search=abc&cursor=0&limit=5')
+    expect(fetchMock.mock.calls[1][0]).toBe('http://peer.example/api/v2/models/search?search=abc&offset=0&limit=5')
     expect(result.models).toEqual([{ id: 'model', peerId: 'peer' }])
     expect(result.hasMore).toBeUndefined()
   })
