@@ -197,7 +197,10 @@ export async function createRelease(user: UserInterface, releaseParams: CreateRe
       await createReleaseReviews(model, release)
     } catch (error) {
       // Transactions here would solve this issue.
-      log.warn(error, 'Error when creating Release Review Requests. Approval cannot be given to this release')
+      log.warn(
+        { error, modelId: release.modelId, semver: release.semver },
+        'Error when creating Release Review Requests. Approval cannot be given to this release',
+      )
     }
   }
   dispatchWebhooks(
@@ -250,7 +253,10 @@ export async function updateRelease(user: UserInterface, modelId: string, semver
       await createReleaseReviews(model, updatedRelease)
     } catch (error) {
       // Transactions here would solve this issue.
-      log.warn(error, 'Error when creating Release Review Requests. Approval cannot be given to this release')
+      log.warn(
+        { error, modelId, semver },
+        'Error when creating Release Review Requests. Approval cannot be given to this release',
+      )
     }
   }
 
