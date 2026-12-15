@@ -140,6 +140,8 @@ export interface DeploymentAssessmentMetricsFilters {
   modelIds?: string[]
   riskOwner?: string
   createdBy?: string
+  createdAfter?: string
+  createdBefore?: string
 }
 
 export function useGetDeploymentAssessmentMetrics(filters: DeploymentAssessmentMetricsFilters = {}) {
@@ -149,6 +151,8 @@ export function useGetDeploymentAssessmentMetrics(filters: DeploymentAssessmentM
     ...(filters.modelIds?.length && { modelIds: filters.modelIds }),
     ...(filters.riskOwner && { riskOwner: filters.riskOwner }),
     ...(filters.createdBy && { createdBy: filters.createdBy }),
+    ...(filters.createdAfter && { createdAfter: filters.createdAfter }),
+    ...(filters.createdBefore && { createdBefore: filters.createdBefore }),
   }
   const { data, isLoading, error, mutate } = useSWR<
     { deploymentAssessments: DeploymentAssessmentSummary[] },

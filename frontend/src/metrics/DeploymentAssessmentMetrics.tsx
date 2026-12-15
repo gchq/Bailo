@@ -59,12 +59,17 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
 export default function DeploymentAssessmentMetrics() {
   // Local state, not useDeploymentAssessmentFilters: that hook writes to the /deployment-assessments URL
   const [filters, setFilters] = useState<DeploymentAssessmentMetricsFilters>({})
-  const updateFilters = (updates: DeploymentAssessmentMetricsFilters) => setFilters({ ...filters, ...updates })
-  const [startDate, setStartDate] = useState<Dayjs | null>(dayjs().subtract(1, 'year'))
-  const [endDate, setEndDate] = useState<Dayjs | null>(dayjs())
+  const updateFilters = (updates: DeploymentAssessmentMetricsFilters) =>
+    setFilters((current) => ({ ...current, ...updates }))
+  const [createdAfter, setCreatedAfter] = useState<Dayjs | null>(dayjs().subtract(1, 'year'))
+  const [createdBefore, setCreatedBefore] = useState<Dayjs | null>(dayjs())
 
+  const dateFilters: DeploymentAssessmentMetricsFilters = {
+    createdAfter: createdAfter?.startOf('month').format('YYYY-MM-DD'),
+    createdBefore: createdBefore?.endOf('month').format('YYYY-MM-DD'),
+  }
   const { deploymentAssessmentMetrics, isDeploymentAssessmentMetricsLoading, isDeploymentAssessmentMetricsError } =
-    useGetDeploymentAssessmentMetrics(filters)
+    useGetDeploymentAssessmentMetrics({ ...filters, ...dateFilters })
   const { schemas, isSchemasLoading, isSchemasError } = useGetSchemas(SchemaKind.DEPLOYMENT_ASSESSMENT)
 
   const status = filters.draft === undefined ? filterSelectTypes.ALL : filters.draft ? 'draft' : 'published'
@@ -80,16 +85,16 @@ export default function DeploymentAssessmentMetrics() {
         <Stack spacing={2}>
           <MonthlyUploadsSelector
             title='Monthly deployment assessments between'
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
+            startDate={createdAfter}
+            endDate={createdBefore}
+            onStartDateChange={setCreatedAfter}
+            onEndDateChange={setCreatedBefore}
           />
           <BarChart
             dataset={countByCreatedMonth(
               deploymentAssessmentMetrics,
-              (startDate ?? dayjs()).format(dateFormat),
-              (endDate ?? dayjs()).format(dateFormat),
+              (createdAfter ?? dayjs()).format(dateFormat),
+              (createdBefore ?? dayjs()).format(dateFormat),
             )}
             xAxis={[{ dataKey: 'label' }]}
             series={[{ dataKey: 'count', label: 'Deployment assessments created' }]}
