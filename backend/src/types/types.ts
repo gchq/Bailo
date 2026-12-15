@@ -419,11 +419,14 @@ const entrySearchOptionsSchema = z.object({
   visibility: z.enum(EntryVisibility).optional(),
 })
 
-export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = entrySearchOptionsSchema.extend({
-  sort: z.enum(PaginationSortKind).default('updatedAt'),
-  cursor: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().positive().max(100).nullable().default(100),
-})
+// titleOnly is a v2-only option, so v3 drops it
+export const EntrySearchOptionsSchema: ZodType<EntrySearchOptionsParams, unknown> = entrySearchOptionsSchema
+  .omit({ titleOnly: true })
+  .extend({
+    sort: z.enum(PaginationSortKind).default('updatedAt'),
+    cursor: z.coerce.number().int().min(0).default(0),
+    limit: z.coerce.number().int().positive().max(100).nullable().default(100),
+  })
 
 export const EntrySearchOptionsWithoutPaginationSchema = entrySearchOptionsSchema
 

@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import audit from '../../../../src/connectors/audit/__mocks__/index.js'
 import { getModelsSearchSchema } from '../../../../src/routes/v3/model/getModelsSearch.js'
+import { searchModels } from '../../../../src/services/model.js'
 import { createFixture, testGet } from '../../../testUtils/routes.js'
 
 vi.mock('../../../../src/connectors/audit/index.js')
@@ -17,7 +18,7 @@ vi.mock('../../../../src/services/model.js', () => ({
 describe('routes > v3 > model > getModelsSearch', () => {
   test('200 > ok', async () => {
     const fixture = createFixture(getModelsSearchSchema, {
-      query: { allowTemplating: 'true', titleOnly: 'false', adminAccess: 'false' },
+      query: { allowTemplating: 'true', adminAccess: 'false' },
     })
     // Empty generated arrays are serialised as empty strings, which the route rejects.
     fixture.query = { search: fixture.query.search }
@@ -29,7 +30,7 @@ describe('routes > v3 > model > getModelsSearch', () => {
 
   test('audit > expected call', async () => {
     const fixture = createFixture(getModelsSearchSchema, {
-      query: { allowTemplating: 'true', titleOnly: 'false', adminAccess: 'false' },
+      query: { allowTemplating: 'true', adminAccess: 'false' },
     })
     // Empty generated arrays are serialised as empty strings, which the route rejects.
     fixture.query = { search: fixture.query.search }
@@ -41,12 +42,19 @@ describe('routes > v3 > model > getModelsSearch', () => {
   })
 
   test('accepts pagination options', async () => {
-    const fixture = createFixture(getModelsSearchSchema, { query: { search: 'model', titleOnly: 'false' } })
+    const fixture = createFixture(getModelsSearchSchema, { query: { search: 'model' } })
     fixture.query = { search: fixture.query.search, limit: 5, cursor: 10, sort: 'updatedAt' }
 
     const res = await testGet(`/api/v3/models/search?${querystring.stringify(fixture.query)}`)
 
     expect(res.statusCode).toBe(200)
+  })
+
+  test('drops the v2-only titleOnly option', async () => {
+    const res = await testGet('/api/v3/models/search?search=yolo&titleOnly=true')
+
+    expect(res.statusCode).toBe(200)
+    expect(vi.mocked(searchModels).mock.lastCall?.[1]).not.toHaveProperty('titleOnly')
   })
 
   test('rejects an invalid sort option', async () => {
