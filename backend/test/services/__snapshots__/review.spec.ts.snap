@@ -21,9 +21,27 @@ exports[`services > review > findReviews > active reviews for a specific model 1
       {
         "$lookup": {
           "as": "model",
-          "foreignField": "id",
           "from": "v2_models",
-          "localField": "modelId",
+          "let": {
+            "modelId": "$modelId",
+          },
+          "pipeline": [
+            {
+              "$match": {
+                "$expr": {
+                  "$eq": [
+                    "$id",
+                    "$$modelId",
+                  ],
+                },
+              },
+            },
+            {
+              "$project": {
+                "searchGrams": 0,
+              },
+            },
+          ],
         },
       },
       {
@@ -176,9 +194,27 @@ exports[`services > review > findReviews > all open reviews for user 1`] = `
       {
         "$lookup": {
           "as": "model",
-          "foreignField": "id",
           "from": "v2_models",
-          "localField": "modelId",
+          "let": {
+            "modelId": "$modelId",
+          },
+          "pipeline": [
+            {
+              "$match": {
+                "$expr": {
+                  "$eq": [
+                    "$id",
+                    "$$modelId",
+                  ],
+                },
+              },
+            },
+            {
+              "$project": {
+                "searchGrams": 0,
+              },
+            },
+          ],
         },
       },
       {
@@ -361,9 +397,27 @@ exports[`services > review > findReviews > all reviews for user 1`] = `
       {
         "$lookup": {
           "as": "model",
-          "foreignField": "id",
           "from": "v2_models",
-          "localField": "modelId",
+          "let": {
+            "modelId": "$modelId",
+          },
+          "pipeline": [
+            {
+              "$match": {
+                "$expr": {
+                  "$eq": [
+                    "$id",
+                    "$$modelId",
+                  ],
+                },
+              },
+            },
+            {
+              "$project": {
+                "searchGrams": 0,
+              },
+            },
+          ],
         },
       },
       {

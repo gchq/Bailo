@@ -43,7 +43,12 @@ export async function findReviewById(
       _id: new Types.ObjectId(reviewId),
     })
     // Populate model entries
-    .lookup({ from: 'v2_models', localField: 'modelId', foreignField: 'id', as: 'model' })
+    .lookup({
+      from: 'v2_models',
+      let: { modelId: '$modelId' },
+      pipeline: [{ $match: { $expr: { $eq: ['$id', '$$modelId'] } } }, { $project: { searchGrams: 0 } }],
+      as: 'model',
+    })
     // Populate model as value instead of array
     .unwind({ path: '$model' })
   if (requireReviewRole) {

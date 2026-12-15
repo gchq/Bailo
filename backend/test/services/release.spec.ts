@@ -400,10 +400,10 @@ describe('services > release', () => {
     expect(ReleaseModelMock.match).toHaveBeenCalledWith({ modelId: 'modelId' })
     expect(ReleaseModelMock.sort).toHaveBeenCalledWith({ draft: -1, updatedAt: -1 })
     expect(ReleaseModelMock.lookup).toHaveBeenCalledWith({
-      as: 'model',
-      foreignField: 'id',
       from: 'v2_models',
-      localField: 'modelId',
+      let: { modelId: '$modelId' },
+      pipeline: [{ $match: { $expr: { $eq: ['$id', '$$modelId'] } } }, { $project: { searchGrams: 0 } }],
+      as: 'model',
     })
     expect(ReleaseModelMock.append).toHaveBeenCalledWith({
       $set: {
