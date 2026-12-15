@@ -26,7 +26,7 @@ export async function connectToMongoose() {
     await mongoose.connect(getConnectionURI())
     log.info('Connected to Mongoose')
   } catch (error) {
-    log.error({ error }, 'Error')
+    log.error({ error }, 'Unable to connect to Mongoose')
     throw error
   }
 }
