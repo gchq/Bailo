@@ -370,7 +370,6 @@ export default function Marketplace() {
               position: { md: 'sticky' },
               top: { md: stickyTop },
               maxHeight: { md: `calc(100dvh - ${stickyTop}px)` },
-              overflowY: { md: 'auto' },
               // Reserve room for the vertical scrollbar so the fixed-width panel never overflows sideways
               overflowX: { md: 'hidden' },
               scrollbarGutter: { md: 'stable' },
