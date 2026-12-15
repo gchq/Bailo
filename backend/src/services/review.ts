@@ -54,7 +54,14 @@ export async function findReviews(
       $sort: { createdAt: -1 },
     },
 
-    { $lookup: { from: 'v2_models', localField: 'modelId', foreignField: 'id', as: 'model' } },
+    {
+      $lookup: {
+        from: 'v2_models',
+        let: { modelId: '$modelId' },
+        pipeline: [{ $match: { $expr: { $eq: ['$id', '$$modelId'] } } }, { $project: { searchGrams: 0 } }],
+        as: 'model',
+      },
+    },
     { $unwind: { path: '$model' } },
     { $match: { ...(mine && (await findUserInCollaborators(user))) } },
 
@@ -266,7 +273,12 @@ export async function findReviewForResponse(
       })
       .sort({ createdAt: -1 })
       // Populate model entries
-      .lookup({ from: 'v2_models', localField: 'modelId', foreignField: 'id', as: 'model' })
+      .lookup({
+        from: 'v2_models',
+        let: { modelId: '$modelId' },
+        pipeline: [{ $match: { $expr: { $eq: ['$id', '$$modelId'] } } }, { $project: { searchGrams: 0 } }],
+        as: 'model',
+      })
       // Populate model as value instead of array
       .unwind({ path: '$model' })
       .match(await findUserInCollaborators(user))
