@@ -1,8 +1,6 @@
 import Add from '@mui/icons-material/Add'
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import RestartAlt from '@mui/icons-material/RestartAlt'
-import SubjectIcon from '@mui/icons-material/Subject'
-import TitleIcon from '@mui/icons-material/Title'
 import {
   Accordion,
   AccordionDetails,
@@ -14,13 +12,11 @@ import {
   Divider,
   FilledInput,
   FormControl,
-  IconButton,
   InputLabel,
   Paper,
   Stack,
   Tab,
   Tabs,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material'
@@ -100,7 +96,6 @@ export default function Marketplace() {
   const [selectedStates, setSelectedStates] = useState<string[]>([])
   const [selectedTab, setSelectedTab] = useState<EntryKindKeys>(EntryKind.MODEL)
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [titleOnly, setTitleOnly] = useState(false)
   const [isFiltersHidden, setIsFiltersHidden] = useState(!isSmOrLarger)
 
   const availableModelKinds = useMemo(() => {
@@ -128,7 +123,6 @@ export default function Marketplace() {
       organisations: organisationsFromQuery,
       states: statesFromQuery,
       tags: tagsFromQuery,
-      titleOnly: titleOnlyFromQuery,
       kinds: kindsFromQuery,
       users: usersFromQuery,
       roles: rolesFromQuery,
@@ -139,7 +133,6 @@ export default function Marketplace() {
     setSelectedOrganisations(parseQueryArray(organisationsFromQuery))
     setSelectedStates(parseQueryArray(statesFromQuery))
     setSelectedTags(parseQueryArray(tagsFromQuery))
-    setTitleOnly(titleOnlyFromQuery === 'true')
     setUpdatedUsers(parseQueryArray(usersFromQuery).map((user) => fromEntity(user)))
     setSelectedRoles(parseQueryArray(rolesFromQuery))
     if (kindsFromQuery) {
@@ -167,7 +160,6 @@ export default function Marketplace() {
     peers: selectedPeers,
     search: searchFilter,
     users: updatedUsers.map((user) => toEntity(user.kind, user.id)),
-    titleOnly,
     sort,
   }
 
@@ -298,11 +290,6 @@ export default function Marketplace() {
     [updateQueryParams],
   )
 
-  const handleChangeTitleOnly = useCallback(() => {
-    setTitleOnly(!titleOnly)
-    updateQueryParams('titleOnly', (!titleOnly).toString())
-  }, [updateQueryParams, titleOnly])
-
   const handleResetFilters = useCallback(() => {
     setSelectedOrganisations([])
     setSelectedTags([])
@@ -311,7 +298,6 @@ export default function Marketplace() {
     setSelectedPeers([])
     setUpdatedUsers([])
     setFilter('')
-    setTitleOnly(false)
     setSelectedKinds(availableModelKinds)
     router.replace('/', undefined, { shallow: true })
   }, [availableModelKinds, router])
@@ -415,9 +401,7 @@ export default function Marketplace() {
                       }}
                       variant='filled'
                     >
-                      <InputLabel htmlFor='entry-filter-input'>
-                        {titleOnly ? 'Search by name' : 'Search by full text'}
-                      </InputLabel>
+                      <InputLabel htmlFor='entry-filter-input'>Search...</InputLabel>
                       <FilledInput
                         sx={{
                           flex: 1,
@@ -434,18 +418,6 @@ export default function Marketplace() {
                           'aria-describedby': isFilterTooShort ? 'entry-filter-length-error' : undefined,
                         }}
                         onChange={handleFilterChange}
-                        endAdornment={
-                          <Tooltip title={titleOnly ? 'Name' : 'Full Text'}>
-                            <IconButton
-                              aria-label='Search names only'
-                              aria-pressed={titleOnly}
-                              onClick={handleChangeTitleOnly}
-                              color='primary'
-                            >
-                              {titleOnly ? <TitleIcon /> : <SubjectIcon />}
-                            </IconButton>
-                          </Tooltip>
-                        }
                       />
                       {isFilterTooShort && (
                         <Typography variant='caption' color='error' id='entry-filter-length-error'>
@@ -608,9 +580,9 @@ export default function Marketplace() {
                 sx={{
                   borderBottom: 1,
                   borderColor: 'divider',
-                  // Keep the tabs in view below the fixed top bar while the results scroll
-                  position: 'sticky',
-                  top: { xs: 56 + (uiConfig.banner.enabled ? 32 : 0), sm: topBarBottom },
+                  // Stick level with the Create button in the filters column; mobile stacks the columns, so no sticking there
+                  position: { md: 'sticky' },
+                  top: { md: stickyTop },
                   zIndex: 1,
                   bgcolor: 'background.paper',
                 }}
