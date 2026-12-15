@@ -1,19 +1,30 @@
 import dayjs, { type Dayjs } from '@dayjs'
-import { Container, Stack, TableCell, Typography } from '@mui/material'
+import { Box, Button, Container, Stack, TableCell, Typography } from '@mui/material'
 import { BarChart } from '@mui/x-charts/BarChart'
-import { useGetDeploymentAssessmentMetrics } from 'actions/metrics'
+import { type DeploymentAssessmentMetricsFilters, useGetDeploymentAssessmentMetrics } from 'actions/metrics'
+import { useGetSchemas } from 'actions/schema'
 import { useState } from 'react'
+import DeploymentModelFilter from 'src/common/DeploymentModelFilter'
+import { dnToEntity } from 'src/common/EntityAutocomplete'
+import EntityAutocompleteFilter from 'src/common/EntityAutocompleteFilter'
+import { FilterMenuButton } from 'src/common/FilterMenuButton'
 import renderQueryState from 'src/common/renderQueryState'
 import UserDisplay from 'src/common/UserDisplay'
 import Link from 'src/Link'
 import { metricsBarChartStyle } from 'src/metrics/components/MetricsBarChart'
 import { type CellRenderFunction, MetricsBreakdownTable } from 'src/metrics/components/MetricsBreakdownTable'
 import { MonthlyUploadsSelector } from 'src/metrics/components/MonthlyUploadsSelector'
-import { type DeploymentAssessmentSummary } from 'types/types'
+import { type DeploymentAssessmentSummary, SchemaKind } from 'types/types'
 import { formatDateString } from 'utils/dateUtils'
-import { countByCreatedMonth, dateFormat } from 'utils/metricsUtils'
+import { countByCreatedMonth, dateFormat, filterSelectTypes } from 'utils/metricsUtils'
 
 const headers = ['Name', 'Date Created', 'Deployment Risk Owner', 'Draft Status']
+
+const statusOptions = [
+  { value: filterSelectTypes.ALL, label: filterSelectTypes.ALL },
+  { value: 'draft', label: 'Draft' },
+  { value: 'published', label: 'Published' },
+]
 
 type DARowType = Pick<DeploymentAssessmentSummary, 'id' | 'draft' | 'name' | 'createdAt' | 'owner'>
 
@@ -46,12 +57,24 @@ const tableRowFormat: CellRenderFunction<DARowType>[] = [
 ]
 
 export default function DeploymentAssessmentMetrics() {
-  const { deploymentAssessmentMetrics, isDeploymentAssessmentMetricsLoading, isDeploymentAssessmentMetricsError } =
-    useGetDeploymentAssessmentMetrics()
-  const [startDate, setStartDate] = useState<Dayjs | null>(dayjs().subtract(1, 'year'))
-  const [endDate, setEndDate] = useState<Dayjs | null>(dayjs())
+  // Local state, not useDeploymentAssessmentFilters: that hook writes to the /deployment-assessments URL
+  const [filters, setFilters] = useState<DeploymentAssessmentMetricsFilters>({})
+  const updateFilters = (updates: DeploymentAssessmentMetricsFilters) =>
+    setFilters((current) => ({ ...current, ...updates }))
+  const [createdAfter, setCreatedAfter] = useState<Dayjs | null>(dayjs().subtract(1, 'year'))
+  const [createdBefore, setCreatedBefore] = useState<Dayjs | null>(dayjs())
 
-  const queryState = renderQueryState([isDeploymentAssessmentMetricsError], isDeploymentAssessmentMetricsLoading)
+  const dateFilters: DeploymentAssessmentMetricsFilters = {
+    createdAfter: createdAfter?.startOf('month').format('YYYY-MM-DD'),
+    createdBefore: createdBefore?.endOf('month').format('YYYY-MM-DD'),
+  }
+  const { deploymentAssessmentMetrics, isDeploymentAssessmentMetricsLoading, isDeploymentAssessmentMetricsError } =
+    useGetDeploymentAssessmentMetrics({ ...filters, ...dateFilters })
+  const { schemas, isSchemasLoading, isSchemasError } = useGetSchemas(SchemaKind.DEPLOYMENT_ASSESSMENT)
+
+  const status = filters.draft === undefined ? filterSelectTypes.ALL : filters.draft ? 'draft' : 'published'
+  const count = deploymentAssessmentMetrics.length
+  const queryState = renderQueryState([isDeploymentAssessmentMetricsError, isSchemasError], isSchemasLoading)
 
   if (queryState) {
     return queryState
@@ -62,16 +85,16 @@ export default function DeploymentAssessmentMetrics() {
         <Stack spacing={2}>
           <MonthlyUploadsSelector
             title='Monthly deployment assessments between'
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
+            startDate={createdAfter}
+            endDate={createdBefore}
+            onStartDateChange={setCreatedAfter}
+            onEndDateChange={setCreatedBefore}
           />
           <BarChart
             dataset={countByCreatedMonth(
               deploymentAssessmentMetrics,
-              (startDate ?? dayjs()).format(dateFormat),
-              (endDate ?? dayjs()).format(dateFormat),
+              (createdAfter ?? dayjs()).format(dateFormat),
+              (createdBefore ?? dayjs()).format(dateFormat),
             )}
             xAxis={[{ dataKey: 'label' }]}
             series={[{ dataKey: 'count', label: 'Deployment assessments created' }]}
@@ -81,11 +104,66 @@ export default function DeploymentAssessmentMetrics() {
             {...metricsBarChartStyle.config}
           />
         </Stack>
-        <MetricsBreakdownTable
-          headers={headers}
-          data={deploymentAssessmentMetrics}
-          cellRenderFunctions={tableRowFormat}
-        />
+        <Stack spacing={2}>
+          <Stack direction='row' spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <FilterMenuButton
+              label='Status'
+              options={statusOptions}
+              selectedValue={status}
+              onSelect={(value) =>
+                updateFilters({ draft: value === filterSelectTypes.ALL ? undefined : value === 'draft' })
+              }
+            />
+            <FilterMenuButton
+              label='Schema'
+              options={[
+                { value: filterSelectTypes.ALL, label: filterSelectTypes.ALL },
+                ...schemas.map((schema) => ({ value: schema.id, label: schema.name })),
+              ]}
+              selectedValue={filters.schemaId ?? filterSelectTypes.ALL}
+              onSelect={(value) => updateFilters({ schemaId: value === filterSelectTypes.ALL ? undefined : value })}
+            />
+            <Box sx={{ width: { xs: '100%', sm: 340 } }}>
+              <DeploymentModelFilter
+                selectedModelIds={filters.modelIds ?? []}
+                onChange={(modelIds) => updateFilters({ modelIds })}
+              />
+            </Box>
+            <Box sx={{ width: { xs: '100%', sm: 260 } }}>
+              <EntityAutocompleteFilter
+                label='Deployment Risk Owner'
+                value={filters.riskOwner}
+                onChange={(riskOwner) => updateFilters({ riskOwner })}
+                dataTest='deploymentAssessmentMetricsRiskOwnerFilter'
+              />
+            </Box>
+            <Box sx={{ width: { xs: '100%', sm: 260 } }}>
+              <EntityAutocompleteFilter
+                label='Created by'
+                value={filters.createdBy && `user:${filters.createdBy}`}
+                onChange={(createdBy) => updateFilters({ createdBy: createdBy && dnToEntity(createdBy).id })}
+                dataTest='deploymentAssessmentMetricsCreatedByFilter'
+              />
+            </Box>
+            <Button
+              disabled={Object.values(filters).every((value) => value === undefined || value?.length === 0)}
+              onClick={() => setFilters({})}
+            >
+              Clear filters
+            </Button>
+          </Stack>
+          <Typography variant='body2' color='text.secondary' aria-live='polite'>
+            {isDeploymentAssessmentMetricsLoading
+              ? 'Loading assessments…'
+              : `${count} ${count === 1 ? 'assessment' : 'assessments'}`}
+          </Typography>
+          <MetricsBreakdownTable
+            headers={headers}
+            data={deploymentAssessmentMetrics}
+            isLoading={isDeploymentAssessmentMetricsLoading}
+            cellRenderFunctions={tableRowFormat}
+          />
+        </Stack>
       </Stack>
     </Container>
   )
