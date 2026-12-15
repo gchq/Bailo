@@ -156,10 +156,10 @@ export function useListEntriesInfinite({
   }
 
   const { data, isLoading, isValidating, error, size, setSize } = useSWRInfinite<EntrySearchPage, ErrorInfo>(
-    // The v3 API treats cursor as a page index, not an item offset
+    // Convert the SWR page index into the v3 API's zero-indexed item offset.
     (pageIndex, previousPage: EntrySearchPage | null) =>
       enabled && (!previousPage || previousPage.hasMore)
-        ? `/api/v3/models/search?${qs.stringify({ ...queryParams, cursor: pageIndex })}`
+        ? `/api/v3/models/search?${qs.stringify({ ...queryParams, offset: pageIndex * ENTRY_PAGE_SIZE })}`
         : null,
     fetcher,
   )
