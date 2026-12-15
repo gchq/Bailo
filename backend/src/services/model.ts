@@ -410,7 +410,7 @@ async function searchLocalModels(
     : undefined
 
   const limit = opts.limit ?? null
-  const pageCursor = opts.cursor ?? 0
+  const offset = opts.offset ?? 0
 
   const filters = {
     kind: opts.kind,
@@ -439,9 +439,7 @@ async function searchLocalModels(
     return { models, hasMore: false }
   }
 
-  const pageOffset = pageCursor * limit
-
-  // A cursor keeps MongoDB and Node from materialising every matching model, including ranked search results
+  // A cursor keeps MongoDB and Node from materialising every matching model, including ranked search results.
   const cursor = findModelsCursor(filters)
 
   const models: ModelInterface[] = []
@@ -453,7 +451,7 @@ async function searchLocalModels(
     const authorised = opts.adminAccess ? modelsBatch : modelsBatch.filter((_, i) => auths[i]?.success)
 
     for (const model of authorised) {
-      if (authorisedSeen++ < pageOffset) {
+      if (authorisedSeen++ < offset) {
         continue
       }
       if (models.length === limit) {
