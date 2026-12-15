@@ -271,11 +271,13 @@ describe('registryAuth', () => {
     test.each(['push', 'pull', 'delete', 'list', '*'])('failure > bad modelId $0', async (action) => {
       const name = 'badModelId/fakeImage'
       const modelId = name.split('/')[0]
-      modelMocks.getModelById.mockRejectedValueOnce({})
+      const error = new Error('not found')
+      modelMocks.getModelById.mockRejectedValueOnce(error)
 
       const auth = await checkAccess({ name, actions: [action] } as any, user)
 
       expect(auth).toStrictEqual({ id: modelId, success: false, info: 'ModelId not found.' })
+      expect(rlogMocks.logger.warn).toHaveBeenCalledWith(expect.objectContaining({ err: error }), 'ModelId not found.')
     })
 
     test('failure > incorrect entry type', async () => {
