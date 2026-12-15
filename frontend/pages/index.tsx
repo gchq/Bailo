@@ -148,7 +148,8 @@ export default function Marketplace() {
   const isFilterTooShort = debouncedFilter.length > 0 && debouncedFilter.length < 3
   // shortcut: hardcodes MUI's 64px desktop top bar and the 32px banner, upgrade if either height changes
   const topBarBottom = 64 + (uiConfig.banner.enabled ? 32 : 0)
-  const stickyTop = topBarBottom + 16
+  const stickyGap = 16
+  const stickyTop = topBarBottom + stickyGap
 
   const [sort, setSort] = useState<EntrySortKind>('updatedAt')
 
@@ -585,6 +586,17 @@ export default function Marketplace() {
                   top: { md: stickyTop },
                   zIndex: 1,
                   bgcolor: 'background.paper',
+                  // Paint the gap under the nav bar in the page colour (set in Wrapper.tsx) so rows do not show through it
+                  '&::before': {
+                    content: '""',
+                    display: { xs: 'none', md: 'block' },
+                    position: 'absolute',
+                    top: -stickyGap,
+                    left: 0,
+                    right: 0,
+                    height: stickyGap,
+                    bgcolor: theme.palette.mode === 'light' ? grey[100] : grey[900],
+                  },
                 }}
                 data-test='indexPageTabs'
               >
