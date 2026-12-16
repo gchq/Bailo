@@ -18,6 +18,14 @@ exports[`routes > schema > patchSchema > successfully updates the schema 1`] = `
     "active": false,
     "description": "Test schema description",
     "hidden": false,
+    "jsonSchema": {
+      "properties": {
+        "summary": {
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
     "name": "Test Schema",
     "reviewRoles": [
       "reviewer",

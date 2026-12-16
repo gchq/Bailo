@@ -141,9 +141,9 @@ export default function SchemaListItem({
             >
               Update review roles
             </MenuItem>
-            <Link href={`/schemas/${schema.id}/edit`} underline='none' color='inherit'>
-              <MenuItem component='span'>View/edit form</MenuItem>
-            </Link>
+            <MenuItem component={Link} href={`/schemas/${schema.id}/edit`}>
+              View/edit form
+            </MenuItem>
             <MenuItem onClick={() => onDeleteSchemaClick(schema.id)}>Delete</MenuItem>
           </Menu>
         </Stack>

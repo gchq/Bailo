@@ -24,7 +24,31 @@ export const patchSchemaSchema = z.object({
         .array(z.string())
         .optional()
         .openapi({ example: ['reviewer'] }),
-      jsonSchema: z.record(z.string(), z.unknown()).optional(),
+      jsonSchema: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .openapi({
+          example: {
+            $schema: 'http://json-schema.org/draft-07/schema#',
+            type: 'object',
+            properties: {
+              overview: {
+                title: 'Overview',
+                description: 'Summary of the model functionality.',
+                type: 'object',
+                properties: {
+                  modelSummary: {
+                    title: 'What does the model do?',
+                    description: 'A description of what the model does.',
+                    type: 'string',
+                    minLength: 1,
+                    maxLength: 5000,
+                  },
+                },
+              },
+            },
+          },
+        }),
     })
     .strict(),
 })

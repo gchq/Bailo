@@ -11,6 +11,7 @@ import { useContext, useEffect, useState } from 'react'
 import ConfirmationDialogue from 'src/common/ConfirmationDialogue'
 import Forbidden from 'src/common/Forbidden'
 import Loading from 'src/common/Loading'
+import MarkdownDisplay from 'src/common/MarkdownDisplay'
 import Title from 'src/common/Title'
 import CurrentUserContext from 'src/contexts/currentUserContext'
 import Link from 'src/Link'
@@ -31,6 +32,7 @@ export default function EditSchema() {
   const [successMessage, setSuccessMessage] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [isWarningOpen, setIsWarningOpen] = useState(false)
+  const [warningText, setWarningText] = useState('')
 
   useEffect(() => {
     if (schema) {
@@ -88,7 +90,7 @@ export default function EditSchema() {
       setErrorMessage(await getErrorMessage(response))
     } else {
       setJsonText(JSON.stringify(jsonSchema, null, 2))
-      setSuccessMessage('Schema form and metadata updated.')
+      setSuccessMessage('Schema form updated.')
       await mutateSchema()
     }
     setIsSaving(false)
@@ -104,7 +106,21 @@ export default function EditSchema() {
       jsonSchema as RJSFSchema,
     )
     if (removedQuestions.length > 0 || changedTypes.length > 0) {
+      const warnings = []
       setIsWarningOpen(true)
+      if (removedQuestions.length > 0) {
+        {
+          warnings.push('• A question has been removed')
+        }
+      }
+      if (changedTypes.length > 0) {
+        {
+          warnings.push('• A question has had its type property changed')
+        }
+      }
+      setWarningText(
+        `The following changes could invalidate existing models using this schema: \n\n${warnings.join('\n\n')}\n\n Are you sure you want continue with these changes?`,
+      )
       return
     }
 
@@ -130,7 +146,7 @@ export default function EditSchema() {
                 <Typography variant='h5' component='h1' color='primary'>
                   {schema.name}
                 </Typography>
-                <Typography variant='body2'>Edit the form definition and its metadata as JSON.</Typography>
+                <Typography variant='body2'>Edit the form definition as JSON.</Typography>
               </Box>
               <Button
                 variant='contained'
@@ -147,14 +163,16 @@ export default function EditSchema() {
             <ConfirmationDialogue
               open={isWarningOpen}
               title='Confirm schema changes'
-              dialogMessage='Removing a question or changing its type could invalidate existing models. Are you sure you want to save these changes?'
+              dialogMessage=''
               onCancel={() => setIsWarningOpen(false)}
               onConfirm={() => {
                 setIsWarningOpen(false)
                 void saveSchema()
               }}
               confirmLoading={isSaving}
-            />
+            >
+              <MarkdownDisplay>{warningText}</MarkdownDisplay>
+            </ConfirmationDialogue>
             <MessageAlert message={errorMessage} severity='error' />
             <MessageAlert message={successMessage} severity='success' />
             <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: 'stretch' }}>
