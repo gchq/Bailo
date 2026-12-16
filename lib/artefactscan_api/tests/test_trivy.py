@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import os
-import pathlib
 import stat
 import tarfile
 from http import HTTPStatus
 from io import BytesIO
 from pathlib import Path
-from subprocess import CalledProcessError
+from subprocess import CalledProcessError, TimeoutExpired
 from unittest.mock import Mock, patch
 
 import pytest
@@ -96,6 +95,15 @@ def extract_archive(archive: bytes, target: Path) -> None:
         trivy.safe_extract(tar, str(target))
 
 
+def fake_trivy_sbom(output: bytes) -> Mock:
+    """Mock ``subprocess.run`` so trivy writes ``output`` to its ``--output`` path."""
+
+    def run(args: tuple[str, ...], **_: object) -> None:
+        Path(args[args.index("--output") + 1]).write_bytes(output)
+
+    return Mock(side_effect=run)
+
+
 @pytest.mark.parametrize(
     ("file_name", "file_content"),
     [("deadbeef", EMPTY_CONTENTS)],
@@ -137,10 +145,8 @@ def test_unable_to_extract_tar_file(
     mock_tarfile_istarfile.return_value = True
     mock_tarfile_open.side_effect = tarfile.ReadError
 
-    with patch.object(pathlib.Path, "is_file") as mock_isfile:
-        mock_isfile.return_value = False
-        with pytest.raises(HTTPException) as exception:
-            trivy.scan(UploadFile(BytesIO(EMPTY_CONTENTS), filename=EMPTY_DIGEST), BackgroundTasks([]))
+    with patch.object(trivy, "_refresh_cached_sbom", return_value=False), pytest.raises(HTTPException) as exception:
+        trivy.scan(UploadFile(BytesIO(EMPTY_CONTENTS), filename=EMPTY_DIGEST), BackgroundTasks([]))
 
     assert exception.value.detail.startswith("An error occurred while extracting image layer:")
 
@@ -466,3 +472,126 @@ def test_scan_rejects_traversal_and_cleans_up(tmp_path: Path) -> None:
     assert exception.value.detail == "Invalid tar contents"
     assert not working_dir.exists(), "Tmp directory should be cleaned up when extraction fails"
     assert not (tmp_path / "escape.txt").exists()
+
+
+def test_scan_sbom_removes_output_after_reading(tmp_path: Path) -> None:
+    """The per-request scan output is deleted once it has been read, leaving only the cached SBOM."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path))
+
+    with (
+        patch.object(trivy, "get_settings", return_value=settings),
+        patch("subprocess.run", fake_trivy_sbom(b'{"Results": []}')),
+    ):
+        assert trivy.scan_sbom(EMPTY_DIGEST) == {"Results": []}
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_scan_sbom_removes_output_on_failure(tmp_path: Path) -> None:
+    """The per-request scan output is deleted even when it cannot be parsed."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path))
+
+    with (
+        patch.object(trivy, "get_settings", return_value=settings),
+        patch("subprocess.run", fake_trivy_sbom(b"not json")),
+        pytest.raises(ValueError),
+    ):
+        trivy.scan_sbom(EMPTY_DIGEST)
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_evict_expired_sboms(tmp_path: Path) -> None:
+    """Only cached SBOMs older than the TTL are deleted, and unrelated files in TEMP_DIR are left alone."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path), SBOM_CACHE_TTL_SECONDS=60)
+    expired = tmp_path / f"{'a' * 64}-master.json"
+    fresh = tmp_path / f"{'b' * 64}-master.json"
+    unrelated = tmp_path / "other-master.json"
+    for path in (expired, fresh, unrelated):
+        path.write_text("{}")
+    for path in (expired, unrelated):
+        os.utime(path, (0, 0))
+
+    with patch.object(trivy, "get_settings", return_value=settings):
+        trivy.evict_expired_sboms()
+
+    assert not expired.exists()
+    assert fresh.exists()
+    assert unrelated.exists()
+
+
+def test_scan_cache_hit_refreshes_cached_sbom(tmp_path: Path) -> None:
+    """A cache hit skips extraction and marks the cached SBOM as recently used so it is not evicted."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path), SBOM_CACHE_TTL_SECONDS=60)
+    cached_sbom = tmp_path / f"{EMPTY_DIGEST}-master.json"
+    cached_sbom.write_text("{}")
+    os.utime(cached_sbom, (0, 0))
+
+    with (
+        patch.object(trivy, "get_settings", return_value=settings),
+        patch.object(trivy, "_read_next_update", return_value=None),
+        patch.object(trivy, "create_sbom") as mock_create_sbom,
+        patch.object(trivy, "scan_sbom", return_value={}),
+    ):
+        trivy.scan(UploadFile(BytesIO(EMPTY_CONTENTS), filename=EMPTY_DIGEST), BackgroundTasks([]))
+        trivy.evict_expired_sboms()
+
+    mock_create_sbom.assert_not_called()
+    assert cached_sbom.exists()
+
+
+def test_scan_cache_miss_schedules_eviction(tmp_path: Path) -> None:
+    """A cache miss schedules eviction of expired cached SBOMs after the response."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path))
+    background_tasks = BackgroundTasks([])
+
+    with (
+        patch.object(trivy, "get_settings", return_value=settings),
+        patch.object(trivy, "_read_next_update", return_value=None),
+        patch.object(trivy, "mkdtemp", return_value=str(tmp_path / "working")),
+        patch.object(trivy, "create_sbom") as mock_create_sbom,
+        patch.object(trivy, "scan_sbom", return_value={}),
+    ):
+        trivy.scan(UploadFile(BytesIO(EMPTY_CONTENTS), filename=EMPTY_DIGEST), background_tasks)
+
+    mock_create_sbom.assert_called_once()
+    assert trivy.evict_expired_sboms in [task.func for task in background_tasks.tasks]
+
+
+def test_create_sbom_caches_output_on_success(tmp_path: Path) -> None:
+    """A successful run moves the SBOM into the cache and leaves no temporary file behind."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path))
+
+    with (
+        patch.object(trivy, "get_settings", return_value=settings),
+        patch("subprocess.run", fake_trivy_sbom(b"{}")),
+    ):
+        trivy.create_sbom("rootfs", EMPTY_DIGEST)
+
+    assert [path.name for path in tmp_path.iterdir()] == [f"{EMPTY_DIGEST}-master.json"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [TimeoutExpired("trivy", 1), CalledProcessError(1, "trivy")],
+)
+def test_create_sbom_does_not_cache_partial_output(tmp_path: Path, error: Exception) -> None:
+    """A run that fails after writing some output must not leave a partial SBOM that later scans treat as cached."""
+    settings = trivy.Settings(TEMP_DIR=str(tmp_path))
+    mock_run = fake_trivy_sbom(b'{"partial')
+    write_partial_output = mock_run.side_effect
+
+    def fail_after_writing(args: tuple[str, ...], **kwargs: object) -> None:
+        write_partial_output(args, **kwargs)
+        raise error
+
+    mock_run.side_effect = fail_after_writing
+
+    with (
+        patch.object(trivy, "get_settings", return_value=settings),
+        patch("subprocess.run", mock_run),
+        pytest.raises(HTTPException),
+    ):
+        trivy.create_sbom("rootfs", EMPTY_DIGEST)
+
+    assert list(tmp_path.iterdir()) == []
