@@ -24,6 +24,7 @@ export const patchSchemaSchema = z.object({
         .array(z.string())
         .optional()
         .openapi({ example: ['reviewer'] }),
+      jsonSchema: z.record(z.string(), z.unknown()).optional(),
     })
     .strict(),
 })

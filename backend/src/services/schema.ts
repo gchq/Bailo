@@ -268,7 +268,7 @@ export async function createSchema(user: UserInterface, schema: Partial<SchemaIn
 }
 
 export type UpdateSchemaParams = Partial<
-  Pick<SchemaInterface, 'active' | 'hidden' | 'name' | 'description' | 'reviewRoles'>
+  Pick<SchemaInterface, 'active' | 'hidden' | 'name' | 'description' | 'reviewRoles' | 'jsonSchema'>
 >
 
 export async function updateSchema(user: UserInterface, schemaId: string, diff: UpdateSchemaParams) {
