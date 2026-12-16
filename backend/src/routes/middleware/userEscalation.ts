@@ -20,7 +20,7 @@ export const BAILO_ID_HEADER = 'x-bailo-id'
 export const isAuthorisedToEscalate = (userId: string, instanceId: string): boolean => {
   const peer = config.federation.peers[instanceId]
   if (!peer) {
-    log.warn(`${instanceId} is not a known Bailo instance, please update the config if it is missing.`)
+    log.warn({ instanceId }, 'Not a known Bailo instance, please update the config if it is missing.')
     return false
   }
 
@@ -28,7 +28,7 @@ export const isAuthorisedToEscalate = (userId: string, instanceId: string): bool
   const isAuthorised = allowedUsers.includes(userId)
 
   if (!isAuthorised) {
-    log.warn(`The system user ${userId} is not in the allow list under instance ${instanceId}.`)
+    log.warn({ userId, instanceId }, 'The system user is not in the allow list for this instance.')
     return false
   }
 

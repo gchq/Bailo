@@ -248,8 +248,8 @@ export async function checkAccess(access: Access, user: UserInterface, admin?: b
   let model: ModelDoc
   try {
     model = await getModelById(user, modelId)
-  } catch (e) {
-    log.warn({ userDn: user.dn, access, e }, 'ModelId not found.')
+  } catch (err) {
+    log.warn({ userDn: user.dn, access, err }, 'ModelId not found.')
     return { id: modelId, success: false, info: 'ModelId not found.' }
   }
 

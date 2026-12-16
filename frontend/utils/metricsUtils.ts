@@ -1,7 +1,28 @@
 import { type PieChartData } from 'src/metrics/components/MetricsPieChart'
 import { type SchemaInterface } from 'types/types'
+import { formatDateStringAsMonthAndYear, utcDate } from 'utils/dateUtils'
 
 export const dateFormat = 'YYYY-MM'
+
+/** Counts items per UTC creation month for every month from startMonth to endMonth (both 'YYYY-MM', inclusive). */
+export function countByCreatedMonth(
+  items: { createdAt: string }[],
+  startMonth: string,
+  endMonth: string,
+): { month: string; label: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const item of items) {
+    const month = utcDate(item.createdAt).format(dateFormat)
+    counts.set(month, (counts.get(month) ?? 0) + 1)
+  }
+  const end = utcDate(endMonth)
+  const result: { month: string; label: string; count: number }[] = []
+  for (let current = utcDate(startMonth); !current.isAfter(end); current = current.add(1, 'month')) {
+    const month = current.format(dateFormat)
+    result.push({ month, label: formatDateStringAsMonthAndYear(month), count: counts.get(month) ?? 0 })
+  }
+  return result
+}
 
 export const filterSelectTypes = {
   ALL: 'All',

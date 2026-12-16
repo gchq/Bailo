@@ -877,7 +877,10 @@ export async function getCurrentUserPermissionsByModel(
   }
 }
 
-export async function getModelSystemRoles(user: UserInterface, model: ModelInterface): Promise<string[]> {
+export async function getModelSystemRoles(
+  user: UserInterface,
+  model: Pick<ModelInterface, 'collaborators'>,
+): Promise<string[]> {
   const entities = await authentication.getEntities(user)
   const normalisedEntities = entities.map((entity) => entity.toLowerCase())
 

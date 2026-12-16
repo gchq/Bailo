@@ -43,17 +43,22 @@ export async function expressErrorHandler(
   res: Response,
   _next: NextFunction,
 ): Promise<void> {
+  // `req.log` is missing if the error was thrown before the request logger ran
+  const requestLog = req.log || log
+
   if (isBodyParserError(err)) {
     // Log the request with the parser message, which is still returned to the caller
-    err = GenericError(err.status, err.message, { method: req.method, url: req.url }, log)
+    err = GenericError(err.status, err.message, { method: req.method, url: req.url })
   }
 
   if (bailoErrorGuard(err)) {
-    const logger = err.logger || req.log
+    const logger = err.logger || requestLog
+    // Client errors are expected, so only server errors are logged at error level
+    const level = err.code >= 500 ? 'error' : 'warn'
     if (err.context) {
-      logger.warn(err.context, err.message)
+      logger[level](err.context, err.message)
     } else {
-      logger.warn(err.message)
+      logger[level](err.message)
     }
 
     delete err.context?.internal
@@ -69,7 +74,7 @@ export async function expressErrorHandler(
     })
     return
   } else if (Error.isError(err)) {
-    log.warn(
+    requestLog.error(
       { err: { name: err.name, stack: err.stack } },
       'Generic Javascript error found, returning generic error to user.',
     )
@@ -82,6 +87,6 @@ export async function expressErrorHandler(
     })
     return
   }
-  log.error({ err }, 'Unknown error format was found, returning generic error to user.')
+  requestLog.error({ err }, 'Unknown error format was found, returning generic error to user.')
   throw err
 }

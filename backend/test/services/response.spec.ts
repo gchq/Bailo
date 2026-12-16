@@ -317,7 +317,7 @@ describe('services > response', () => {
   })
 
   test('respondToReview > unable to send notification due to missing access request ID', async () => {
-    reviewMock.findReviewForResponse.mockReturnValueOnce({ kind: 'access' } as any)
+    reviewMock.findReviewForResponse.mockReturnValueOnce({ id: 'reviewId', modelId: 'abc', kind: 'access' } as any)
     await respondToReview(
       user,
       'modelId',
@@ -331,7 +331,7 @@ describe('services > response', () => {
     )
 
     expect(logMock.error).toHaveBeenCalledWith(
-      { review: { kind: 'access' } },
+      { reviewId: 'reviewId', modelId: 'abc', kind: 'access' },
       'Unable to send notification for review response. Cannot find access request ID.',
     )
   })
@@ -357,6 +357,10 @@ describe('services > response', () => {
     expect(accessRequestServiceMock.getAccessRequestById).toHaveBeenCalledOnce()
     expect(mockWebhookService.dispatchWebhooks).toHaveBeenCalledOnce()
     expect(logMock.warn).toHaveBeenCalledOnce()
+    expect(logMock.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'failed to send', modelId: 'abc', accessRequestId: 'cba' }),
+      'Error when notifying collaborators about review response.',
+    )
   })
 
   test('respondToReview > log when failed to send release response notification', async () => {
@@ -384,10 +388,14 @@ describe('services > response', () => {
     expect(releaseServiceMock.getReleaseBySemver).toHaveBeenCalledOnce()
     expect(mockWebhookService.dispatchWebhooks).toHaveBeenCalledOnce()
     expect(logMock.warn).toHaveBeenCalledOnce()
+    expect(logMock.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'failed to send', semver: expect.any(String) }),
+      'Error when notifying collaborators about review response.',
+    )
   })
 
   test('respondToReview > missing semver', async () => {
-    reviewMock.findReviewForResponse.mockReturnValueOnce({ kind: 'release' } as any)
+    reviewMock.findReviewForResponse.mockReturnValueOnce({ id: 'reviewId', modelId: 'abc', kind: 'release' } as any)
     await respondToReview(
       user,
       'modelId',
@@ -401,9 +409,7 @@ describe('services > response', () => {
     )
 
     expect(logMock.error).toHaveBeenCalledWith(
-      {
-        review: { kind: 'release' },
-      },
+      { reviewId: 'reviewId', modelId: 'abc', kind: 'release' },
       'Unable to send notification for review response. Cannot find semver.',
     )
   })

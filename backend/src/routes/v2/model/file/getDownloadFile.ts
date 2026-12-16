@@ -172,7 +172,7 @@ export const getDownloadFile = [
         res.destroy(err as Error)
       }
 
-      log.error({ error })
+      log.error({ err, fileId, modelId: params.modelId }, 'Error occurred whilst streaming file.')
     })
 
     // Commit headers only when first byte is about to flow
