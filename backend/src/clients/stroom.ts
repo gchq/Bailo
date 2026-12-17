@@ -2,10 +2,26 @@ import { PassThrough, Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import zlib from 'node:zlib'
 
-import { getHttpsDispatcher } from '../services/http.js'
+import { checkHttpReachable, getHttpsDispatcher } from '../services/http.js'
 import log from '../services/log.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { GenericError, toBailoError } from '../utils/error.js'
+
+export async function pingStroom(signal?: AbortSignal) {
+  await checkHttpReachable(config.stroom.url, {
+    signal,
+    dispatcher: getHttpsDispatcher({ rejectUnauthorized: config.stroom.rejectUnauthorized }),
+  })
+}
+
+export const stroomServiceCheck = {
+  id: 'stroom',
+  name: 'STROOM',
+  category: 'Audit',
+  isEnabled: () => config.connectors.audit.kind === 'stroom' && config.stroom.sendEvents,
+  check: pingStroom,
+} satisfies ServiceCheck
 
 export async function sendEvents(events: string) {
   const controller = new AbortController()

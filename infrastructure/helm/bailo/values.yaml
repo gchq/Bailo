@@ -428,6 +428,10 @@ artefactscan:
     # TRIVY_DB_INSECURE: false
     # TRIVY_DB_HOSTNAME: ghcr.io
 
+serviceStatus:
+  cacheTtlSeconds: 30
+  checkTimeoutMs: 5000
+
 llm:
   endpoint: ''
   model: ''

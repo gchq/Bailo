@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { getGroupMembership, listUsers } from '../../src/clients/cognito.js'
+import { cognitoServiceCheck, getGroupMembership, listUsers } from '../../src/clients/cognito.js'
 import config, { type Config } from '../../src/utils/config.js'
 import { setTestConfig } from '../testUtils/setupTestConfig.js'
 
@@ -16,6 +16,9 @@ const cognitoMock = vi.hoisted(() => {
       return { send }
     }),
     ListUsersInGroupCommand: vi.fn(function () {
+      return {}
+    }),
+    DescribeUserPoolCommand: vi.fn(function () {
       return {}
     }),
   }
@@ -117,5 +120,23 @@ describe('clients > cognito', () => {
     const results = await getGroupMembership('group1')
 
     expect(results).toStrictEqual([])
+  })
+
+  test('cognitoServiceCheck > enabled only with the oauth authentication connector', () => {
+    setTestConfig({ connectors: { authentication: { kind: 'silly' } } })
+    expect(cognitoServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ connectors: { authentication: { kind: 'oauth' } } })
+    expect(cognitoServiceCheck.isEnabled()).toBe(true)
+  })
+
+  test('cognitoServiceCheck > describes the user pool', async () => {
+    const signal = new AbortController().signal
+    cognitoMock.send.mockResolvedValueOnce({})
+
+    await cognitoServiceCheck.check(signal)
+
+    expect(cognitoMock.DescribeUserPoolCommand).toHaveBeenCalledWith({ UserPoolId: 'email' })
+    expect(cognitoMock.send).toHaveBeenCalledWith(expect.anything(), { abortSignal: signal })
   })
 })

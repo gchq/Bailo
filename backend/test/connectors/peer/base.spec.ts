@@ -118,4 +118,26 @@ describe('BasePeerConnector', () => {
 
     expect(httpService.getHttpsDispatcher).toHaveBeenCalledWith({ proxy: undefined })
   })
+
+  it('getServiceChecks passes when the peer responds', async () => {
+    const [check] = connector.getServiceChecks()
+
+    expect(check).toMatchObject({ id: 'peer-testId', name: 'Test', category: 'Federation' })
+    expect(check.isEnabled()).toBe(true)
+    await expect(check.check(new AbortController().signal)).resolves.toBeUndefined()
+  })
+
+  it('getServiceChecks fails when the peer does not respond', async () => {
+    vi.spyOn(connector, 'getPeerStatus').mockResolvedValue({ ping: '' })
+
+    const [check] = connector.getServiceChecks()
+
+    await expect(check.check(new AbortController().signal)).rejects.toThrow('Peer did not respond to the status check.')
+  })
+
+  it('getServiceChecks is disabled for a disabled peer', () => {
+    const disabled = new DummyConnector('disabledId', { ...defaultConfig, state: FederationState.DISABLED })
+
+    expect(disabled.getServiceChecks()[0].isEnabled()).toBe(false)
+  })
 })

@@ -1,24 +1,44 @@
 import { DescribeKeyCommand, KMSClient, SignCommand, type SignCommandOutput } from '@aws-sdk/client-kms'
 
+import { type ServiceCheck } from '../types/types.js'
 import config from '../utils/config.js'
 import { InternalError } from '../utils/error.js'
 
 const uint8ArrayFromHexString = (hexstring) =>
   Uint8Array.from(hexstring.match(/.{1,2}/g).map((byte) => parseInt(byte, 16)))
 
-export async function sign(hash: string) {
-  const keyId = config.modelMirror.export.kmsSignature.keyId
+function getKmsClient() {
   const clientConfig = config.modelMirror.export.kmsSignature.KMSClient
-  const client = new KMSClient({
+  return new KMSClient({
     ...(clientConfig.credentials?.accessKeyId &&
       clientConfig.credentials?.secretAccessKey && {
         credentials: { ...clientConfig.credentials },
         region: clientConfig.region,
       }),
   })
+}
 
-  const describeKeyCommand = new DescribeKeyCommand({ KeyId: keyId })
-  const keyResponse = await client.send(describeKeyCommand)
+export async function describeKey(client: KMSClient = getKmsClient(), signal?: AbortSignal) {
+  return client.send(new DescribeKeyCommand({ KeyId: config.modelMirror.export.kmsSignature.keyId }), {
+    abortSignal: signal,
+  })
+}
+
+export const kmsServiceCheck = {
+  id: 'kms',
+  name: 'KMS signing key',
+  category: 'Integrations',
+  isEnabled: () => config.modelMirror.export.kmsSignature.enabled,
+  check: async (signal) => {
+    await describeKey(undefined, signal)
+  },
+} satisfies ServiceCheck
+
+export async function sign(hash: string) {
+  const keyId = config.modelMirror.export.kmsSignature.keyId
+  const client = getKmsClient()
+
+  const keyResponse = await describeKey(client)
   if (!keyResponse.KeyMetadata || !keyResponse.KeyMetadata.SigningAlgorithms) {
     throw InternalError('Cannot get key information.', { response: keyResponse })
   }
