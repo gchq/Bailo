@@ -106,7 +106,7 @@ export default function EditSchema() {
       jsonSchema as RJSFSchema,
     )
     if (removedQuestions.length > 0 || changedTypes.length > 0) {
-      const warnings = []
+      const warnings: string[] = []
       setIsWarningOpen(true)
       if (removedQuestions.length > 0) {
         {
