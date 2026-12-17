@@ -560,6 +560,32 @@ describe('services > model', () => {
       expect(result.hasMore).toBe(true)
     })
 
+    test('does not lose results trimmed from an earlier federated page', async () => {
+      mockDatedLocalModels([
+        { id: 'local-1', updatedAt: '2026-06-04' },
+        { id: 'local-2', updatedAt: '2026-06-03' },
+      ])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [
+            { id: 'peer-1', updatedAt: '2026-06-02' },
+            { id: 'peer-2', updatedAt: '2026-06-01' },
+          ],
+          hasMore: false,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], offset: 2, limit: 2 })
+
+      // Every source is read from the start so the page is cut from the combined ordering
+      expect(peerMocks.searchEntries).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ offset: 0, limit: 4 }),
+      )
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer-1', 'peer-2'])
+      expect(result.hasMore).toBe(false)
+    })
+
     test('does not add hasMore for an unbounded peer search', async () => {
       peerMocks.searchEntries.mockResolvedValueOnce([
         {

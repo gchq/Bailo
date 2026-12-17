@@ -13,6 +13,20 @@ const emptyPing: SystemStatus = {
   ping: '',
 }
 
+// Matches the maximum page size accepted by the v3 search route
+const peerSearchPageLimit = 100
+
+function searchPath(query: URLSearchParams, offset: number | undefined, limit: number | null | undefined) {
+  const pageQuery = new URLSearchParams(query)
+  if (offset !== undefined) {
+    pageQuery.append('offset', offset.toString())
+  }
+  if (limit !== undefined && limit !== null) {
+    pageQuery.append('limit', limit.toString())
+  }
+  return `/models/search?${pageQuery.toString()}`
+}
+
 export class BailoPeerConnector extends BasePeerConnector {
   init() {
     return Promise.resolve(true)
@@ -41,18 +55,21 @@ export class BailoPeerConnector extends BasePeerConnector {
     if (opts.sort) {
       query.append('sort', opts.sort)
     }
-    if (opts.offset !== undefined) {
-      query.append('offset', opts.offset.toString())
-    }
-    if (opts.limit !== undefined && opts.limit !== null) {
-      query.append('limit', opts.limit.toString())
-    }
 
-    const path = `/models/search?${query.toString()}`
-    const results = await this.request<EntrySearchResultWithErrors>(`/api/v3${path}`, user).catch((err) => {
-      // Older Bailo peers have no v3 search route; v2 ignores sort/offset/limit and never returns hasMore
+    const results = await this.searchV3(user, query, opts.offset, opts.limit).catch(async (err) => {
+      // Older Bailo peers have no v3 search route, and v2 ignores sort, offset and limit
       if (err.context?.status === 404) {
-        return this.request<EntrySearchResultWithErrors>(`/api/v2${path}`, user)
+        const v2Results = await this.request<EntrySearchResultWithErrors>(
+          `/api/v2${searchPath(query, opts.offset, opts.limit)}`,
+          user,
+        )
+        const start = opts.offset ?? 0
+        const end = opts.limit === undefined || opts.limit === null ? undefined : start + opts.limit
+        return {
+          ...v2Results,
+          models: v2Results.models.slice(start, end),
+          hasMore: end === undefined ? undefined : v2Results.models.length > end,
+        }
       }
       throw err
     })
@@ -65,6 +82,35 @@ export class BailoPeerConnector extends BasePeerConnector {
       errors: results.errors,
       hasMore: results.hasMore,
     }
+  }
+
+  private async searchV3(
+    user: UserInterface,
+    query: URLSearchParams,
+    offset: number | undefined,
+    limit: number | null | undefined,
+  ): Promise<EntrySearchResultWithErrors> {
+    const results: EntrySearchResultWithErrors = { models: [] }
+    let pageOffset = offset
+
+    do {
+      const pageLimit =
+        limit === undefined || limit === null ? limit : Math.min(limit - results.models.length, peerSearchPageLimit)
+      const page = await this.request<EntrySearchResultWithErrors>(
+        `/api/v3${searchPath(query, pageOffset, pageLimit)}`,
+        user,
+      )
+      results.models.push(...page.models)
+      results.errors = page.errors ? { ...results.errors, ...page.errors } : results.errors
+      results.hasMore = page.hasMore
+      pageOffset = (pageOffset ?? 0) + page.models.length
+
+      if (page.models.length === 0 || page.models.length !== pageLimit) {
+        break
+      }
+    } while (limit !== undefined && limit !== null && results.hasMore && results.models.length < limit)
+
+    return results
   }
 
   async getPeerStatus(): Promise<SystemStatus> {
