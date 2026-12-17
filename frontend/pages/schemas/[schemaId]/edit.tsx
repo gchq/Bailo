@@ -2,9 +2,7 @@ import ArrowBack from '@mui/icons-material/ArrowBack'
 import Restore from '@mui/icons-material/Restore'
 import Save from '@mui/icons-material/Save'
 import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material'
-import Form from '@rjsf/mui'
 import { type RJSFSchema } from '@rjsf/utils'
-import validator from '@rjsf/validator-ajv8'
 import { patchSchema, useGetSchema } from 'actions/schema'
 import { useRouter } from 'next/router'
 import { useContext, useEffect, useState } from 'react'
@@ -14,9 +12,12 @@ import Loading from 'src/common/Loading'
 import MarkdownDisplay from 'src/common/MarkdownDisplay'
 import Title from 'src/common/Title'
 import CurrentUserContext from 'src/contexts/currentUserContext'
+import JsonSchemaForm from 'src/Form/JsonSchemaForm'
 import Link from 'src/Link'
 import MessageAlert from 'src/MessageAlert'
+import { type SplitSchemaNoRender } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
+import { getStepsFromSchema } from 'utils/formUtils'
 import { hasSystemRole, PageRequiredRoles } from 'utils/roles'
 import { getSchemaDestructiveChanges } from 'utils/schemaUtils'
 
@@ -27,6 +28,7 @@ export default function EditSchema() {
   const { schema, isSchemaLoading, isSchemaError, mutateSchema } = useGetSchema(schemaId, undefined, true)
   const [jsonText, setJsonText] = useState('')
   const [jsonSchema, setJsonSchema] = useState<Record<string, unknown> | null>(null)
+  const [splitSchema, setSplitSchema] = useState<SplitSchemaNoRender>({ reference: '', steps: [] })
   const [errorMessage, setErrorMessage] = useState('')
   const [jsonErrorMessage, setJsonErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -40,6 +42,19 @@ export default function EditSchema() {
       setJsonSchema(schema.jsonSchema as Record<string, unknown>)
     }
   }, [schema])
+
+  useEffect(() => {
+    if (!schema || !jsonSchema) {
+      setSplitSchema({ reference: '', steps: [] })
+      return
+    }
+
+    const steps = getStepsFromSchema({ ...schema, jsonSchema }, {}, [])
+    for (const step of steps) {
+      step.steps = steps
+    }
+    setSplitSchema({ reference: schema.id, steps })
+  }, [schema, jsonSchema])
 
   if (!hasSystemRole(currentUser, PageRequiredRoles.admin)) {
     return <Forbidden errorMessage='Only administrators can view this page.' />
@@ -231,9 +246,7 @@ export default function EditSchema() {
                     Form preview
                   </Typography>
                   {jsonSchema ? (
-                    <Form schema={jsonSchema} validator={validator} liveValidate={false}>
-                      <></>
-                    </Form>
+                    <JsonSchemaForm splitSchema={splitSchema} setSplitSchema={setSplitSchema} liveValidation={false} />
                   ) : (
                     <Typography color='text.secondary'>Enter valid JSON to preview the form.</Typography>
                   )}
