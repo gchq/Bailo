@@ -24,7 +24,7 @@ export default function EditSchema() {
   const router = useRouter()
   const currentUser = useContext(CurrentUserContext)
   const schemaId = typeof router.query.schemaId === 'string' ? router.query.schemaId : ''
-  const { schema, isSchemaLoading, isSchemaError, mutateSchema } = useGetSchema(schemaId)
+  const { schema, isSchemaLoading, isSchemaError, mutateSchema } = useGetSchema(schemaId, undefined, true)
   const [jsonText, setJsonText] = useState('')
   const [jsonSchema, setJsonSchema] = useState<Record<string, unknown> | null>(null)
   const [errorMessage, setErrorMessage] = useState('')

@@ -156,6 +156,18 @@ export async function getSchemaById(schemaId: string, modelState?: string): Prom
   return schemaObject
 }
 
+export async function getRawSchemaById(schemaId: string): Promise<SchemaInterface> {
+  const schema = await SchemaModel.findOne({
+    id: schemaId,
+  })
+
+  if (!schema) {
+    throw NotFound(`The requested schema was not found.`, { schemaId })
+  }
+
+  return schema
+}
+
 function addToParentRequired(
   pointer: string,
   modifiedSchemas: WeakSet<object>,

@@ -10,6 +10,7 @@ vi.mock('../../../src/connectors/audit/index.js')
 const mockSchemaService = vi.hoisted(() => {
   return {
     addDefaultSchemas: vi.fn(),
+    getRawSchemaById: vi.fn(),
     getSchemaById: vi.fn(),
   }
 })
@@ -31,6 +32,24 @@ describe('routes > schema > getSchema', () => {
     expect(res.statusCode).toBe(200)
     expect(audit.onViewSchema).toHaveBeenCalled()
     expect(audit.onViewSchema.mock.calls.at(0)?.at(1)).toMatchSnapshot()
+  })
+
+  test('returns only the raw JSON schema when requested', async () => {
+    const rawSchema = { type: 'object', properties: { state: { type: 'string' } } }
+    const schema = { ...testModelSchema, jsonSchema: rawSchema }
+    mockSchemaService.getRawSchemaById.mockReturnValueOnce(schema)
+
+    const res = await testGet(`/api/v2/schema/${testModelSchema.id}?raw=true`)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.schema).toEqual({
+      ...schema,
+      createdAt: schema.createdAt.toISOString(),
+      updatedAt: schema.updatedAt.toISOString(),
+    })
+    expect(res.body.schema.jsonSchema).toEqual(rawSchema)
+    expect(res.body.schema.jsonSchema.stateList).toBeUndefined()
+    expect(mockSchemaService.getSchemaById).not.toHaveBeenCalled()
   })
 
   test('returns the schema with the matching ID', async () => {
