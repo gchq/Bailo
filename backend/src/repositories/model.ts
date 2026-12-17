@@ -1,13 +1,7 @@
-import { type ProjectionType, type QueryFilter } from 'mongoose'
+import { type QueryFilter } from 'mongoose'
 
-import ModelModel, {
-  type EntryKindKeys,
-  type EntryVisibilityKeys,
-  type ModelDoc,
-  type ModelInterface,
-  ModelSearchFields,
-} from '../models/Model.js'
-import { FUZZY_MATCH_THRESHOLD, gramSimilarity, toEntrySearchGrams, toSearchGrams } from '../utils/search.js'
+import ModelModel, { type EntryKindKeys, type EntryVisibilityKeys, type ModelInterface } from '../models/Model.js'
+import { FUZZY_MATCH_THRESHOLD, toSearchGrams } from '../utils/search.js'
 
 export interface SearchModelsParams {
   kind?: EntryKindKeys[]
@@ -27,9 +21,11 @@ export interface SearchModelsParams {
   search?: string
   /** Skips the full text pass, so a search term only matches on name, description and tags. */
   titleOnly?: boolean
+  sort?: 'createdAt' | 'updatedAt'
 }
 
-const searchProjection: ProjectionType<ModelDoc> = {
+// Plain exclusions so the same object works as a find() projection and an aggregation $project
+const searchProjection = {
   settings: false,
   card: false,
   deleted: false,
@@ -94,51 +90,77 @@ function buildModelsQuery(params: SearchModelsParams): QueryFilter<ModelInterfac
 }
 
 /**
- * Finds entries matching the filters. A search term is matched in two ways:
+ * Streams entries matching the filters, so callers only pull the batches they need. A search term is matched in two ways:
  *  - fuzzy: trigram similarity over name, description and tags, so typos and part-words match, ranked best first
- *  - stemmed: the full text index, appended after the fuzzy matches (unless titleOnly)
- * Without a search term, results are ordered by most recently updated.
+ *  - stemmed: the full text index, streamed after the fuzzy matches
+ * With titleOnly, the term is instead a case-insensitive name match. Without a term, results are newest first.
  */
-export async function findModels(params: SearchModelsParams): Promise<ModelInterface[]> {
+export async function* findModelsCursor(params: SearchModelsParams): AsyncGenerator<ModelInterface> {
   const query = buildModelsQuery(params)
-  const queryGrams = params.search ? toSearchGrams(params.search) : []
-  const shortSearch =
-    params.search && params.search.trim().length < 3 ? params.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : undefined
+  const sortField = params.sort ?? 'updatedAt'
 
-  let results: ModelInterface[] =
-    params.search && !queryGrams.length
-      ? []
-      : await ModelModel.find(
-          queryGrams.length
-            ? { ...query, searchGrams: shortSearch ? { $regex: shortSearch, $options: 'i' } : { $in: queryGrams } }
-            : query,
-          searchProjection,
-        )
-          .sort({ updatedAt: -1 })
-          .lean<ModelInterface[]>()
+  if (!params.search) {
+    yield* ModelModel.find(query, searchProjection)
+      .sort({ [sortField]: -1 })
+      .lean<ModelInterface>()
+      .cursor()
+    return
+  }
+
+  const queryGrams = toSearchGrams(params.search)
+  const escapedSearch = params.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+  // titleOnly is only reachable from the v2 route, to maintain legacy behaviour
+  if (params.titleOnly) {
+    // shortcut: an unanchored regex scans the filtered set, add a name-only index or grams if it gets slow
+    yield* ModelModel.find({ ...query, name: { $regex: escapedSearch, $options: 'i' } }, searchProjection)
+      .sort({ [sortField]: -1 })
+      .lean<ModelInterface>()
+      .cursor()
+    return
+  }
+
+  const seen = new Set<string>()
 
   if (queryGrams.length) {
-    results = results
-      .map((model) => ({
-        model,
-        score: gramSimilarity(queryGrams, toEntrySearchGrams(model, ModelSearchFields)),
-      }))
-      .filter(
-        ({ model, score }) =>
-          score >= FUZZY_MATCH_THRESHOLD || model.name.toLowerCase().includes(params.search!.toLowerCase()),
-      )
-      .sort((a, b) => b.score - a.score)
-      .map(({ model }) => model)
+    // Scored, filtered and ranked inside MongoDB, so only the batches the caller reads are sent to Node
+    const fuzzyCursor = ModelModel.aggregate<ModelInterface>([
+      {
+        $match: {
+          ...query,
+          searchGrams: params.search.trim().length < 3 ? { $regex: escapedSearch, $options: 'i' } : { $in: queryGrams },
+        },
+      },
+      {
+        $addFields: {
+          searchScore: { $divide: [{ $size: { $setIntersection: ['$searchGrams', queryGrams] } }, queryGrams.length] },
+        },
+      },
+      {
+        $match: {
+          $or: [{ searchScore: { $gte: FUZZY_MATCH_THRESHOLD } }, { name: { $regex: escapedSearch, $options: 'i' } }],
+        },
+      },
+      // Drop the large fields before sorting so the in-memory sort stays small
+      { $project: { ...searchProjection, searchGrams: false } },
+      { $sort: { searchScore: -1, [sortField]: -1 } },
+      { $unset: 'searchScore' },
+    ]).cursor()
+
+    for await (const model of fuzzyCursor) {
+      seen.add(model.id)
+      yield model
+    }
   }
 
-  if (params.search && !params.titleOnly) {
-    const fullTextResults = await ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection)
-      .sort({ score: { $meta: 'textScore' } })
-      .lean<ModelInterface[]>()
+  const fullTextCursor = ModelModel.find({ ...query, $text: { $search: params.search } }, searchProjection)
+    .sort({ score: { $meta: 'textScore' } })
+    .lean<ModelInterface>()
+    .cursor()
 
-    const alreadyFound = new Set(results.map((model) => model.id))
-    results = results.concat(fullTextResults.filter((model) => !alreadyFound.has(model.id)))
+  for await (const model of fullTextCursor) {
+    if (!seen.has(model.id)) {
+      yield model
+    }
   }
-
-  return results
 }

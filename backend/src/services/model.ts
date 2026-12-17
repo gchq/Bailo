@@ -18,12 +18,13 @@ import ModelCardRevisionModel, { type ModelCardRevisionDoc } from '../models/Mod
 import ReviewModel from '../models/Review.js'
 import ReviewRoleModel from '../models/ReviewRole.js'
 import { type UserInterface } from '../models/User.js'
-import { findModels } from '../repositories/model.js'
+import { findModelsCursor } from '../repositories/model.js'
 import { GetModelCardVersionOptions, type GetModelCardVersionOptionsKeys } from '../types/enums.js'
 import { isBailoError } from '../types/error.js'
 import {
   EntityKind,
   type EntrySearchOptionsParams,
+  type EntrySearchResult,
   type EntrySearchResultWithErrors,
   type EntryUserPermissions,
   type MirrorImportLogData,
@@ -299,6 +300,8 @@ export async function searchModels(
   const results: EntrySearchResultWithErrors = {
     models: [],
   }
+  let localHasMore = false
+  let peerHasMore = false
 
   const localModelsPromise = searchLocalModels(user, opts)
 
@@ -314,8 +317,8 @@ export async function searchModels(
   })
 
   const processLocalModels = localModelsPromise.then((localModels) => {
-    results.models.push(
-      ...localModels.map((model) => ({
+    for (const model of localModels.models) {
+      results.models.push({
         id: model.id,
         name: model.name,
         description: model.description,
@@ -328,8 +331,11 @@ export async function searchModels(
         updatedAt: model.updatedAt,
         sourceModelId: model.settings?.mirror?.sourceModelId,
         visibility: model.visibility,
-      })),
-    )
+      })
+    }
+    if (opts.limit !== null && opts.limit !== undefined) {
+      localHasMore = localModels.hasMore
+    }
   })
 
   const promises: Promise<any>[] = [processLocalModels]
@@ -340,7 +346,12 @@ export async function searchModels(
     const processRemoteModels = remotePromise.then((remoteResponses) => {
       for (const response of remoteResponses.flat()) {
         if (response.models) {
-          results.models.push(...response.models)
+          for (const model of response.models) {
+            results.models.push(model)
+          }
+        }
+        if (response.hasMore) {
+          peerHasMore = true
         }
         if (response.errors) {
           for (const [peerId, error] of Object.entries(response.errors)) {
@@ -357,11 +368,22 @@ export async function searchModels(
   }
 
   await Promise.all(promises)
-
+  // Rank all sources on the requested date so peer results are not grouped after local ones; missing dates go last
+  const sortField = opts.sort ?? 'updatedAt'
+  const sortTime = (model: EntrySearchResult) => new Date(model[sortField]).getTime() || -Infinity
+  results.models.sort((a, b) => sortTime(b) - sortTime(a))
+  if (opts.limit !== null && opts.limit !== undefined) {
+    const hasTrimmedModels = results.models.length > opts.limit
+    results.hasMore = localHasMore || peerHasMore || hasTrimmedModels
+    results.models = results.models.slice(0, opts.limit)
+  }
   return results
 }
 
-async function searchLocalModels(user: UserInterface, opts: EntrySearchOptionsParams): Promise<Array<ModelInterface>> {
+async function searchLocalModels(
+  user: UserInterface,
+  opts: EntrySearchOptionsParams,
+): Promise<{ models: Array<ModelInterface>; hasMore: boolean }> {
   if (opts.adminAccess) {
     if (!(await authentication.hasRole(user, Roles.Admin))) {
       throw Forbidden('You do not have the required role.', {
@@ -387,7 +409,10 @@ async function searchLocalModels(user: UserInterface, opts: EntrySearchOptionsPa
       }
     : undefined
 
-  const results = await findModels({
+  const limit = opts.limit ?? null
+  const offset = opts.offset ?? 0
+
+  const filters = {
     kind: opts.kind,
     organisations: opts.organisations,
     states: opts.states,
@@ -401,14 +426,58 @@ async function searchLocalModels(user: UserInterface, opts: EntrySearchOptionsPa
     collaboratorMatch,
     search: opts.search,
     titleOnly: opts.titleOnly,
-  })
-
-  //Auth already checked, so just need to check if they require admin access
-  if (opts.adminAccess) {
-    return results
+    sort: opts.sort,
   }
-  const auths = await authorisation.models(user, results, ModelAction.View)
-  return results.filter((_, i) => auths[i].success)
+
+  if (limit === null) {
+    const allModels: ModelInterface[] = []
+    for await (const model of findModelsCursor(filters)) {
+      allModels.push(model)
+    }
+    const auths = opts.adminAccess ? [] : await authorisation.models(user, allModels, ModelAction.View)
+    const models = opts.adminAccess ? allModels : allModels.filter((_, i) => auths[i]?.success)
+    return { models, hasMore: false }
+  }
+
+  // A cursor keeps MongoDB and Node from materialising every matching model, including ranked search results.
+  const cursor = findModelsCursor(filters)
+
+  const models: ModelInterface[] = []
+  let authorisedSeen = 0
+  let batch: ModelInterface[] = []
+
+  const processBatch = async (modelsBatch: ModelInterface[]) => {
+    const auths = opts.adminAccess ? [] : await authorisation.models(user, modelsBatch, ModelAction.View)
+    const authorised = opts.adminAccess ? modelsBatch : modelsBatch.filter((_, i) => auths[i]?.success)
+
+    for (const model of authorised) {
+      if (authorisedSeen++ < offset) {
+        continue
+      }
+      if (models.length === limit) {
+        return true
+      }
+      models.push(model)
+    }
+    return false
+  }
+
+  for await (const model of cursor) {
+    batch.push(model)
+    if (batch.length < limit) {
+      continue
+    }
+
+    if (await processBatch(batch)) {
+      return { models, hasMore: true }
+    }
+    batch = []
+  }
+
+  if (batch.length > 0 && (await processBatch(batch))) {
+    return { models, hasMore: true }
+  }
+  return { models, hasMore: false }
 }
 
 export async function getModelCard(
