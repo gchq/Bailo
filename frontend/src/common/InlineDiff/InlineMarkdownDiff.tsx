@@ -8,6 +8,7 @@ import DiffMark, { DiffChunks, stackedDiffLayout, WholeValueDiff } from 'src/com
 import { diffMarkdown, type RichDiff } from 'src/common/InlineDiff/markdownDiff'
 import MarkdownDisplay, { createMarkdownOptions } from 'src/common/MarkdownDisplay'
 import { type ASTNode, getMediaKind, type MarkdownAST, parseMarkdown } from 'utils/markdownUtils'
+import { useCanRenderHtml } from 'utils/useCanRenderHtml'
 
 type RenderContext = {
   footnotes: Map<string, ReturnType<typeof diffText>>
@@ -237,6 +238,7 @@ export type InlineMarkdownDiffProps = {
 export default function InlineMarkdownDiff({ from = '', to = '' }: InlineMarkdownDiffProps) {
   const theme = useTheme()
   const footnotePrefix = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const html = useCanRenderHtml()
 
   const result = useMemo(() => {
     if (from === to || !from || !to) {
@@ -250,11 +252,11 @@ export default function InlineMarkdownDiff({ from = '', to = '' }: InlineMarkdow
       renderRule: createFootnoteReferenceRule(footnoteId),
     }
 
-    const fromAST = parseMarkdown(from)
-    const toAST = parseMarkdown(to)
+    const fromAST = parseMarkdown(from, { html })
+    const toAST = parseMarkdown(to, { html })
     const context: RenderContext = { footnotes: diffFootnotes(fromAST, toAST), footnoteId, markdownOptions }
     return { diff: diffMarkdown(fromAST, toAST), context }
-  }, [from, to, theme, footnotePrefix])
+  }, [from, to, theme, footnotePrefix, html])
 
   if (!result) {
     return <WholeValueDiff from={from} to={to} render={renderMarkdown} />

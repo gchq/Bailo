@@ -305,7 +305,7 @@ function getPurifier() {
 function getInertDocument() {
   // Inert: elements here never load resources or run handlers (no browsing context)
   // https://dom.spec.whatwg.org/#dom-domimplementation-createhtmldocument
-  inertDocument ??= document.implementation.createHTMLDocument('')
+  inertDocument ??= window.document.implementation.createHTMLDocument('')
   return inertDocument
 }
 
@@ -518,6 +518,7 @@ function sanitiseNodes(nodes: ASTNode[], context: Context): ASTNode[] {
   return nodes.flatMap((node) => sanitiseNode(node, context))
 }
 
-export function sanitiseMarkdownAst(ast: ASTNode[]): ASTNode[] {
-  return sanitiseNodes(ast, { purify: getPurifier(), inList: false, inTable: false })
+/** With `html` false, raw HTML is reduced to its text, as on the server. */
+export function sanitiseMarkdownAst(ast: ASTNode[], html = true): ASTNode[] {
+  return sanitiseNodes(ast, { purify: html ? getPurifier() : undefined, inList: false, inTable: false })
 }

@@ -6,13 +6,13 @@ export type ASTNode = MarkdownToJSX.ASTNode
 
 export type MarkdownAST = ASTNode[]
 
-type ParseOptions = Pick<MarkdownToJSX.Options, 'forceInline'>
+type ParseOptions = Pick<MarkdownToJSX.Options, 'forceInline'> & { html?: boolean }
 
 /** All Markdown rendering must use this, so raw HTML is always sanitised. */
-export function parseMarkdown(markdown: string, options: ParseOptions = {}): MarkdownAST {
+export function parseMarkdown(markdown: string, { html = true, ...options }: ParseOptions = {}): MarkdownAST {
   // The sanitiser removes dangerous tags with their contents; tagfilter (GFM) would show them as text instead:
   // https://github.github.com/gfm/#disallowed-raw-html-extension-
-  return sanitiseMarkdownAst(parser(markdown, { ...options, tagfilter: false }))
+  return sanitiseMarkdownAst(parser(markdown, { ...options, tagfilter: false }), html)
 }
 
 export type MediaKind = 'image' | 'video' | 'audio'

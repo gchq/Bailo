@@ -8,6 +8,7 @@ import { astToJSX, type MarkdownToJSX } from 'markdown-to-jsx/react'
 import { createElement, type ReactNode, useMemo } from 'react'
 import { sanitiseMarkdownUrl } from 'utils/markdownSanitiser'
 import { parseMarkdown } from 'utils/markdownUtils'
+import { useCanRenderHtml } from 'utils/useCanRenderHtml'
 
 export type MarkdownDisplayProps = {
   children: string
@@ -204,11 +205,13 @@ export function createMarkdownOptions(theme: Theme, inline = false): MarkdownToJ
 export default function MarkdownDisplay({ children, id, inline = false }: MarkdownDisplayProps) {
   const theme = useTheme()
 
+  const html = useCanRenderHtml()
+
   const options = useMemo(() => createMarkdownOptions(theme, inline), [inline, theme])
   // Never pass raw Markdown to the renderer, which would parse it unsanitised
   const content = useMemo(
-    () => astToJSX(parseMarkdown(children, { forceInline: inline }), options),
-    [children, inline, options],
+    () => astToJSX(parseMarkdown(children, { forceInline: inline, html }), options),
+    [children, inline, html, options],
   )
 
   return (

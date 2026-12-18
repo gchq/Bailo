@@ -35,6 +35,28 @@ function textOf(markdown: string) {
 }
 
 describe('parseMarkdown', () => {
+  it('keeps text after the closing tag of an HTML block', () => {
+    const text = allNodes(parseMarkdown('<div>body</div>\nafter'))
+      .filter((node) => node.type === RuleType.text)
+      .map((node) => node.text)
+      .join('')
+
+    expect(text).toContain('body')
+    expect(text).toContain('after')
+  })
+
+  it('renders raw HTML as text when HTML is disabled', () => {
+    const ast = parseMarkdown('<details><summary>More</summary><img src=x onerror=alert(1)></details>', {
+      html: false,
+    })
+
+    expect(
+      allNodes(ast).filter((node) => node.type === RuleType.htmlBlock || node.type === RuleType.htmlSelfClosing),
+    ).toEqual([])
+    expect(JSON.stringify(ast)).toContain('More')
+    expect(JSON.stringify(ast)).not.toContain('onerror')
+  })
+
   it('parses allowed raw HTML into HTML nodes', () => {
     const tags = htmlNodes('<details><summary>More</summary>Hidden</details>').map((node) => node.tag)
 
