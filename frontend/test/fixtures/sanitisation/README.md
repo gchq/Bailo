@@ -1,16 +1,14 @@
 # Markdown HTML sanitisation fixtures
 
 Test inputs for the raw HTML sanitisation in `MarkdownDisplay`, `InlineMarkdownDiff` and `utils/markdownUtils.ts`. Bailo
-configures DOMPurify to follow GitHub's `html-pipeline` allowlist, so the tests reuse cases from three upstream
-projects.
+configures DOMPurify to follow the `html-pipeline` SanitizationFilter allowlist (also used by GitLab), so the tests
+reuse cases from three upstream projects.
 
-| Source                                                                                                                                                 | Licence                                  | Used in                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | -------------------------------------------------------------- |
-| [DOMPurify `test/fixtures/expect.mjs`](https://github.com/cure53/DOMPurify/blob/c88b45ee28df64abdf8754ccf22ea9ea7939a1e6/test/fixtures/expect.mjs)     | Apache-2.0 / MPL-2.0, Copyright cure53   | `dompurifyPayloads.ts` (vendored)                              |
-| [html-pipeline `sanitization_filter_test.rb`](https://github.com/gjtorikian/html-pipeline/blob/v2.12.3/test/html/pipeline/sanitization_filter_test.rb) | MIT, Copyright Garen Torikian and GitHub | Translated by hand into `test/common/MarkdownDisplay.spec.tsx` |
-| [hast-util-sanitize `test/index.js`](https://github.com/syntax-tree/hast-util-sanitize/blob/7f30d9e6261583efc544ff6a93ba54ca6e53e1b5/test/index.js)    | MIT, Copyright Titus Wormer              | Translated by hand into `test/common/MarkdownDisplay.spec.tsx` |
-
-Translated tests carry a comment naming the upstream test they come from.
+| Source                                                                                                                                                 | Licence                                     | Used in                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------- |
+| [DOMPurify `test/fixtures/expect.mjs`](https://github.com/cure53/DOMPurify/blob/c88b45ee28df64abdf8754ccf22ea9ea7939a1e6/test/fixtures/expect.mjs)     | Apache-2.0 / MPL-2.0, Copyright cure53      | `dompurifyPayloads.ts` (vendored)                              |
+| [html-pipeline `sanitization_filter_test.rb`](https://github.com/gjtorikian/html-pipeline/blob/v2.12.3/test/html/pipeline/sanitization_filter_test.rb) | MIT, Copyright GitHub Inc. and Jerry Cheung | Translated by hand into `test/common/MarkdownDisplay.spec.tsx` |
+| [hast-util-sanitize `test/index.js`](https://github.com/syntax-tree/hast-util-sanitize/blob/7f30d9e6261583efc544ff6a93ba54ca6e53e1b5/test/index.js)    | MIT, Copyright Titus Wormer                 | Translated by hand into `test/common/MarkdownDisplay.spec.tsx` |
 
 ## DOMPurify payloads
 

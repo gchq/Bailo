@@ -1,20 +1,35 @@
 import { type MarkdownToJSX, parser, RuleType } from 'markdown-to-jsx'
 import { astToMarkdown } from 'markdown-to-jsx/markdown'
+import { sanitiseMarkdownAst } from 'utils/markdownSanitiser'
 
 export type ASTNode = MarkdownToJSX.ASTNode
 
 export type MarkdownAST = ASTNode[]
 
-export const markdownParserOptions = { disableParsingRawHTML: true } as const
+type ParseOptions = Pick<MarkdownToJSX.Options, 'forceInline'>
 
-export function parseMarkdown(markdown: string): MarkdownAST {
-  return parser(markdown, markdownParserOptions)
+/** All Markdown rendering must use this, so raw HTML is always sanitised. */
+export function parseMarkdown(markdown: string, options: ParseOptions = {}): MarkdownAST {
+  // The sanitiser removes dangerous tags with their contents; tagfilter (GFM) would show them as text instead:
+  // https://github.github.com/gfm/#disallowed-raw-html-extension-
+  return sanitiseMarkdownAst(parser(markdown, { ...options, tagfilter: false }))
 }
 
-export type MediaKind = 'image'
+export type MediaKind = 'image' | 'video' | 'audio'
 
+const mediaTags: Record<string, MediaKind> = { img: 'image', video: 'video', audio: 'audio' }
+
+/** Identifies images from Markdown syntax, and images, videos and audio from raw HTML tags. */
 export function getMediaKind(node: ASTNode): MediaKind | undefined {
-  return node.type === RuleType.image ? 'image' : undefined
+  if (node.type === RuleType.image) {
+    return 'image'
+  }
+
+  if (node.type === RuleType.htmlBlock || node.type === RuleType.htmlSelfClosing) {
+    return mediaTags[node.tag.toLowerCase()]
+  }
+
+  return undefined
 }
 
 function getVisibleLength(nodes: ASTNode[]): number {
@@ -31,6 +46,8 @@ function getVisibleLength(nodes: ASTNode[]): number {
       case RuleType.paragraph:
       case RuleType.textFormatted:
         return length + getVisibleLength(node.children)
+      case RuleType.htmlBlock:
+        return length + getVisibleLength(node.children ?? [])
       case RuleType.orderedList:
       case RuleType.unorderedList:
         return length + node.items.reduce((itemLength, item) => itemLength + getVisibleLength(item), 0)
@@ -110,6 +127,10 @@ function truncateNodes(nodes: ASTNode[], maxLength: number): ASTNode[] {
       case RuleType.paragraph:
       case RuleType.textFormatted: {
         const children = truncateChildren(node.children)
+        return children.length > 0 ? { ...node, children } : null
+      }
+      case RuleType.htmlBlock: {
+        const children = truncateChildren(node.children ?? [])
         return children.length > 0 ? { ...node, children } : null
       }
       case RuleType.orderedList:

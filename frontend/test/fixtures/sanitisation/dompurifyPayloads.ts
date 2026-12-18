@@ -1,13 +1,6 @@
 /*
- * XSS payloads vendored from DOMPurify's test suite.
- *
- * Source: https://github.com/cure53/DOMPurify/blob/c88b45ee28df64abdf8754ccf22ea9ea7939a1e6/test/fixtures/expect.mjs
- * Licence: Apache-2.0 (DOMPurify is dual licensed Apache-2.0 / MPL-2.0), Copyright cure53 and other contributors.
- *
- * Only `title` and `payload` are kept. The upstream `expected` values target DOMPurify's default configuration,
- * not Bailo's, so tests assert safety invariants instead of exact output.
- * Payloads are verbatim, with non-ASCII characters written as escapes so invisible characters stay visible.
- * See README.md in this folder for how to refresh this file.
+ * From https://github.com/cure53/DOMPurify/blob/c88b45ee28df64abdf8754ccf22ea9ea7939a1e6/test/fixtures/expect.mjs
+ * Apache-2.0 / MPL-2.0, Copyright cure53 and contributors. See README.md.
  */
 
 export type SanitisationPayload = {

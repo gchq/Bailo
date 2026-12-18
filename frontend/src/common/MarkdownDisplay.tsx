@@ -4,9 +4,10 @@ import { grey } from '@mui/material/colors'
 import Link from '@mui/material/Link'
 import { type Theme, useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
-import ReactMarkdown from 'markdown-to-jsx'
+import { astToJSX, type MarkdownToJSX } from 'markdown-to-jsx/react'
 import { createElement, type ReactNode, useMemo } from 'react'
-import { markdownParserOptions } from 'utils/markdownUtils'
+import { sanitiseMarkdownUrl } from 'utils/markdownSanitiser'
+import { parseMarkdown } from 'utils/markdownUtils'
 
 export type MarkdownDisplayProps = {
   children: string
@@ -97,10 +98,10 @@ export function MarkdownBlockquote({ children, ...props }: BoxProps) {
   )
 }
 
-export function createMarkdownOptions(theme: Theme, inline = false) {
+export function createMarkdownOptions(theme: Theme, inline = false): MarkdownToJSX.Options {
   return {
-    ...markdownParserOptions,
     forceInline: inline,
+    sanitizer: sanitiseMarkdownUrl,
     overrides: {
       h1: {
         component: ({ children, id, className }: TypographyProps) => (
@@ -152,22 +153,48 @@ export function createMarkdownOptions(theme: Theme, inline = false) {
         ),
       },
       pre: {
-        component: (props: React.HTMLAttributes<HTMLPreElement>) => (
-          <pre
-            style={{
-              overflowX: 'auto',
-              backgroundColor: theme.palette.container.main,
-              wordWrap: 'break-word',
-            }}
+        component: (props: BoxProps<'pre'>) => (
+          <Box
+            component='pre'
+            sx={{ overflowX: 'auto', backgroundColor: theme.palette.container.main, wordWrap: 'break-word' }}
             {...props}
           />
         ),
       },
       table: {
         component: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
-          <div style={{ overflowX: 'auto' }}>
+          <Box sx={{ overflowX: 'auto' }}>
             <table {...props} />
-          </div>
+          </Box>
+        ),
+      },
+      img: {
+        component: (props: BoxProps<'img'>) => <Box component='img' sx={{ maxWidth: '100%' }} {...props} />,
+      },
+      video: {
+        component: (props: BoxProps<'video'>) => <Box component='video' sx={{ maxWidth: '100%' }} {...props} />,
+      },
+      audio: {
+        component: (props: BoxProps<'audio'>) => <Box component='audio' sx={{ maxWidth: '100%' }} {...props} />,
+      },
+      summary: {
+        component: (props: BoxProps<'summary'>) => <Box component='summary' sx={{ cursor: 'pointer' }} {...props} />,
+      },
+      kbd: {
+        component: (props: BoxProps<'kbd'>) => (
+          <Box
+            component='kbd'
+            sx={{
+              fontFamily: 'monospace',
+              fontSize: '0.85em',
+              px: 0.5,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 1,
+              backgroundColor: theme.palette.container.main,
+            }}
+            {...props}
+          />
         ),
       },
     },
@@ -178,6 +205,11 @@ export default function MarkdownDisplay({ children, id, inline = false }: Markdo
   const theme = useTheme()
 
   const options = useMemo(() => createMarkdownOptions(theme, inline), [inline, theme])
+  // Never pass raw Markdown to the renderer, which would parse it unsanitised
+  const content = useMemo(
+    () => astToJSX(parseMarkdown(children, { forceInline: inline }), options),
+    [children, inline, options],
+  )
 
   return (
     <Box
@@ -190,7 +222,7 @@ export default function MarkdownDisplay({ children, id, inline = false }: Markdo
         whiteSpace: 'normal',
       }}
     >
-      <ReactMarkdown options={options}>{children}</ReactMarkdown>
+      {content}
     </Box>
   )
 }

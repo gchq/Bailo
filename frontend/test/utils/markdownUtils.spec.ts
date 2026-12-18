@@ -1,4 +1,4 @@
-// Runs in jsdom: raw HTML in Markdown is sanitised with DOMPurify, which needs a DOM
+// Needs jsdom: DOMPurify requires a DOM
 import { RuleType } from 'markdown-to-jsx'
 import { describe, expect, it } from 'vitest'
 
@@ -10,7 +10,6 @@ function isNode(value: unknown): value is ASTNode {
   return typeof value === 'object' && value !== null && 'type' in value
 }
 
-/** Every AST node at any depth, including those nested in list items and table cells. */
 function allNodes(value: unknown): ASTNode[] {
   if (Array.isArray(value)) {
     return value.flatMap(allNodes)
