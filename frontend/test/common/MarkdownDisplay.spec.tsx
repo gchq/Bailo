@@ -36,7 +36,8 @@ const payloadContexts = [
   {
     name: 'in a table cell',
     inline: false,
-    wrap: (payload: string) => `| heading |\n| --- |\n| ${singleLine(payload).replace(/\|/g, '\\|')} |`,
+    wrap: (payload: string) =>
+      `| heading |\n| --- |\n| ${singleLine(payload).replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`,
   },
 ]
 
