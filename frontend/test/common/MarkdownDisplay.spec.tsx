@@ -22,13 +22,12 @@ function renderMarkdown(markdown: string, inline = false) {
   return content
 }
 
-// Payloads can contain newlines, which would end a list item or table row early
+// Newlines would end a list item or table row
 function singleLine(payload: string) {
   return payload.replace(/\r?\n/g, ' ')
 }
 
-// Built at runtime so the address is not mistaken for personal data and redacted
-const EXAMPLE_EMAIL = ['models', 'example.com'].join('@')
+const EXAMPLE_EMAIL = 'models@example.com'
 
 const payloadContexts = [
   { name: 'as a block', inline: false, wrap: (payload: string) => payload },
@@ -50,10 +49,8 @@ describe('MarkdownDisplay', () => {
     })
   })
 
-  // Translated from https://github.com/gjtorikian/html-pipeline/blob/v2.12.3/test/html/pipeline/sanitization_filter_test.rb
-  // Each test names the upstream test it comes from.
+  // From https://github.com/gjtorikian/html-pipeline/blob/v2.12.3/test/html/pipeline/sanitization_filter_test.rb
   describe('html-pipeline SanitizationFilter cases', () => {
-    // html-pipeline: test_removing_script_tags
     it('removes script tags', () => {
       const content = renderMarkdown('<p><img src="http://github.com/img.png" /><script></script></p>')
 
@@ -61,14 +58,12 @@ describe('MarkdownDisplay', () => {
       expect(content.innerHTML).not.toMatch(/script/)
     })
 
-    // html-pipeline: test_removing_style_tags
     it('removes style tags', () => {
       const content = renderMarkdown('<p><style>hey now</style></p>')
 
       expect(content.innerHTML).not.toMatch(/style/)
     })
 
-    // html-pipeline: test_removing_style_attributes
     it('removes style attributes', () => {
       const content = renderMarkdown("<p style='font-size:1000%'>YO DAWG</p>")
 
@@ -77,7 +72,6 @@ describe('MarkdownDisplay', () => {
       expect(content.innerHTML).not.toMatch(/style/)
     })
 
-    // html-pipeline: test_removing_script_event_handler_attributes
     it('removes script event handler attributes', () => {
       const content = renderMarkdown("<a onclick='javascript:alert(0)'>YO DAWG</a>")
 
@@ -86,7 +80,6 @@ describe('MarkdownDisplay', () => {
       expect(content.innerHTML).not.toMatch(/onclick/)
     })
 
-    // html-pipeline: test_sanitizes_li_elements_not_contained_in_ul_or_ol
     it('unwraps li elements not contained in ul or ol', () => {
       const content = renderMarkdown('a\n<li>b</li>\nc')
 
@@ -94,14 +87,12 @@ describe('MarkdownDisplay', () => {
       expect(content.textContent).toMatch(/a\s*b\s*c/)
     })
 
-    // html-pipeline: test_does_not_sanitize_li_elements_contained_in_ul_or_ol
     it('keeps li elements contained in ul or ol', () => {
       const content = renderMarkdown('a\n\n<ul><li>b</li></ul>\n\nc')
 
       expect(content.querySelector('ul > li')?.textContent).toBe('b')
     })
 
-    // html-pipeline: test_unknown_schemes_are_removed
     it('removes unknown schemes', () => {
       const content = renderMarkdown('<a href="something-weird://heyyy">Wat</a> is this')
 
@@ -111,7 +102,6 @@ describe('MarkdownDisplay', () => {
       expect(content.textContent).toBe('Wat is this')
     })
 
-    // html-pipeline: test_whitelisted_longdesc_schemes_are_allowed
     it('allows allowlisted longdesc schemes', () => {
       const image = renderMarkdown('<img src="./foo.jpg" longdesc="http://longdesc.com">').querySelector('img')
 
@@ -119,7 +109,6 @@ describe('MarkdownDisplay', () => {
       expect(image?.getAttribute('longdesc')).toBe('http://longdesc.com')
     })
 
-    // html-pipeline: test_weird_longdesc_schemes_are_removed
     it('removes unknown longdesc schemes', () => {
       const image = renderMarkdown('<img src="./foo.jpg" longdesc="javascript:alert(1)">').querySelector('img')
 
@@ -127,14 +116,12 @@ describe('MarkdownDisplay', () => {
       expect(image?.hasAttribute('longdesc')).toBe(false)
     })
 
-    // html-pipeline: test_script_contents_are_removed
     it('removes script contents', () => {
       const content = renderMarkdown('<script>JavaScript!</script>')
 
       expect(content.textContent).toBe('')
     })
 
-    // html-pipeline: test_table_rows_and_cells_removed_if_not_in_table
     it('unwraps table rows and cells outside a table', () => {
       const content = renderMarkdown('<tr><td>Foo</td></tr><td>Bar</td>')
 
@@ -142,7 +129,6 @@ describe('MarkdownDisplay', () => {
       expect(content.textContent).toBe('FooBar')
     })
 
-    // html-pipeline: test_table_sections_removed_if_not_in_table
     it('unwraps table sections outside a table', () => {
       const content = renderMarkdown('<thead><tr><td>Foo</td></tr></thead>')
 
@@ -150,7 +136,6 @@ describe('MarkdownDisplay', () => {
       expect(content.textContent).toBe('Foo')
     })
 
-    // html-pipeline: test_table_sections_are_not_removed
     it('keeps table sections inside a table', () => {
       const content = renderMarkdown(
         [
@@ -167,12 +152,10 @@ describe('MarkdownDisplay', () => {
       expect(content.querySelector('table > tbody > tr > td')?.textContent).toBe('1')
     })
 
-    // html-pipeline: test_summary_tag_are_not_removed
     it('keeps summary tags', () => {
       expect(renderMarkdown('<summary>Foo</summary>').querySelector('summary')?.textContent).toBe('Foo')
     })
 
-    // html-pipeline: test_details_tag_and_open_attribute_are_not_removed
     it('keeps details tags and the open attribute', () => {
       const details = renderMarkdown('<details open>Foo</details>').querySelector('details')
 
@@ -180,7 +163,6 @@ describe('MarkdownDisplay', () => {
       expect(details?.hasAttribute('open')).toBe(true)
     })
 
-    // html-pipeline: test_nested_details_tag_are_not_removed
     it('keeps nested details tags', () => {
       const content = renderMarkdown(
         [
@@ -201,17 +183,14 @@ describe('MarkdownDisplay', () => {
     })
   })
 
-  // Translated from https://github.com/syntax-tree/hast-util-sanitize/blob/7f30d9e6261583efc544ff6a93ba54ca6e53e1b5/test/index.js
-  // Tests without an upstream name are additions that follow the same rules.
+  // From https://github.com/syntax-tree/hast-util-sanitize/blob/7f30d9e6261583efc544ff6a93ba54ca6e53e1b5/test/index.js
   describe('hast-util-sanitize cases', () => {
-    // hast-util-sanitize: should prevent clobbering (`id`)
     it('prefixes id to prevent clobbering', () => {
       const element = renderMarkdown('<div id="getElementById">x</div>').querySelector('div[id]')
 
       expect(element?.id).toBe('user-content-getElementById')
     })
 
-    // hast-util-sanitize: should prevent clobbering (`name`)
     it('prefixes name to prevent clobbering', () => {
       const element = renderMarkdown('<a name="getElementById">x</a>').querySelector('a')
 
@@ -230,7 +209,6 @@ describe('MarkdownDisplay', () => {
       expect(element?.id).toBe('user-content-intro')
     })
 
-    // hast-util-sanitize: should ignore unknown elements
     it('unwraps unknown elements and keeps their text', () => {
       const content = renderMarkdown('<unknown>alert(1)</unknown>')
 
@@ -238,14 +216,12 @@ describe('MarkdownDisplay', () => {
       expect(content.textContent).toBe('alert(1)')
     })
 
-    // hast-util-sanitize: should ignore `svg` elements
     it('removes svg elements', () => {
       const content = renderMarkdown('<svg><text>!</text></svg>')
 
       expect(content.querySelector('svg, text')).toBeNull()
     })
 
-    // hast-util-sanitize: should ignore unspecified properties
     it('removes unspecified attributes', () => {
       const content = renderMarkdown('<div data-foo="bar">x</div>')
 
@@ -253,7 +229,6 @@ describe('MarkdownDisplay', () => {
       expect(content.textContent).toBe('x')
     })
 
-    // hast-util-sanitize: should support `href`, `cite`, `src` and `longDesc` (testAllUrls)
     const sharedValidUrls = {
       anchor: '#heading',
       relative: '/file.html',
@@ -533,7 +508,6 @@ describe('MarkdownDisplay', () => {
     it.each([
       ['upper case script', '<SCRIPT>alert(1)</SCRIPT>'],
       ['mixed case script', '<ScRiPt>alert(1)</sCrIpT>'],
-      ['script split by a comment', '<scr<!-- -->ipt>alert(1)</script>'],
     ])('removes %s and its contents', (_name, markdown) => {
       const content = renderMarkdown(markdown)
 
@@ -549,6 +523,9 @@ describe('MarkdownDisplay', () => {
     })
 
     it.each([
+      // Parsed as an unknown `scr<!--` tag, so the text is shown, not run:
+      // https://html.spec.whatwg.org/multipage/parsing.html#tag-name-state
+      ['script split by a comment', '<scr<!-- -->ipt>alert(1)</script>'],
       ['unclosed tag', '<img src=x onerror=alert(1)'],
       ['unclosed element', '<details><summary>S</summary><img src=x onerror=alert(1)>text'],
       ['backtick quoted attribute', '<img src=`x` onerror=alert(1)>'],
@@ -620,7 +597,6 @@ describe('MarkdownDisplay', () => {
     })
   })
 
-  // Phase 2 changes how MarkdownDisplay renders, so plain Markdown must keep working exactly as before
   describe('Markdown syntax', () => {
     it('renders headings with generated ids', () => {
       const heading = renderMarkdown('# Model card').querySelector('h1')

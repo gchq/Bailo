@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Server rendering has no DOM, so DOMPurify cannot run. Raw HTML must be dropped rather than passed through unsanitised.
+// No DOM on the server, so DOMPurify cannot run
 import { ThemeProvider } from '@mui/material/styles'
 import { JSDOM } from 'jsdom'
 import { renderToString } from 'react-dom/server'
@@ -44,10 +44,10 @@ describe('MarkdownDisplay on the server', () => {
   describe('renders DOMPurify XSS payloads safely', () => {
     it.each(dompurifyPayloads)('$title', ({ payload }) => {
       const dom = new JSDOM(renderOnServer(payload))
-      // Emotion inlines its own generated CSS as <style data-emotion> during server rendering
+      // Emotion's own styles
       dom.window.document.querySelectorAll('style[data-emotion]').forEach((style) => style.remove())
 
-      expectSafeHtml(dom.window.document.body, dom.window as unknown as Window)
+      expectSafeHtml(dom.window.document.body)
     })
   })
 

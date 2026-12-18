@@ -17,7 +17,7 @@ function renderDiff(from: string, to: string) {
   return container
 }
 
-// Unchanged surrounding text keeps both sides non-empty and different, so the word-level diff path is used
+// Surrounding text keeps both sides non-empty and different, so the word-level diff runs
 const placements = [
   { name: 'only in the old value', from: (payload: string) => `Intro\n\n${payload}`, to: () => 'Intro changed' },
   { name: 'only in the new value', from: () => 'Intro', to: (payload: string) => `Intro changed\n\n${payload}` },
@@ -79,7 +79,6 @@ describe('InlineMarkdownDiff', () => {
     expect(container.querySelector('[data-diff-media-comparison="image"]')).not.toBeNull()
   })
 
-  // Converting HTML back to Markdown drops it, so comparing serialised Markdown would hide attribute-only changes
   it('shows a change to an HTML attribute only', () => {
     const container = renderDiff('<abbr title="Old meaning">ML</abbr>', '<abbr title="New meaning">ML</abbr>')
 

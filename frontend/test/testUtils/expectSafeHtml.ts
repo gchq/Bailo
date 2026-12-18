@@ -1,6 +1,6 @@
+import { JSDOM } from 'jsdom'
 import { expect } from 'vitest'
 
-// Elements that must never reach the page from user-supplied Markdown
 const FORBIDDEN_ELEMENTS = [
   'applet',
   'base',
@@ -29,10 +29,10 @@ const FORBIDDEN_ATTRIBUTES = ['srcdoc', 'formaction', 'action', 'xlink:href', 'b
 
 const URL_ATTRIBUTES = ['href', 'src', 'poster', 'cite', 'longdesc', 'srcset']
 
-// Classes added by MUI, Emotion and markdown-to-jsx (fenced code language) rather than by user content
+// Added by MUI, Emotion and fenced code blocks, not by users
 const TRUSTED_CLASS_PATTERN = /^(Mui[A-Za-z]+-|css-|language-|lang-)/
 
-// GFM table alignment is the only inline style Markdown itself produces
+// GFM table alignment: https://github.github.com/gfm/#tables-extension-
 const TRUSTED_STYLE_PATTERN = /^\s*text-align:\s*(left|right|center)\s*;?\s*$/
 
 const SAFE_URL_PATTERN = /^(https?:|mailto:|#|\/|\.{1,2}\/|[^:/?#]*(?:[/?#]|$))/i
@@ -60,7 +60,6 @@ function urlsFromAttribute(name: string, value: string) {
 }
 
 function isSafeUrl(element: Element, attribute: string, url: string) {
-  // Browsers strip leading/trailing whitespace and control characters before resolving a URL
   const normalised = url.replace(LEADING_AND_TRAILING_IGNORED_CHARACTERS, '')
 
   if (SAFE_IMAGE_DATA_URL_PATTERN.test(normalised)) {
@@ -70,15 +69,15 @@ function isSafeUrl(element: Element, attribute: string, url: string) {
   return SAFE_URL_PATTERN.test(normalised)
 }
 
-function isClobberingName(value: string, view: Window) {
-  return value in view || value in view.document
+// Named access adds a window property for each rendered id or name, so compare against an empty window:
+// https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object
+const pristineWindow = new JSDOM('').window
+
+function isClobberingName(value: string) {
+  return value in pristineWindow || value in pristineWindow.document
 }
 
-/**
- * Asserts that rendered Markdown contains nothing that could run script, phish, redirect or clobber page globals.
- * Pass `view` when the markup was parsed into a separate window, such as a JSDOM instance in a node environment.
- */
-export function expectSafeHtml(container: Element, view: Window = window) {
+export function expectSafeHtml(container: Element) {
   const problems: string[] = []
 
   for (const element of container.querySelectorAll('*')) {
@@ -88,7 +87,7 @@ export function expectSafeHtml(container: Element, view: Window = window) {
       problems.push(`forbidden element <${tag}>: ${describeElement(element)}`)
     }
 
-    // Markdown task lists render read-only checkboxes; any other input is user HTML
+    // GFM task lists: https://github.github.com/gfm/#task-list-items-extension-
     if (tag === 'input' && !(element.getAttribute('type') === 'checkbox' && element.hasAttribute('readonly'))) {
       problems.push(`forbidden input: ${describeElement(element)}`)
     }
@@ -123,9 +122,9 @@ export function expectSafeHtml(container: Element, view: Window = window) {
         }
       }
 
-      // Heading IDs are slugs generated from Markdown headings, not user-supplied attributes
+      // Generated from Markdown heading text
       const isGeneratedHeadingId = attribute === 'id' && HEADING_ELEMENTS.includes(tag)
-      if ((attribute === 'id' || attribute === 'name') && !isGeneratedHeadingId && isClobberingName(value, view)) {
+      if ((attribute === 'id' || attribute === 'name') && !isGeneratedHeadingId && isClobberingName(value)) {
         problems.push(`DOM clobbering ${name}="${value}": ${describeElement(element)}`)
       }
     }

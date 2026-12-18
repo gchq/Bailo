@@ -19,7 +19,6 @@ function renderExpandable(markdown: string, maxLength = 20) {
   return container
 }
 
-// The "Show more" button is part of the component, so only the rendered Markdown is checked
 function markdownContent(container: Element) {
   const content = container.querySelector('button')?.previousElementSibling ?? container.firstElementChild
   if (!content) {
@@ -30,7 +29,6 @@ function markdownContent(container: Element) {
 }
 
 describe('ExpandableMarkdown', () => {
-  // The preview is rebuilt from the parsed AST, so it must not turn sanitised content back into unsafe HTML
   describe('renders truncated XSS payloads safely', () => {
     it.each(dompurifyPayloads)('$title', ({ payload }) => {
       const container = renderExpandable(`${payload}\n\n${LONG_TEXT}`)
@@ -52,7 +50,8 @@ describe('ExpandableMarkdown', () => {
   it('keeps allowed HTML in the preview', () => {
     const container = renderExpandable(`<details><summary>Summary</summary>${LONG_TEXT}</details>`)
 
-    expect(markdownContent(container).querySelector('details > summary')?.textContent).toBe('Summary')
+    // Serialising the preview can add whitespace
+    expect(markdownContent(container).querySelector('details > summary')?.textContent?.trim()).toBe('Summary')
   })
 
   it('does not prefix ids twice in the preview', () => {
