@@ -6,22 +6,22 @@ import remarkGfm from 'remark-gfm'
 import { type Options as RemarkRehypeOptions } from 'remark-rehype'
 import { type PluggableList } from 'unified'
 
-const clobberPrefix = defaultSchema.clobberPrefix ?? 'user-content-'
+const defaultClobberPrefix = defaultSchema.clobberPrefix ?? 'user-content-'
 
 // The sanitiser prefixes every id, so footnote ids are left unprefixed here to avoid prefixing them twice
 export const remarkRehypeOptions: RemarkRehypeOptions = { clobberPrefix: '' }
 
-function prefixFragmentLinks(node: Root | RootContent) {
+function prefixFragmentLinks(node: Root | RootContent, clobberPrefix: string) {
   if (node.type === 'element' && node.tagName === 'a') {
-    prefixFragmentLink(node)
+    prefixFragmentLink(node, clobberPrefix)
   }
 
   if ('children' in node) {
-    node.children.forEach(prefixFragmentLinks)
+    node.children.forEach((child) => prefixFragmentLinks(child, clobberPrefix))
   }
 }
 
-function prefixFragmentLink(link: Element) {
+function prefixFragmentLink(link: Element, clobberPrefix: string) {
   const href = link.properties.href
   if (typeof href === 'string' && href.startsWith('#') && !href.startsWith(`#${clobberPrefix}`)) {
     link.properties.href = `#${clobberPrefix}${href.slice(1)}`
@@ -29,15 +29,11 @@ function prefixFragmentLink(link: Element) {
 }
 
 /** Points same-page links (e.g. `#intro`, footnotes) at the ids the sanitiser has prefixed. */
-function rehypePrefixFragmentLinks() {
-  return prefixFragmentLinks
+function rehypePrefixFragmentLinks({ clobberPrefix }: { clobberPrefix: string }) {
+  return (tree: Root) => prefixFragmentLinks(tree, clobberPrefix)
 }
 
 export const remarkPlugins: PluggableList = [remarkGfm]
-
-// Sanitising must run after every plugin that adds nodes or attributes, so its output is what is rendered.
-// rehype-slug runs first so heading ids are prefixed like every other id.
-export const rehypePlugins: PluggableList = [rehypeSlug, [rehypeSanitize, defaultSchema], rehypePrefixFragmentLinks]
 
 // GFM footnotes are listed after the content, so they are left out of previews
 function getFootnoteSections(tree: Root): RootContent[] {
@@ -71,6 +67,24 @@ function rehypeTruncate({ maxLength }: TruncateOptions) {
   return (tree: Root) => truncate(tree, { size: maxLength, ellipsis: '...', ignore: getFootnoteSections(tree) })
 }
 
-export function getRehypePlugins(maxLength?: number): PluggableList {
-  return maxLength === undefined ? rehypePlugins : [...rehypePlugins, [rehypeTruncate, { maxLength }]]
+type RehypePluginOptions = {
+  /** Prefix for ids, so content shown more than once on a page (e.g. in a diff) can have unique ids. */
+  clobberPrefix?: string
+  /** Shortens the content to this many characters of text. */
+  maxLength?: number
+}
+
+export function getRehypePlugins({
+  clobberPrefix = defaultClobberPrefix,
+  maxLength,
+}: RehypePluginOptions = {}): PluggableList {
+  // Sanitising must run after every plugin that adds nodes or attributes, so its output is what is rendered.
+  // rehype-slug runs first so heading ids are prefixed like every other id.
+  const plugins: PluggableList = [
+    rehypeSlug,
+    [rehypeSanitize, { ...defaultSchema, clobberPrefix }],
+    [rehypePrefixFragmentLinks, { clobberPrefix }],
+  ]
+
+  return maxLength === undefined ? plugins : [...plugins, [rehypeTruncate, { maxLength }]]
 }

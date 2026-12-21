@@ -1,96 +1,130 @@
-import { RuleType } from 'markdown-to-jsx'
+import { type Element } from 'hast'
 import { alignSequence, diffText } from 'src/common/InlineDiff/diffEngine'
 import { alignByKey, alignByPosition, alignKeyedRows, type IndexPair } from 'src/common/InlineDiff/rowAlignment'
-import { type ASTNode, getMediaKind, type MarkdownAST } from 'utils/markdownUtils'
+import { getMediaKind, type MarkdownNode } from 'utils/markdownUtils'
+
+export type ListItemDiff = { node: Element; entries: RichDiff[] }
 
 export type RichDiff =
-  | { kind: 'equal'; node: ASTNode }
-  | { kind: 'insert'; node: ASTNode }
-  | { kind: 'delete'; node: ASTNode }
-  | { kind: 'text'; node?: ASTNode; chunks: ReturnType<typeof diffText> }
-  | { kind: 'container'; node: ASTNode; children: RichDiff[] }
-  | { kind: 'list'; node: ASTNode; items: RichDiff[][] }
-  | { kind: 'table'; node: ASTNode; align: TableAlignment[]; header: RichDiff[][]; cells: RichDiff[][][] }
-  | { kind: 'replace'; from: ASTNode; to: ASTNode }
+  | { kind: 'equal'; node: MarkdownNode }
+  | { kind: 'insert'; node: MarkdownNode }
+  | { kind: 'delete'; node: MarkdownNode }
+  | { kind: 'text'; chunks: ReturnType<typeof diffText> }
+  | { kind: 'container'; node: Element; children: RichDiff[] }
+  | { kind: 'list'; node: Element; items: ListItemDiff[] }
+  | { kind: 'table'; node: Element; align: TableAlignment[]; header: RichDiff[][]; cells: RichDiff[][][] }
+  | { kind: 'replace'; from: MarkdownNode; to: MarkdownNode }
 
-type TableAlignment = 'left' | 'right' | 'center' | null | undefined
+type TableAlignment = string | undefined
 
-function isNonVisualNode(node: ASTNode): boolean {
-  return (
-    node.type === RuleType.ref ||
-    node.type === RuleType.refCollection ||
-    node.type === RuleType.footnote ||
-    node.type === RuleType.frontmatter
-  )
+type Cell = MarkdownNode[]
+
+type Table = { header: Cell[]; align: TableAlignment[]; rows: Cell[][] }
+
+// Replaced as a whole rather than diffed inside: code blocks, media and elements without content
+const NOT_DIFFABLE_TAGS = new Set(['pre', 'img', 'br', 'hr', 'input'])
+
+function isElement(node: MarkdownNode, ...tagNames: string[]): node is Element {
+  return node.type === 'element' && (tagNames.length === 0 || tagNames.includes(node.tagName))
 }
 
-function isLayoutOnlyNode(node: ASTNode): boolean {
-  return node.type === RuleType.breakLine || node.type === RuleType.breakThematic
+function isWhitespace(node: MarkdownNode): boolean {
+  return node.type === 'text' && node.value.trim() === ''
 }
 
-function identical(from: ASTNode | ASTNode[], to: ASTNode | ASTNode[]): boolean {
-  return JSON.stringify(from) === JSON.stringify(to)
+function isLayoutOnlyNode(node: MarkdownNode): boolean {
+  return isWhitespace(node) || isElement(node, 'br', 'hr')
+}
+
+/** Converts a node to JSON without the source positions, which differ even when the content is the same. */
+function toKey(value: unknown): string {
+  return JSON.stringify(value, (key, nested) => (key === 'position' ? undefined : nested))
+}
+
+function identical(from: MarkdownNode | MarkdownNode[], to: MarkdownNode | MarkdownNode[]): boolean {
+  return toKey(from) === toKey(to)
 }
 
 /** Nodes of the same kind are aligned with each other, then diffed or replaced. */
-function nodeKind(node: ASTNode): string {
+function nodeKind(node: MarkdownNode): string {
   // Images pair up regardless of source, so a changed image is shown as a replacement
   const mediaKind = getMediaKind(node)
   if (mediaKind) {
     return `media:${mediaKind}`
   }
 
-  switch (node.type) {
-    case RuleType.heading:
-      return `heading:${node.level}`
-    case RuleType.codeBlock:
-      return `code:${node.lang ?? ''}`
-    case RuleType.textFormatted:
-      return `formatted:${node.tag}`
-    case RuleType.link:
-      return `link:${node.target ?? ''}:${node.title ?? ''}`
-    case RuleType.orderedList:
-      return `ordered-list:${node.start ?? 1}`
-    case RuleType.table:
-      return 'table'
-    case RuleType.gfmTask:
-      return `task:${node.completed}`
-    case RuleType.footnoteReference:
-      return `footnote-reference:${node.target}`
-    default:
-      return String(node.type)
+  if (node.type === 'text') {
+    return isWhitespace(node) ? 'whitespace' : 'text'
   }
+
+  if (node.type !== 'element') {
+    return node.type
+  }
+
+  // Attributes such as a link target, list start or heading level must match. Ids are left out, as headings take
+  // theirs from their text, so a heading whose text changes can still be diffed in place.
+  const { id: _id, ...properties } = node.properties
+  return `${node.tagName}:${toKey(properties)}`
 }
 
-function canAlign(from: ASTNode, to: ASTNode): boolean {
+function canAlign(from: MarkdownNode, to: MarkdownNode): boolean {
   return nodeKind(from) === nodeKind(to)
 }
 
-function canAlignListItem(from: ASTNode[], to: ASTNode[]): boolean {
-  return from.some((fromNode) => to.some((toNode) => canAlign(fromNode, toNode))) || identical(from, to)
+function withoutWhitespace(nodes: MarkdownNode[]): MarkdownNode[] {
+  return nodes.filter((node) => !isWhitespace(node))
 }
 
-function diffListItems(from: ASTNode[][], to: ASTNode[][]): RichDiff[][] {
-  return alignSequence(from, to, canAlignListItem).map((edit) => {
+function canAlignListItem(from: Element, to: Element): boolean {
+  const fromChildren = withoutWhitespace(from.children)
+  const toChildren = withoutWhitespace(to.children)
+
+  return (
+    fromChildren.some((fromNode) => toChildren.some((toNode) => canAlign(fromNode, toNode))) ||
+    identical(fromChildren, toChildren)
+  )
+}
+
+function listItems(list: Element): Element[] {
+  return list.children.filter((node): node is Element => isElement(node, 'li'))
+}
+
+function diffListItems(from: Element, to: Element): ListItemDiff[] {
+  return alignSequence(listItems(from), listItems(to), canAlignListItem).map((edit) => {
     if (edit.operation === 'insert') {
-      return edit.to.map((node) => ({ kind: 'insert' as const, node }))
+      return { node: edit.to, entries: edit.to.children.map((node) => ({ kind: 'insert' as const, node })) }
     }
 
     if (edit.operation === 'delete') {
-      return edit.from.map((node) => ({ kind: 'delete' as const, node }))
+      return { node: edit.from, entries: edit.from.children.map((node) => ({ kind: 'delete' as const, node })) }
     }
 
-    return diffMarkdown(edit.from, edit.to)
+    return { node: edit.to, entries: diffMarkdown(edit.from.children, edit.to.children) }
   })
 }
 
-type TableNode = Extract<ASTNode, { type: typeof RuleType.table }>
-
-function cellKey(cell: ASTNode[] | undefined): string {
-  return JSON.stringify(cell ?? []).toLowerCase()
+function childElements(node: Element, tagName: string): Element[] {
+  return node.children.filter((child): child is Element => isElement(child, tagName))
 }
 
-function sharesCell(from: ASTNode[][], to: ASTNode[][]): boolean {
+/** Reads a GFM table, which always has a header row in a `thead` and any other rows in a `tbody`. */
+function readTable(table: Element): Table {
+  const [headerRow] = childElements(table, 'thead').flatMap((head) => childElements(head, 'tr'))
+  const headerCells = headerRow ? childElements(headerRow, 'th') : []
+  const rows = childElements(table, 'tbody').flatMap((body) => childElements(body, 'tr'))
+
+  return {
+    header: headerCells.map((cell) => cell.children),
+    align: headerCells.map((cell) => (typeof cell.properties.align === 'string' ? cell.properties.align : undefined)),
+    rows: rows.map((row) => childElements(row, 'td').map((cell) => cell.children)),
+  }
+}
+
+function cellKey(cell: Cell | undefined): string {
+  return toKey(cell ?? []).toLowerCase()
+}
+
+function sharesCell(from: Cell[], to: Cell[]): boolean {
   const emptyKey = cellKey([])
   const fromKeys = new Set(from.map(cellKey))
 
@@ -98,8 +132,8 @@ function sharesCell(from: ASTNode[][], to: ASTNode[][]): boolean {
 }
 
 /** Columns are matched by header. Returns undefined when the tables share no columns and cannot be compared. */
-function alignColumns(from: TableNode, to: TableNode): IndexPair[] | undefined {
-  const getColumn = (table: TableNode, index: number) => table.cells.map((row) => row[index])
+function alignColumns(from: Table, to: Table): IndexPair[] | undefined {
+  const getColumn = (table: Table, index: number) => table.rows.map((row) => row[index])
   const columns = alignByKey(from.header.map(cellKey), to.header.map(cellKey), (fromIndex, toIndex) =>
     sharesCell(getColumn(from, fromIndex), getColumn(to, toIndex)),
   )
@@ -112,15 +146,15 @@ function alignColumns(from: TableNode, to: TableNode): IndexPair[] | undefined {
 }
 
 /** Rows are matched by their first cell when it uniquely identifies each row, otherwise by position. */
-function alignRows(from: TableNode, to: TableNode): IndexPair[] {
+function alignRows(from: Table, to: Table): IndexPair[] {
   return alignKeyedRows(
-    from.cells.map((row) => cellKey(row[0])),
-    to.cells.map((row) => cellKey(row[0])),
-    (fromIndex, toIndex) => sharesCell(from.cells[fromIndex], to.cells[toIndex]),
+    from.rows.map((row) => cellKey(row[0])),
+    to.rows.map((row) => cellKey(row[0])),
+    (fromIndex, toIndex) => sharesCell(from.rows[fromIndex], to.rows[toIndex]),
   )
 }
 
-function diffTableCell(from: ASTNode[] | undefined, to: ASTNode[] | undefined): RichDiff[] {
+function diffTableCell(from: Cell | undefined, to: Cell | undefined): RichDiff[] {
   if (!from) {
     return (to ?? []).map((node) => ({ kind: 'insert', node }))
   }
@@ -132,19 +166,21 @@ function diffTableCell(from: ASTNode[] | undefined, to: ASTNode[] | undefined): 
   return diffMarkdown(from, to)
 }
 
-function diffTable(from: TableNode, to: TableNode): RichDiff | undefined {
+function diffTable(fromNode: Element, toNode: Element): RichDiff | undefined {
+  const from = readTable(fromNode)
+  const to = readTable(toNode)
   const columns = alignColumns(from, to)
 
   if (!columns) {
     return undefined
   }
 
-  const getCell = (cells: ASTNode[][][], row: number | undefined, column: number | undefined) =>
-    row === undefined || column === undefined ? undefined : cells[row]?.[column]
+  const getCell = (rows: Cell[][], row: number | undefined, column: number | undefined) =>
+    row === undefined || column === undefined ? undefined : rows[row]?.[column]
 
   return {
     kind: 'table',
-    node: to,
+    node: toNode,
     align: columns.map((column) => (column.to === undefined ? from.align[column.from!] : to.align[column.to])),
     header: columns.map((column) =>
       diffTableCell(
@@ -154,57 +190,41 @@ function diffTable(from: TableNode, to: TableNode): RichDiff | undefined {
     ),
     cells: alignRows(from, to).map((row) =>
       columns.map((column) =>
-        diffTableCell(getCell(from.cells, row.from, column.from), getCell(to.cells, row.to, column.to)),
+        diffTableCell(getCell(from.rows, row.from, column.from), getCell(to.rows, row.to, column.to)),
       ),
     ),
   }
 }
 
 /** Returns the children of containers whose content can be diffed in place, keeping the container itself. */
-function diffableChildren(node: ASTNode): ASTNode[] | undefined {
-  switch (node.type) {
-    case RuleType.paragraph:
-    case RuleType.heading:
-    case RuleType.blockQuote:
-    case RuleType.textFormatted:
-    case RuleType.link:
-      return node.children
-    default:
-      return undefined
+function diffableChildren(node: MarkdownNode): MarkdownNode[] | undefined {
+  if (node.type !== 'element' || NOT_DIFFABLE_TAGS.has(node.tagName)) {
+    return undefined
   }
+
+  return node.children
 }
 
-export function diffMarkdown(from: MarkdownAST, to: MarkdownAST): RichDiff[] {
+export function diffMarkdown(from: MarkdownNode[], to: MarkdownNode[]): RichDiff[] {
   return alignSequence(from, to, canAlign).flatMap<RichDiff>((edit) => {
     if (edit.operation !== 'equal') {
       const node = edit.operation === 'insert' ? edit.to : edit.from
-      return isNonVisualNode(node) || isLayoutOnlyNode(node) ? [] : [{ kind: edit.operation, node }]
-    }
-
-    if (isNonVisualNode(edit.to)) {
-      return []
+      return isLayoutOnlyNode(node) ? [] : [{ kind: edit.operation, node }]
     }
 
     if (identical(edit.from, edit.to)) {
       return [{ kind: 'equal', node: edit.to }]
     }
 
-    if (edit.from.type === RuleType.text && edit.to.type === RuleType.text) {
-      return [{ kind: 'text', chunks: diffText(edit.from.text, edit.to.text) }]
+    if (edit.from.type === 'text' && edit.to.type === 'text') {
+      return [{ kind: 'text', chunks: diffText(edit.from.value, edit.to.value) }]
     }
 
-    if (edit.from.type === RuleType.codeInline && edit.to.type === RuleType.codeInline) {
-      return [{ kind: 'text', node: edit.to, chunks: diffText(edit.from.text, edit.to.text) }]
+    if (isElement(edit.from, 'ul', 'ol') && isElement(edit.to, 'ul', 'ol')) {
+      return [{ kind: 'list', node: edit.to, items: diffListItems(edit.from, edit.to) }]
     }
 
-    if (
-      (edit.from.type === RuleType.orderedList || edit.from.type === RuleType.unorderedList) &&
-      (edit.to.type === RuleType.orderedList || edit.to.type === RuleType.unorderedList)
-    ) {
-      return [{ kind: 'list', node: edit.to, items: diffListItems(edit.from.items, edit.to.items) }]
-    }
-
-    if (edit.from.type === RuleType.table && edit.to.type === RuleType.table) {
+    if (isElement(edit.from, 'table') && isElement(edit.to, 'table')) {
       const table = diffTable(edit.from, edit.to)
       if (table) {
         return [table]
@@ -214,7 +234,7 @@ export function diffMarkdown(from: MarkdownAST, to: MarkdownAST): RichDiff[] {
     const fromChildren = diffableChildren(edit.from)
     const toChildren = diffableChildren(edit.to)
 
-    if (fromChildren && toChildren) {
+    if (edit.to.type === 'element' && fromChildren && toChildren) {
       return [{ kind: 'container', node: edit.to, children: diffMarkdown(fromChildren, toChildren) }]
     }
 

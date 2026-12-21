@@ -7,7 +7,6 @@ import Typography from '@mui/material/Typography'
 import { createElement, type ReactNode, useMemo } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import { getRehypePlugins, remarkPlugins, remarkRehypeOptions } from 'utils/markdownPlugins'
-import { markdownParserOptions } from 'utils/markdownUtils'
 
 export type MarkdownDisplayProps = {
   children: string
@@ -100,83 +99,6 @@ export function MarkdownBlockquote({ children, ...props }: BoxProps) {
   )
 }
 
-export function createMarkdownOptions(theme: Theme, inline = false) {
-  return {
-    ...markdownParserOptions,
-    forceInline: inline,
-    overrides: {
-      h1: {
-        component: ({ children, id, className }: TypographyProps) => (
-          <MarkdownHeading level={1} id={id} className={className}>
-            {children}
-          </MarkdownHeading>
-        ),
-      },
-      h2: {
-        component: ({ children, id, className }: TypographyProps) => (
-          <MarkdownHeading level={2} id={id} className={className}>
-            {children}
-          </MarkdownHeading>
-        ),
-      },
-      h3: {
-        component: ({ children, id, className }: TypographyProps) => (
-          <MarkdownHeading level={3} id={id} className={className}>
-            {children}
-          </MarkdownHeading>
-        ),
-      },
-      h4: {
-        component: ({ children, id, className }: TypographyProps) => (
-          <MarkdownHeading level={4} id={id} className={className}>
-            {children}
-          </MarkdownHeading>
-        ),
-      },
-      p: {
-        component: (props: TypographyProps) => <MarkdownParagraph {...props} />,
-      },
-      blockquote: {
-        component: (props: BoxProps) => <MarkdownBlockquote {...props} />,
-      },
-      span: {
-        component: (props: TypographyProps) => (
-          <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />
-        ),
-      },
-      a: {
-        component: (props: React.ComponentProps<typeof Link>) => <Link sx={{ wordWrap: 'break-word' }} {...props} />,
-      },
-      li: {
-        component: (props: TypographyProps) => (
-          <Box component='li' sx={{ mt: 1 }}>
-            <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />
-          </Box>
-        ),
-      },
-      pre: {
-        component: (props: React.HTMLAttributes<HTMLPreElement>) => (
-          <pre
-            style={{
-              overflowX: 'auto',
-              backgroundColor: theme.palette.container.main,
-              wordWrap: 'break-word',
-            }}
-            {...props}
-          />
-        ),
-      },
-      table: {
-        component: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
-          <div style={{ overflowX: 'auto' }}>
-            <table {...props} />
-          </div>
-        ),
-      },
-    },
-  }
-}
-
 export function createMarkdownComponents(theme: Theme): Components {
   return {
     h1: ({ children, id, className }) => (
@@ -231,7 +153,7 @@ export default function MarkdownDisplay({ children, id, inline = false, maxLengt
   const theme = useTheme()
 
   const components = useMemo(() => createMarkdownComponents(theme), [theme])
-  const rehypePlugins = useMemo(() => getRehypePlugins(maxLength), [maxLength])
+  const rehypePlugins = useMemo(() => getRehypePlugins({ maxLength }), [maxLength])
 
   return (
     <Box

@@ -1,0 +1,164 @@
+import { ThemeProvider } from '@mui/material/styles'
+import { render } from '@testing-library/react'
+import InlineMarkdownDiff from 'src/common/InlineDiff/InlineMarkdownDiff'
+import { lightTheme } from 'src/theme'
+import { describe, expect, it } from 'vitest'
+
+function renderDiff(from: string, to: string) {
+  const { container } = render(
+    <ThemeProvider theme={lightTheme}>
+      <InlineMarkdownDiff from={from} to={to} />
+    </ThemeProvider>,
+  )
+
+  return container
+}
+
+// Ignores the marker and the visually hidden "Inserted content: " / "Deleted content: " label
+function marked(container: Element, operation: 'insert' | 'delete') {
+  return [...container.querySelectorAll(`[data-diff-operation="${operation}"]`)].map((mark) =>
+    (mark.textContent ?? '').replace(/^[+-](Inserted|Deleted) content: /, ''),
+  )
+}
+
+describe('InlineMarkdownDiff', () => {
+  it('renders an unchanged value once without diff marks', () => {
+    const container = renderDiff('Same **text**', 'Same **text**')
+
+    expect(container.querySelector('[data-diff-operation]')).toBeNull()
+    expect(container.querySelector('strong')?.textContent).toBe('text')
+  })
+
+  it('marks a whole value that was added', () => {
+    const container = renderDiff('', 'New text')
+
+    expect(container.querySelector('[data-diff-whole-value]')).not.toBeNull()
+    expect(marked(container, 'insert')).toEqual(['New text'])
+  })
+
+  it('diffs words inside a paragraph in place', () => {
+    const container = renderDiff('The quick fox', 'The slow fox')
+
+    expect(container.querySelectorAll('p')).toHaveLength(1)
+    expect(marked(container, 'delete')).toEqual(['quick'])
+    expect(marked(container, 'insert')).toEqual(['slow'])
+  })
+
+  it('diffs text inside emphasis and inline code in place', () => {
+    const container = renderDiff('**bold old** and `code old`', '**bold new** and `code new`')
+
+    expect(container.querySelector('strong [data-diff-operation="insert"]')?.textContent).toContain('new')
+    expect(container.querySelector('code [data-diff-operation="insert"]')?.textContent).toContain('new')
+  })
+
+  it('diffs a heading in place when only its text changes', () => {
+    const container = renderDiff('## Intended use', '## Intended users')
+
+    expect(container.querySelectorAll('h2')).toHaveLength(1)
+    expect(marked(container, 'insert').join('')).toContain('users')
+  })
+
+  it('replaces a heading whose level changes', () => {
+    const container = renderDiff('## Title', '### Title')
+
+    expect(container.querySelector('[data-diff-operation="delete"] h2')?.textContent).toBe('Title')
+    expect(container.querySelector('[data-diff-operation="insert"] h3')?.textContent).toBe('Title')
+  })
+
+  it('marks an added list item without marking the others', () => {
+    const container = renderDiff('- one\n- two', '- one\n- two\n- three')
+
+    expect(container.querySelectorAll('li')).toHaveLength(3)
+    expect(marked(container, 'insert')).toEqual(['three'])
+    expect(marked(container, 'delete')).toEqual([])
+  })
+
+  it('shows a ticked task as a replaced checkbox', () => {
+    const container = renderDiff('- [ ] task', '- [x] task')
+
+    expect(container.querySelector<HTMLInputElement>('[data-diff-operation="delete"] input')?.checked).toBe(false)
+    expect(container.querySelector<HTMLInputElement>('[data-diff-operation="insert"] input')?.checked).toBe(true)
+    expect(container.querySelectorAll('li')).toHaveLength(1)
+  })
+
+  it('stacks changed paragraphs inside a blockquote', () => {
+    const container = renderDiff('> First\n>\n> Second', '> First\n>\n> Third')
+
+    expect(container.querySelectorAll('blockquote')).toHaveLength(1)
+    expect(marked(container, 'insert')).toEqual(['Third'])
+  })
+
+  it('replaces a changed code block', () => {
+    const container = renderDiff('```\nold()\n```', '```\nnew()\n```')
+
+    expect(container.querySelector('[data-diff-operation="delete"] pre')?.textContent).toContain('old()')
+    expect(container.querySelector('[data-diff-operation="insert"] pre')?.textContent).toContain('new()')
+  })
+
+  it('diffs link text in place and replaces a link whose target changes', () => {
+    const text = renderDiff('[old](https://example.com)', '[new](https://example.com)')
+    expect(text.querySelectorAll('a')).toHaveLength(1)
+
+    const target = renderDiff('[link](https://example.com/a)', '[link](https://example.com/b)')
+    expect(target.querySelector('[data-diff-operation="delete"] a')?.getAttribute('href')).toBe('https://example.com/a')
+    expect(target.querySelector('[data-diff-operation="insert"] a')?.getAttribute('href')).toBe('https://example.com/b')
+  })
+
+  it('diffs table cells in place', () => {
+    const container = renderDiff(
+      '| Name | Score |\n| --- | ---: |\n| a | 1 |',
+      '| Name | Score |\n| --- | ---: |\n| a | 2 |',
+    )
+
+    expect(container.querySelectorAll('table')).toHaveLength(1)
+    expect(container.querySelector('td [data-diff-operation="insert"]')?.textContent).toContain('2')
+    expect(container.querySelector<HTMLElement>('td:last-child')?.style.textAlign).toBe('right')
+  })
+
+  it('matches table columns by header when a column is added', () => {
+    const container = renderDiff('| Name |\n| --- |\n| a |', '| Name | Score |\n| --- | --- |\n| a | 1 |')
+
+    expect(container.querySelector('th [data-diff-operation="insert"]')?.textContent).toContain('Score')
+    expect(container.querySelector('th:first-child [data-diff-operation]')).toBeNull()
+  })
+
+  it('shows a changed image as a side-by-side replacement', () => {
+    const container = renderDiff('![chart](https://example.com/a.png)', '![chart](https://example.com/b.png)')
+    const comparison = container.querySelector('[data-diff-media-comparison="image"]')
+
+    expect(comparison?.querySelector('[data-diff-operation="delete"] img')?.getAttribute('src')).toBe(
+      'https://example.com/a.png',
+    )
+    expect(comparison?.querySelector('[data-diff-operation="insert"] img')?.getAttribute('src')).toBe(
+      'https://example.com/b.png',
+    )
+  })
+
+  it('diffs footnote text and keeps references pointing at it', () => {
+    const container = renderDiff('Text[^1]\n\n[^1]: Old note', 'Text[^1]\n\n[^1]: New note')
+    const reference = container.querySelector<HTMLAnchorElement>('sup a')
+    const target = reference?.getAttribute('href')?.slice(1)
+
+    expect(marked(container, 'delete')).toContain('Old')
+    expect(marked(container, 'insert')).toContain('New')
+    expect(target && container.querySelector(`[id="${target}"]`)?.textContent).toContain('note')
+  })
+
+  it('gives each diff its own footnote ids', () => {
+    const container = render(
+      <ThemeProvider theme={lightTheme}>
+        <InlineMarkdownDiff from={'A[^1]\n\n[^1]: one'} to={'A[^1]\n\n[^1]: two'} />
+        <InlineMarkdownDiff from={'B[^1]\n\n[^1]: one'} to={'B[^1]\n\n[^1]: three'} />
+      </ThemeProvider>,
+    ).container
+    const targets = [...container.querySelectorAll('sup a')].map((link) => link.getAttribute('href'))
+
+    expect(new Set(targets).size).toBe(2)
+  })
+
+  it('removes unsafe link targets', () => {
+    const container = renderDiff('[link](https://example.com)', '[link](javascript:alert(1))')
+
+    expect(container.innerHTML).not.toContain('javascript:')
+  })
+})
