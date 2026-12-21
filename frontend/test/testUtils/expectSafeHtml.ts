@@ -29,15 +29,14 @@ const FORBIDDEN_ATTRIBUTES = ['srcdoc', 'formaction', 'action', 'xlink:href', 'b
 
 const URL_ATTRIBUTES = ['href', 'src', 'poster', 'cite', 'longdesc', 'srcset']
 
-// Added by MUI, Emotion, fenced code blocks and GFM task lists and footnotes. rehype-sanitize's default schema also
-// allows the GFM classes in raw HTML, where they only change styling.
+// Classes added by MUI, Emotion and GFM (code languages, task lists, footnotes)
 const TRUSTED_CLASS_PATTERN =
   /^(Mui[A-Za-z]+-|css-|language-|task-list-item$|contains-task-list$|footnotes$|sr-only$|data-footnote-backref$)/
 
 // GFM table alignment: https://github.github.com/gfm/#tables-extension-
 const TRUSTED_STYLE_PATTERN = /^\s*text-align:\s*(left|right|center)\s*;?\s*$/
 
-// The protocols rehype-sanitize's default schema allows, plus relative URLs
+// Protocols allowed by rehype-sanitize's default schema, plus relative URLs
 const SAFE_URL_PATTERN = /^(https?:|mailto:|xmpp:|ircs?:|#|\/|\.{1,2}\/|[^:/?#]*(?:[/?#]|$))/i
 
 const LEADING_AND_TRAILING_IGNORED_CHARACTERS =
@@ -63,7 +62,7 @@ function isSafeUrl(url: string) {
   return SAFE_URL_PATTERN.test(url.replace(LEADING_AND_TRAILING_IGNORED_CHARACTERS, ''))
 }
 
-// Named access adds a window property for each rendered id or name, so compare against an empty window:
+// Ids and names become window properties, so compare against a fresh window:
 // https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object
 const pristineWindow = new JSDOM('').window
 

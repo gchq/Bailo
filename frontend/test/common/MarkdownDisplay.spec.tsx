@@ -198,7 +198,6 @@ describe('MarkdownDisplay', () => {
       expectSafeHtml(content)
     })
 
-    // The default schema does not allow these tags, so only their text is kept
     it.each([
       ['abbr', '<abbr title="Machine Learning">ML</abbr>', 'ML'],
       ['mark', '<mark>highlighted</mark>', 'highlighted'],

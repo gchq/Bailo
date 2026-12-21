@@ -9,8 +9,7 @@ import { type PluggableList } from 'unified'
 
 const defaultClobberPrefix = defaultSchema.clobberPrefix ?? 'user-content-'
 
-// Raw HTML is kept here so rehype-raw can parse it, and is then cleaned by the sanitiser.
-// The sanitiser prefixes every id, so footnote ids are left unprefixed here to avoid prefixing them twice.
+// rehype-raw parses raw HTML. The sanitiser cleans it and prefixes ids, so none are prefixed here.
 export const remarkRehypeOptions: RemarkRehypeOptions = { allowDangerousHtml: true, clobberPrefix: '' }
 
 function prefixFragmentLinks(node: Root | RootContent, clobberPrefix: string) {
@@ -30,14 +29,14 @@ function prefixFragmentLink(link: Element, clobberPrefix: string) {
   }
 }
 
-/** Points same-page links (e.g. `#intro`, footnotes) at the ids the sanitiser has prefixed. */
+/** Prefixes `#fragment` links to match the ids the sanitiser prefixes. */
 function rehypePrefixFragmentLinks({ clobberPrefix }: { clobberPrefix: string }) {
   return (tree: Root) => prefixFragmentLinks(tree, clobberPrefix)
 }
 
 export const remarkPlugins: PluggableList = [remarkGfm]
 
-// GFM footnotes are listed after the content, so they are left out of previews
+// Footnotes follow the content, so previews leave them out
 function getFootnoteSections(tree: Root): RootContent[] {
   return tree.children.filter((node) => node.type === 'element' && node.properties.dataFootnotes !== undefined)
 }
@@ -74,7 +73,7 @@ function removeFootnoteReferences<Node extends Root | RootContent>(node: Node): 
   return { ...node, children }
 }
 
-/** Counts text the same way as `rehypeTruncate`, so the two agree on whether content is cut short. */
+/** Counts text as `rehypeTruncate` does, so both agree on whether content is cut. */
 export function getPreviewLength(tree: Root): number {
   const preview = removeFootnoteReferences(tree)
   return countText(preview, getFootnoteSections(preview))
@@ -82,10 +81,7 @@ export function getPreviewLength(tree: Root): number {
 
 type TruncateOptions = { maxLength: number }
 
-/**
- * Cuts the sanitised tree down to `maxLength` characters of text, keeping the elements around it. Footnotes are left
- * out, so references to them are removed too.
- */
+/** Keeps the elements around the cut. Drops footnotes and references to them. */
 function rehypeTruncate({ maxLength }: TruncateOptions) {
   return (tree: Root) => {
     const preview = removeFootnoteReferences(tree)
@@ -94,9 +90,9 @@ function rehypeTruncate({ maxLength }: TruncateOptions) {
 }
 
 type RehypePluginOptions = {
-  /** Prefix for ids, so content shown more than once on a page (e.g. in a diff) can have unique ids. */
+  /** Makes ids unique when content appears more than once on a page. */
   clobberPrefix?: string
-  /** Shortens the content to this many characters of text. */
+  /** Truncates to this many characters of visible text. */
   maxLength?: number
 }
 
@@ -104,9 +100,8 @@ export function getRehypePlugins({
   clobberPrefix = defaultClobberPrefix,
   maxLength,
 }: RehypePluginOptions = {}): PluggableList {
-  // Sanitising must run after every plugin that adds nodes or attributes, so its output is what is rendered.
-  // rehype-raw turns raw HTML into elements first, and rehype-slug runs before sanitising so heading ids are prefixed
-  // like every other id.
+  // Nothing that adds nodes or attributes may run after the sanitiser, and slugs run before it so they are prefixed:
+  // https://github.com/rehypejs/rehype-sanitize#security
   const plugins: PluggableList = [
     rehypeRaw,
     rehypeSlug,

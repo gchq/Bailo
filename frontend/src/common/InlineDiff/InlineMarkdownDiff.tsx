@@ -9,10 +9,9 @@ import { diffMarkdown, type RichDiff } from 'src/common/InlineDiff/markdownDiff'
 import MarkdownDisplay, { createMarkdownComponents } from 'src/common/MarkdownDisplay'
 import { getMarkdownNodes, getMediaKind, type MarkdownNode, markdownToHast } from 'utils/markdownUtils'
 
-// Containers whose children are blocks, so changed children are stacked rather than marked inline
+// Changes inside these are stacked rather than marked inline
 const BLOCK_CONTAINER_TAGS = new Set(['blockquote', 'section', 'div', 'details', 'dl', 'dd', 'figure'])
 
-/** Renders a node of the sanitised tree with the same components as `MarkdownDisplay`. */
 function renderNode(node: MarkdownNode, options: JsxOptions): ReactNode {
   return toJsxRuntime(node, options)
 }
@@ -25,7 +24,7 @@ function containsMediaChange(entries: RichDiff[]): boolean {
   )
 }
 
-/** Renders the container element itself, then fills it with the diffed children. */
+/** Renders the container element, then swaps in the diffed children. */
 function renderContainer(node: Element, children: ReactNode, options: JsxOptions, entries: RichDiff[]): ReactNode {
   const element = renderNode({ ...node, children: [] }, options)
 
@@ -164,7 +163,7 @@ export type InlineMarkdownDiffProps = {
 
 export default function InlineMarkdownDiff({ from = '', to = '' }: InlineMarkdownDiffProps) {
   const theme = useTheme()
-  // Ids are unique to this field, so footnote links point at this diff's footnotes
+  // Unique per field, so footnote links stay within this diff
   const clobberPrefix = `user-content-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-`
 
   const result = useMemo(() => {
@@ -172,7 +171,7 @@ export default function InlineMarkdownDiff({ from = '', to = '' }: InlineMarkdow
       return undefined
     }
 
-    // The same options as react-markdown, so nodes render as they do in MarkdownDisplay
+    // Matches react-markdown's options
     const options: JsxOptions = {
       Fragment,
       jsx,

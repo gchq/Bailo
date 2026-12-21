@@ -18,7 +18,7 @@ function renderExpandable(markdown: string, maxLength = 20) {
   return container
 }
 
-// Leaves out the Show more/less button, which is not user content
+// Excludes the Show more/less button
 function markdownContent(container: Element) {
   const content = container.querySelector('button')?.previousElementSibling ?? container.firstElementChild
   if (!content) {

@@ -7,7 +7,7 @@ import { getPreviewLength, getRehypePlugins, remarkPlugins, remarkRehypeOptions 
 export type MarkdownNode = ElementContent
 
 type MarkdownToHastOptions = {
-  /** Prefix for ids, so content shown more than once on a page (e.g. in a diff) can have unique ids. */
+  /** Makes ids unique when content appears more than once on a page. */
   clobberPrefix?: string
 }
 
@@ -22,7 +22,7 @@ export function markdownToHast(markdown: string, { clobberPrefix }: MarkdownToHa
   return processor.runSync(processor.parse(markdown))
 }
 
-/** Returns the top-level nodes of a tree, narrowed to the node types that sanitised Markdown can contain. */
+/** Root children, narrowed to `MarkdownNode`. */
 export function getMarkdownNodes(tree: Root): MarkdownNode[] {
   return tree.children.filter(
     (node): node is MarkdownNode => node.type === 'element' || node.type === 'text' || node.type === 'comment',

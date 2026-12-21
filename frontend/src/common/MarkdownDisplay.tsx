@@ -12,7 +12,7 @@ export type MarkdownDisplayProps = {
   children: string
   id?: string
   inline?: boolean
-  /** Shortens the content to this many characters of text. */
+  /** Truncates to this many characters of visible text. */
   maxLength?: number
 }
 
@@ -148,7 +148,7 @@ export default function MarkdownDisplay({ children, id, inline = false, maxLengt
         rehypePlugins={rehypePlugins}
         remarkRehypeOptions={remarkRehypeOptions}
         components={components}
-        // Inline content has no paragraphs, so it can sit inside other text
+        // A <p> cannot sit inside inline text
         disallowedElements={inline ? ['p'] : undefined}
         unwrapDisallowed={inline}
       >

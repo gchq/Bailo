@@ -16,14 +16,14 @@ function renderDiff(from: string, to: string) {
   return container
 }
 
-// Ignores the marker and the visually hidden "Inserted content: " / "Deleted content: " label
+// Strips the +/- marker and screen reader label
 function marked(container: Element, operation: 'insert' | 'delete') {
   return [...container.querySelectorAll(`[data-diff-operation="${operation}"]`)].map((mark) =>
     (mark.textContent ?? '').replace(/^[+-](Inserted|Deleted) content: /, ''),
   )
 }
 
-// Surrounding text keeps both sides non-empty and different, so the word-level diff runs
+// Both sides non-empty and different, so the inline diff is used
 const placements = [
   { name: 'only in the old value', from: (payload: string) => `Intro\n\n${payload}`, to: () => 'Intro changed' },
   { name: 'only in the new value', from: () => 'Intro', to: (payload: string) => `Intro changed\n\n${payload}` },

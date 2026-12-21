@@ -21,8 +21,7 @@ type Cell = MarkdownNode[]
 
 type Table = { header: Cell[]; align: TableAlignment[]; rows: Cell[][] }
 
-// Replaced as a whole rather than diffed inside: code blocks, media, elements without content, and table parts (GFM
-// tables are diffed by cell instead, and other tables are replaced)
+// Replaced whole. GFM tables are diffed by cell separately.
 const NOT_DIFFABLE_TAGS = new Set(['pre', 'img', 'br', 'hr', 'input', 'table', 'thead', 'tbody', 'tfoot', 'tr'])
 
 function isElement(node: MarkdownNode, ...tagNames: string[]): node is Element {
@@ -37,7 +36,7 @@ function isLayoutOnlyNode(node: MarkdownNode): boolean {
   return isWhitespace(node) || isElement(node, 'br', 'hr')
 }
 
-/** Converts a node to JSON without the source positions, which differ even when the content is the same. */
+/** JSON without source positions, which differ between otherwise identical nodes. */
 function toKey(value: unknown): string {
   return JSON.stringify(value, (key, nested) => (key === 'position' ? undefined : nested))
 }
@@ -62,8 +61,7 @@ function nodeKind(node: MarkdownNode): string {
     return node.type
   }
 
-  // Attributes such as a link target, list start or heading level must match. Ids are left out, as headings take
-  // theirs from their text, so a heading whose text changes can still be diffed in place.
+  // Heading ids come from their text, so ignore ids to let an edited heading diff in place
   const { id: _id, ...properties } = node.properties
   return `${node.tagName}:${toKey(properties)}`
 }
@@ -90,7 +88,7 @@ function listItems(list: Element): Element[] {
   return list.children.filter((node): node is Element => isElement(node, 'li'))
 }
 
-/** Marks whole content as added or removed. Whitespace between blocks is left out, as it would show as an empty mark. */
+/** Skips whitespace, which would show as an empty mark. */
 function markAll(kind: 'insert' | 'delete', nodes: MarkdownNode[]): RichDiff[] {
   return withoutWhitespace(nodes).map((node) => ({ kind, node }))
 }
@@ -117,10 +115,7 @@ function hasOnlyChildElements(node: Element, ...tagNames: string[]): boolean {
   return withoutWhitespace(node.children).every((child) => isElement(child, ...tagNames))
 }
 
-/**
- * Reads a table shaped like a GFM one: a single header row of `th` in a `thead`, then rows of `td` in a `tbody`.
- * Returns undefined for other tables (e.g. raw HTML without a header or with a footer), which cannot be diffed by cell.
- */
+/** Returns undefined unless shaped like a GFM table: https://github.github.com/gfm/#tables-extension- */
 function readTable(table: Element): Table | undefined {
   const heads = childElements(table, 'thead')
   const headerRows = heads.flatMap((head) => childElements(head, 'tr'))
@@ -244,7 +239,7 @@ export function diffMarkdown(from: MarkdownNode[], to: MarkdownNode[]): RichDiff
       return isLayoutOnlyNode(node) ? [] : [{ kind: edit.operation, node }]
     }
 
-    // Only the layout differs, so there is nothing to mark
+    // Whitespace-only changes are layout, not content
     if (identical(edit.from, edit.to) || (isWhitespace(edit.from) && isWhitespace(edit.to))) {
       return [{ kind: 'equal', node: edit.to }]
     }
