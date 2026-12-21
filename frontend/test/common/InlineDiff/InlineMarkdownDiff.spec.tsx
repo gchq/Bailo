@@ -4,6 +4,8 @@ import InlineMarkdownDiff from 'src/common/InlineDiff/InlineMarkdownDiff'
 import { lightTheme } from 'src/theme'
 import { describe, expect, it } from 'vitest'
 
+import { expectSafeHtml } from '../../testUtils/expectSafeHtml'
+
 function renderDiff(from: string, to: string) {
   const { container } = render(
     <ThemeProvider theme={lightTheme}>
@@ -21,7 +23,44 @@ function marked(container: Element, operation: 'insert' | 'delete') {
   )
 }
 
+// Surrounding text keeps both sides non-empty and different, so the word-level diff runs
+const placements = [
+  { name: 'only in the old value', from: (payload: string) => `Intro\n\n${payload}`, to: () => 'Intro changed' },
+  { name: 'only in the new value', from: () => 'Intro', to: (payload: string) => `Intro changed\n\n${payload}` },
+  {
+    name: 'in both values',
+    from: (payload: string) => `Intro\n\n${payload}`,
+    to: (payload: string) => `Intro changed\n\n${payload} changed`,
+  },
+]
+
+const bailoPayloads = [
+  { title: 'img onerror', payload: '<img src="x" onerror="alert(1)">' },
+  { title: 'overlay style', payload: '<div style="position:fixed;inset:0;z-index:9999">Log in again</div>' },
+  { title: 'form', payload: '<form action="https://evil.example"><input name="password"></form>' },
+  { title: 'id clobbering', payload: '<div id="__next">x</div>' },
+  { title: 'name clobbering', payload: '<img name="cookie" src="/a.png">' },
+  { title: 'javascript link', payload: '<a href="javascript:alert(1)">x</a>' },
+  { title: 'video autoplay with handler', payload: '<video src="/a.mp4" autoplay onplay="alert(1)"></video>' },
+]
+
 describe('InlineMarkdownDiff', () => {
+  describe('renders XSS payloads safely', () => {
+    describe.each(placements)('$name', ({ from, to }) => {
+      it.each(bailoPayloads)('$title', ({ payload }) => {
+        expectSafeHtml(renderDiff(from(payload), to(payload)))
+      })
+    })
+  })
+
+  it('renders safely when the whole value is added', () => {
+    expectSafeHtml(renderDiff('', '<img src="x" onerror="alert(1)"><script>alert(1)</script>'))
+  })
+
+  it('renders safely when the whole value is removed', () => {
+    expectSafeHtml(renderDiff('<img src="x" onerror="alert(1)"><script>alert(1)</script>', ''))
+  })
+
   it('renders an unchanged value once without diff marks', () => {
     const container = renderDiff('Same **text**', 'Same **text**')
 
@@ -160,5 +199,49 @@ describe('InlineMarkdownDiff', () => {
     const container = renderDiff('[link](https://example.com)', '[link](javascript:alert(1))')
 
     expect(container.innerHTML).not.toContain('javascript:')
+  })
+
+  describe('raw HTML', () => {
+    it('shows a changed HTML image as a media replacement', () => {
+      const container = renderDiff('<img src="/old.png" alt="Old">', '<img src="/new.png" alt="New">')
+
+      expect(container.querySelector('[data-diff-media-comparison="image"]')).not.toBeNull()
+    })
+
+    it('shows a change to an HTML attribute only as a replacement', () => {
+      const container = renderDiff('<div title="Old meaning">ML</div>', '<div title="New meaning">ML</div>')
+
+      expect(container.querySelector('del div[title]')?.getAttribute('title')).toBe('Old meaning')
+      expect(container.querySelector('ins div[title]')?.getAttribute('title')).toBe('New meaning')
+    })
+
+    it('renders unchanged HTML once without diff marks', () => {
+      const details = '<details><summary>Notes</summary>Same</details>'
+      const container = renderDiff(`Before\n\n${details}`, `After\n\n${details}`)
+      const rendered = container.querySelectorAll('details')
+
+      expect(rendered).toHaveLength(1)
+      expect(rendered[0].closest('ins, del')).toBeNull()
+    })
+
+    it('ignores a change to an HTML comment only', () => {
+      const container = renderDiff('Text <!-- old note -->', 'Text <!-- new note -->')
+
+      expect(container.querySelector('ins, del')).toBeNull()
+      expect(container.textContent).not.toMatch(/note/)
+    })
+
+    it('diffs text inside details in place', () => {
+      const container = renderDiff(
+        '<details>\n<summary>Notes</summary>\n\nold text\n</details>',
+        '<details>\n<summary>Notes</summary>\n\nnew text\n</details>',
+      )
+      const details = container.querySelectorAll('details')
+
+      expect(details).toHaveLength(1)
+      expect(details[0].querySelector('summary')?.textContent).toBe('Notes')
+      expect(details[0].querySelector('del[data-diff-operation="delete"]')?.textContent).toMatch(/old/)
+      expect(details[0].querySelector('ins[data-diff-operation="insert"]')?.textContent).toMatch(/new/)
+    })
   })
 })

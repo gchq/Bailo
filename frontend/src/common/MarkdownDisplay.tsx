@@ -75,7 +75,7 @@ export function MarkdownParagraph({ children, ...props }: TypographyProps) {
   )
 }
 
-export function MarkdownBlockquote({ children, ...props }: BoxProps) {
+export function MarkdownBlockquote({ children, ...props }: BoxProps<'blockquote'>) {
   return (
     <Box
       component='blockquote'
@@ -122,11 +122,7 @@ export function createMarkdownComponents(theme: Theme): Components {
       </MarkdownHeading>
     ),
     p: ({ node: _node, ...props }) => <MarkdownParagraph {...props} />,
-    blockquote: ({ children, id, className }) => (
-      <MarkdownBlockquote id={id} className={className}>
-        {children}
-      </MarkdownBlockquote>
-    ),
+    blockquote: ({ node: _node, ...props }) => <MarkdownBlockquote {...props} />,
     span: ({ node: _node, ...props }) => <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />,
     a: ({ node: _node, ...props }) => <Link sx={{ wordWrap: 'break-word' }} {...props} />,
     li: ({ node: _node, className, ...props }) => (

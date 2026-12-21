@@ -1,5 +1,6 @@
 import { type Element, type Root, type RootContent } from 'hast'
 import { truncate } from 'hast-util-truncate'
+import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
@@ -8,8 +9,9 @@ import { type PluggableList } from 'unified'
 
 const defaultClobberPrefix = defaultSchema.clobberPrefix ?? 'user-content-'
 
-// The sanitiser prefixes every id, so footnote ids are left unprefixed here to avoid prefixing them twice
-export const remarkRehypeOptions: RemarkRehypeOptions = { clobberPrefix: '' }
+// Raw HTML is kept here so rehype-raw can parse it, and is then cleaned by the sanitiser.
+// The sanitiser prefixes every id, so footnote ids are left unprefixed here to avoid prefixing them twice.
+export const remarkRehypeOptions: RemarkRehypeOptions = { allowDangerousHtml: true, clobberPrefix: '' }
 
 function prefixFragmentLinks(node: Root | RootContent, clobberPrefix: string) {
   if (node.type === 'element' && node.tagName === 'a') {
@@ -79,8 +81,10 @@ export function getRehypePlugins({
   maxLength,
 }: RehypePluginOptions = {}): PluggableList {
   // Sanitising must run after every plugin that adds nodes or attributes, so its output is what is rendered.
-  // rehype-slug runs first so heading ids are prefixed like every other id.
+  // rehype-raw turns raw HTML into elements first, and rehype-slug runs before sanitising so heading ids are prefixed
+  // like every other id.
   const plugins: PluggableList = [
+    rehypeRaw,
     rehypeSlug,
     [rehypeSanitize, { ...defaultSchema, clobberPrefix }],
     [rehypePrefixFragmentLinks, { clobberPrefix }],

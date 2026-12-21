@@ -26,4 +26,18 @@ describe('MarkdownDisplay on the server', () => {
 
     expect(html).not.toContain('javascript:')
   })
+
+  it('renders allowed raw HTML without a DOM', () => {
+    const html = renderOnServer('<details><summary>More</summary>Hidden text</details>')
+
+    expect(html).toContain('<details><summary>More</summary>Hidden text</details>')
+  })
+
+  it('removes unsafe HTML without a DOM', () => {
+    const html = renderOnServer(
+      '<img src="x" onerror="alert(1)"><script>alert(1)</script><a href="javascript:alert(1)">x</a>',
+    )
+
+    expect(html).not.toMatch(/onerror|<script|javascript:/i)
+  })
 })
