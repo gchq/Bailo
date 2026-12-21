@@ -111,6 +111,69 @@ describe('services > serviceStatus', () => {
     expect(services[0]).toMatchObject({ state: 'down', message: 'Check timed out after 10ms.' })
   })
 
+  test('getServiceStatuses > omits the response time of a check that times out', async () => {
+    setTestConfig({ serviceStatus: { checkTimeoutMs: 10 } })
+    builtInChecksMock.builtInChecks = [buildCheck({ check: () => new Promise(() => {}) })]
+    const { getServiceStatuses } = await importService()
+
+    const { services } = await getServiceStatuses(adminUser)
+
+    expect(services[0]).not.toHaveProperty('responseTimeMs')
+  })
+
+  test('getServiceStatuses > omits the response time of a check that rejects with its aborted signal', async () => {
+    setTestConfig({ serviceStatus: { checkTimeoutMs: 10 } })
+    builtInChecksMock.builtInChecks = [
+      buildCheck({
+        check: (signal) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason))
+          }),
+      }),
+    ]
+    const { getServiceStatuses } = await importService()
+
+    const { services } = await getServiceStatuses(adminUser)
+
+    expect(services[0]).toMatchObject({ state: 'down', message: 'Check timed out after 10ms.' })
+    expect(services[0]).not.toHaveProperty('responseTimeMs')
+  })
+
+  test('getServiceStatuses > keeps the response time of a check that fails with its own timeout error', async () => {
+    builtInChecksMock.builtInChecks = [
+      buildCheck({
+        check: async () => {
+          throw new DOMException('The operation timed out.', 'TimeoutError')
+        },
+      }),
+    ]
+    const { getServiceStatuses } = await importService()
+
+    const { services } = await getServiceStatuses(adminUser)
+
+    expect(services[0]).toMatchObject({ state: 'down', responseTimeMs: expect.any(Number) })
+  })
+
+  test('getServiceStatuses > includes the response time of up and failed checks', async () => {
+    builtInChecksMock.builtInChecks = [
+      buildCheck({ id: 'up' }),
+      buildCheck({
+        id: 'down',
+        check: async () => {
+          throw new Error('Connection refused.')
+        },
+      }),
+    ]
+    const { getServiceStatuses } = await importService()
+
+    const { services } = await getServiceStatuses(adminUser)
+
+    expect(services).toMatchObject([
+      { id: 'up', responseTimeMs: expect.any(Number) },
+      { id: 'down', responseTimeMs: expect.any(Number) },
+    ])
+  })
+
   test('getServiceStatuses > reports a check whose isEnabled throws as down', async () => {
     builtInChecksMock.builtInChecks = [
       buildCheck({

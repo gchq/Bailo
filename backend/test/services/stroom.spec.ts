@@ -55,7 +55,7 @@ describe('services > stroom', () => {
     expect(StroomEventModelMock.deleteMany).toHaveBeenCalledWith({ batchId: 'mock-batch-id' })
     expect(logMock.error).not.toHaveBeenCalled()
     expect(logMock.warn).not.toHaveBeenCalled()
-    expect(logMock.info).toHaveBeenLastCalledWith({ pendingEvents: 0 }, 'No events pending STROOM batch send.')
+    expect(logMock.debug).toHaveBeenLastCalledWith({ pendingEvents: 0 }, 'No events pending STROOM batch send.')
   })
 
   test('processBatch > claims the candidate events before sending', async () => {

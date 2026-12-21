@@ -6,13 +6,14 @@ import hmac
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tarfile
 from functools import lru_cache
 from http import HTTPStatus
 from pathlib import Path, PurePosixPath
-from tempfile import mkdtemp
+from tempfile import mkdtemp, mkstemp
 from typing import Any
 
 import oras.client
@@ -26,6 +27,7 @@ logger = logging.getLogger("uvicorn.error")
 
 _DB_LOCK = FileLock("/tmp/trivy-db.lock", timeout=600)
 SHA_STRING = "sha256:"
+_CACHED_SBOM_NAME = re.compile(r"[0-9a-f]{64}-master\.json")
 
 
 @lru_cache
@@ -135,6 +137,9 @@ class Settings(BaseSettings):
     MAX_EXTRACT_BYTES: int = 8 * 1024**3
     MAX_EXTRACT_ENTRIES: int = 100_000
 
+    # Cached SBOMs unused for this long are deleted so they cannot fill the disk
+    SBOM_CACHE_TTL_SECONDS: int = 7 * 24 * 60 * 60
+
 
 @lru_cache
 def get_settings() -> Settings:
@@ -154,6 +159,9 @@ def create_sbom(tempfile: str, blob_digest: str) -> None:
     :param blob_digest: the digest of the blob to create an sbom
     """
     cached_sbom = f"{get_settings().TEMP_DIR}/{blob_digest}-master.json"
+    # Write to a temporary file first so a failed or killed run never leaves a partial SBOM in the cache
+    fd, sbom_target = mkstemp(prefix=f"{blob_digest}-", suffix=".json.partial", dir=get_settings().TEMP_DIR)
+    os.close(fd)
 
     args = (
         get_settings().BINARY,
@@ -167,7 +175,7 @@ def create_sbom(tempfile: str, blob_digest: str) -> None:
         "--cache-dir",
         get_settings().CACHE_DIR,
         "--output",
-        cached_sbom,
+        sbom_target,
         tempfile,
         "--quiet",
     )
@@ -200,6 +208,12 @@ def create_sbom(tempfile: str, blob_digest: str) -> None:
             detail="Trivy failed creating sbom",
         ) from exception
 
+    else:
+        os.replace(sbom_target, cached_sbom)
+
+    finally:
+        Path(sbom_target).unlink(missing_ok=True)
+
 
 def scan_sbom(blob_digest: str) -> Any:
     """Use trivy's vulnerability database to query the most up to date vulnerabilities
@@ -207,7 +221,9 @@ def scan_sbom(blob_digest: str) -> Any:
     :param blob_digest: the digest of the blob contents
     """
     cached_sbom = f"{get_settings().TEMP_DIR}/{blob_digest}-master.json"
-    sbom_target = f"{get_settings().TEMP_DIR}/{blob_digest}.json"
+    # Unique per request so concurrent scans of the same blob cannot delete each other's output
+    fd, sbom_target = mkstemp(prefix=f"{blob_digest}-", suffix=".json", dir=get_settings().TEMP_DIR)
+    os.close(fd)
     args = (
         get_settings().BINARY,
         "sbom",
@@ -265,7 +281,35 @@ def scan_sbom(blob_digest: str) -> Any:
             detail="Trivy failed during scanning",
         ) from exception
 
+    finally:
+        Path(sbom_target).unlink(missing_ok=True)
+
     return sbom
+
+
+def _refresh_cached_sbom(cached_sbom: str) -> bool:
+    """Mark a cached SBOM as recently used so it is not evicted. Returns False if it is not cached."""
+    try:
+        os.utime(cached_sbom)
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def evict_expired_sboms() -> None:
+    """Delete cached SBOMs that have not been used within ``SBOM_CACHE_TTL_SECONDS``."""
+    settings = get_settings()
+    cutoff = datetime.datetime.now(datetime.UTC).timestamp() - settings.SBOM_CACHE_TTL_SECONDS
+    for cached_sbom in Path(settings.TEMP_DIR).glob("*-master.json"):
+        if not _CACHED_SBOM_NAME.fullmatch(cached_sbom.name):
+            continue
+        try:
+            if cached_sbom.stat().st_mtime < cutoff:
+                cached_sbom.unlink()
+                logger.info("Evicted expired cached SBOM %s", cached_sbom.name)
+        except FileNotFoundError:
+            # Removed by a concurrent eviction
+            continue
 
 
 def _login_to_database_registry(client: oras.client.OrasClient, settings: Settings) -> None:
@@ -408,9 +452,7 @@ def scan(upload_file: UploadFile, background_tasks: BackgroundTasks, block_size:
             detail=f"Uploaded blob {filename} did not match expected digest",
         )
 
-    if not Path(
-        f"{get_settings().TEMP_DIR}/{blob_digest}-master.json",
-    ).is_file():
+    if not _refresh_cached_sbom(f"{get_settings().TEMP_DIR}/{blob_digest}-master.json"):
         working_dir = mkdtemp()
         try:
             if tarfile.is_tarfile(file):
@@ -434,6 +476,8 @@ def scan(upload_file: UploadFile, background_tasks: BackgroundTasks, block_size:
             blob_digest,
         )
         background_tasks.add_task(shutil.rmtree, working_dir, ignore_errors=True)
+        # The cache only grows on a miss, so this is the only place eviction is needed
+        background_tasks.add_task(evict_expired_sboms)
     else:
         logger.info(
             "SBOM (SHA256:%s) is already cached. Skipping unpack.",

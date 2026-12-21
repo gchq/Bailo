@@ -548,7 +548,7 @@ async function renameMultiManifest(
           tag: tmpTag,
         })
       } catch (cleanupErr) {
-        log.warn({ tmpTag, cleanupErr }, 'Failed to cleanup temp tag')
+        log.warn({ tmpTag, err: cleanupErr }, 'Failed to cleanup temp tag')
       }
     }
   }

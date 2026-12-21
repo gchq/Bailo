@@ -120,7 +120,7 @@ export const getDownloadFileSchema = z
 
 export const getDownloadFile = [
   async (req: Request, res: Response): Promise<void> => {
-    req.audit = AuditInfo.ViewFile
+    req.audit = AuditInfo.DownloadFile
     const { params } = parse(req, getDownloadFileSchema)
     let file: FileWithScanResultsAggregate
     if ('semver' in params) {
@@ -172,7 +172,7 @@ export const getDownloadFile = [
         res.destroy(err as Error)
       }
 
-      log.error({ error })
+      log.error({ err, fileId, modelId: params.modelId }, 'Error occurred whilst streaming file.')
     })
 
     // Commit headers only when first byte is about to flow

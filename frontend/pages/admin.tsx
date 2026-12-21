@@ -5,14 +5,17 @@ import Schema from '@mui/icons-material/Schema'
 import SupervisorAccount from '@mui/icons-material/SupervisorAccount'
 import { Container, Divider, List, Paper, Stack, Typography } from '@mui/material'
 import { useRouter } from 'next/router'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import ServiceStatusList from 'src/admin/ServiceStatusList'
+import Forbidden from 'src/common/Forbidden'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import Title from 'src/common/Title'
+import CurrentUserContext from 'src/contexts/currentUserContext'
 import ReviewRoleList from 'src/reviewRoles/ReviewRoleList'
 import SchemaCompare from 'src/schemas/SchemaCompare'
 import SchemaMigrationList from 'src/schemas/SchemaMigrationList'
 import SchemaTab from 'src/schemas/SchemaTab'
+import { hasSystemRole, PageRequiredRoles } from 'utils/roles'
 
 export const AdminSection = {
   SCHEMA_LIST: 'schema-list',
@@ -36,6 +39,7 @@ function isAdminSection(value: string | string[] | undefined): value is AdminSec
 
 export default function Admin() {
   const router = useRouter()
+  const currentUser = useContext(CurrentUserContext)
 
   const { section } = router.query
 
@@ -56,6 +60,10 @@ export default function Admin() {
     router.replace({
       query: { ...router.query, section: newSection },
     })
+  }
+
+  if (!hasSystemRole(currentUser, PageRequiredRoles.admin)) {
+    return <Forbidden errorMessage='Only administrators can view this page.' />
   }
 
   return (
