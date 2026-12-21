@@ -21,8 +21,9 @@ type Cell = MarkdownNode[]
 
 type Table = { header: Cell[]; align: TableAlignment[]; rows: Cell[][] }
 
-// Replaced as a whole rather than diffed inside: code blocks, media and elements without content
-const NOT_DIFFABLE_TAGS = new Set(['pre', 'img', 'br', 'hr', 'input'])
+// Replaced as a whole rather than diffed inside: code blocks, media, elements without content, and table parts (GFM
+// tables are diffed by cell instead, and other tables are replaced)
+const NOT_DIFFABLE_TAGS = new Set(['pre', 'img', 'br', 'hr', 'input', 'table', 'thead', 'tbody', 'tfoot', 'tr'])
 
 function isElement(node: MarkdownNode, ...tagNames: string[]): node is Element {
   return node.type === 'element' && (tagNames.length === 0 || tagNames.includes(node.tagName))
@@ -89,14 +90,19 @@ function listItems(list: Element): Element[] {
   return list.children.filter((node): node is Element => isElement(node, 'li'))
 }
 
+/** Marks whole content as added or removed. Whitespace between blocks is left out, as it would show as an empty mark. */
+function markAll(kind: 'insert' | 'delete', nodes: MarkdownNode[]): RichDiff[] {
+  return withoutWhitespace(nodes).map((node) => ({ kind, node }))
+}
+
 function diffListItems(from: Element, to: Element): ListItemDiff[] {
   return alignSequence(listItems(from), listItems(to), canAlignListItem).map((edit) => {
     if (edit.operation === 'insert') {
-      return { node: edit.to, entries: edit.to.children.map((node) => ({ kind: 'insert' as const, node })) }
+      return { node: edit.to, entries: markAll('insert', edit.to.children) }
     }
 
     if (edit.operation === 'delete') {
-      return { node: edit.from, entries: edit.from.children.map((node) => ({ kind: 'delete' as const, node })) }
+      return { node: edit.from, entries: markAll('delete', edit.from.children) }
     }
 
     return { node: edit.to, entries: diffMarkdown(edit.from.children, edit.to.children) }
@@ -107,11 +113,33 @@ function childElements(node: Element, tagName: string): Element[] {
   return node.children.filter((child): child is Element => isElement(child, tagName))
 }
 
-/** Reads a GFM table, which always has a header row in a `thead` and any other rows in a `tbody`. */
-function readTable(table: Element): Table {
-  const [headerRow] = childElements(table, 'thead').flatMap((head) => childElements(head, 'tr'))
-  const headerCells = headerRow ? childElements(headerRow, 'th') : []
+function hasOnlyChildElements(node: Element, ...tagNames: string[]): boolean {
+  return withoutWhitespace(node.children).every((child) => isElement(child, ...tagNames))
+}
+
+/**
+ * Reads a table shaped like a GFM one: a single header row of `th` in a `thead`, then rows of `td` in a `tbody`.
+ * Returns undefined for other tables (e.g. raw HTML without a header or with a footer), which cannot be diffed by cell.
+ */
+function readTable(table: Element): Table | undefined {
+  const heads = childElements(table, 'thead')
+  const headerRows = heads.flatMap((head) => childElements(head, 'tr'))
   const rows = childElements(table, 'tbody').flatMap((body) => childElements(body, 'tr'))
+
+  const isGfmShape =
+    heads.length === 1 &&
+    headerRows.length === 1 &&
+    hasOnlyChildElements(table, 'thead', 'tbody') &&
+    hasOnlyChildElements(heads[0], 'tr') &&
+    hasOnlyChildElements(headerRows[0], 'th') &&
+    childElements(table, 'tbody').every((body) => hasOnlyChildElements(body, 'tr')) &&
+    rows.every((row) => hasOnlyChildElements(row, 'td'))
+
+  if (!isGfmShape) {
+    return undefined
+  }
+
+  const headerCells = childElements(headerRows[0], 'th')
 
   return {
     header: headerCells.map((cell) => cell.children),
@@ -156,11 +184,11 @@ function alignRows(from: Table, to: Table): IndexPair[] {
 
 function diffTableCell(from: Cell | undefined, to: Cell | undefined): RichDiff[] {
   if (!from) {
-    return (to ?? []).map((node) => ({ kind: 'insert', node }))
+    return markAll('insert', to ?? [])
   }
 
   if (!to) {
-    return from.map((node) => ({ kind: 'delete', node }))
+    return markAll('delete', from)
   }
 
   return diffMarkdown(from, to)
@@ -169,6 +197,10 @@ function diffTableCell(from: Cell | undefined, to: Cell | undefined): RichDiff[]
 function diffTable(fromNode: Element, toNode: Element): RichDiff | undefined {
   const from = readTable(fromNode)
   const to = readTable(toNode)
+  if (!from || !to) {
+    return undefined
+  }
+
   const columns = alignColumns(from, to)
 
   if (!columns) {
@@ -212,7 +244,8 @@ export function diffMarkdown(from: MarkdownNode[], to: MarkdownNode[]): RichDiff
       return isLayoutOnlyNode(node) ? [] : [{ kind: edit.operation, node }]
     }
 
-    if (identical(edit.from, edit.to)) {
+    // Only the layout differs, so there is nothing to mark
+    if (identical(edit.from, edit.to) || (isWhitespace(edit.from) && isWhitespace(edit.to))) {
       return [{ kind: 'equal', node: edit.to }]
     }
 

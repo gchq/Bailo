@@ -127,6 +127,18 @@ describe('InlineMarkdownDiff', () => {
     expect(marked(container, 'insert')).toEqual(['Third'])
   })
 
+  it('marks only the content of an item added to a loose list', () => {
+    const container = renderDiff('- one\n\n- two', '- one\n\n- two\n\n- three')
+
+    expect(marked(container, 'insert')).toEqual(['three'])
+  })
+
+  it('marks only the content of a row added to a table', () => {
+    const container = renderDiff('| Name |\n| --- |\n| a |', '| Name |\n| --- |\n| a |\n| b |')
+
+    expect(marked(container, 'insert')).toEqual(['b'])
+  })
+
   it('replaces a changed code block', () => {
     const container = renderDiff('```\nold()\n```', '```\nnew()\n```')
 
@@ -213,6 +225,24 @@ describe('InlineMarkdownDiff', () => {
 
       expect(container.querySelector('del div[title]')?.getAttribute('title')).toBe('Old meaning')
       expect(container.querySelector('ins div[title]')?.getAttribute('title')).toBe('New meaning')
+    })
+
+    it.each([
+      [
+        'without a header',
+        '<table><tr><td>x</td><td>1</td></tr></table>',
+        '<table><tr><td>x</td><td>2</td></tr></table>',
+      ],
+      [
+        'with a footer',
+        '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td>a</td></tr></tbody><tfoot><tr><td>Total 1</td></tr></tfoot></table>',
+        '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td>a</td></tr></tbody><tfoot><tr><td>Total 2</td></tr></tfoot></table>',
+      ],
+    ])('shows a changed HTML table %s as a replacement, keeping every cell', (_name, from, to) => {
+      const container = renderDiff(from, to)
+
+      expect(container.querySelector('del table')?.textContent).toMatch(/1/)
+      expect(container.querySelector('ins table')?.textContent).toMatch(/2/)
     })
 
     it('renders unchanged HTML once without diff marks', () => {
