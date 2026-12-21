@@ -4,8 +4,9 @@ import { grey } from '@mui/material/colors'
 import Link from '@mui/material/Link'
 import { type Theme, useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
-import ReactMarkdown from 'markdown-to-jsx'
 import { createElement, type ReactNode, useMemo } from 'react'
+import Markdown, { type Components } from 'react-markdown'
+import { rehypePlugins, remarkPlugins, remarkRehypeOptions } from 'utils/markdownPlugins'
 import { markdownParserOptions } from 'utils/markdownUtils'
 
 export type MarkdownDisplayProps = {
@@ -174,10 +175,60 @@ export function createMarkdownOptions(theme: Theme, inline = false) {
   }
 }
 
+export function createMarkdownComponents(theme: Theme): Components {
+  return {
+    h1: ({ children, id, className }) => (
+      <MarkdownHeading level={1} id={id} className={className}>
+        {children}
+      </MarkdownHeading>
+    ),
+    h2: ({ children, id, className }) => (
+      <MarkdownHeading level={2} id={id} className={className}>
+        {children}
+      </MarkdownHeading>
+    ),
+    h3: ({ children, id, className }) => (
+      <MarkdownHeading level={3} id={id} className={className}>
+        {children}
+      </MarkdownHeading>
+    ),
+    h4: ({ children, id, className }) => (
+      <MarkdownHeading level={4} id={id} className={className}>
+        {children}
+      </MarkdownHeading>
+    ),
+    p: ({ node: _node, ...props }) => <MarkdownParagraph {...props} />,
+    blockquote: ({ children, id, className }) => (
+      <MarkdownBlockquote id={id} className={className}>
+        {children}
+      </MarkdownBlockquote>
+    ),
+    span: ({ node: _node, ...props }) => <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />,
+    a: ({ node: _node, ...props }) => <Link sx={{ wordWrap: 'break-word' }} {...props} />,
+    li: ({ node: _node, className, ...props }) => (
+      <Box component='li' className={className} sx={{ mt: 1 }}>
+        <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />
+      </Box>
+    ),
+    pre: ({ node: _node, ...props }) => (
+      <Box
+        component='pre'
+        sx={{ overflowX: 'auto', backgroundColor: theme.palette.container.main, wordWrap: 'break-word' }}
+        {...props}
+      />
+    ),
+    table: ({ node: _node, ...props }) => (
+      <Box sx={{ overflowX: 'auto' }}>
+        <table {...props} />
+      </Box>
+    ),
+  }
+}
+
 export default function MarkdownDisplay({ children, id, inline = false }: MarkdownDisplayProps) {
   const theme = useTheme()
 
-  const options = useMemo(() => createMarkdownOptions(theme, inline), [inline, theme])
+  const components = useMemo(() => createMarkdownComponents(theme), [theme])
 
   return (
     <Box
@@ -190,7 +241,17 @@ export default function MarkdownDisplay({ children, id, inline = false }: Markdo
         whiteSpace: 'normal',
       }}
     >
-      <ReactMarkdown options={options}>{children}</ReactMarkdown>
+      <Markdown
+        remarkPlugins={remarkPlugins}
+        rehypePlugins={rehypePlugins}
+        remarkRehypeOptions={remarkRehypeOptions}
+        components={components}
+        // Inline content has no paragraphs, so it can sit inside other text
+        disallowedElements={inline ? ['p'] : undefined}
+        unwrapDisallowed={inline}
+      >
+        {children}
+      </Markdown>
     </Box>
   )
 }
