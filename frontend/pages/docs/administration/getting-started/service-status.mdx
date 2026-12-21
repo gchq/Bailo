@@ -1,0 +1,72 @@
+import DocsWrapper from 'src/docs/DocsWrapper'
+
+# Service Status
+
+> **Common questions this page answers:**
+>
+> - How do I check that the services Bailo connects to are working?
+> - How do I add a check for a custom service?
+
+Admins can see whether the services Bailo connects to are up, down or disabled. Open the **Admin** page and select
+**Service status**. Only users with the admin role can view this page.
+
+## Checked services
+
+| Service                                       | Shown as disabled when                               |
+| --------------------------------------------- | ---------------------------------------------------- |
+| MongoDB                                       | Never                                                |
+| Object storage (uploads and registry buckets) | Never                                                |
+| Registry                                      | Never                                                |
+| Email (SMTP or AWS SES)                       | `smtp.enabled` is `false`                            |
+| LLM                                           | `ui.llmImport.enabled` is `false`                    |
+| Inference                                     | `ui.inference.enabled` is `false`                    |
+| KMS signing key                               | `modelMirror.export.kmsSignature.enabled` is `false` |
+| Cognito (OAuth authentication connector)      | Never                                                |
+| STROOM (audit connector)                      | `stroom.sendEvents` is `false`                       |
+| Each configured artefact scanner              | Never                                                |
+| Each federation peer                          | The peer's `state` is `disabled`                     |
+
+A service that does not respond within `serviceStatus.checkTimeoutMs` (default 5000) is shown as down.
+
+## Caching and refreshing
+
+Results are cached by the backend for `serviceStatus.cacheTtlSeconds` (default 30) so that viewing the page does not
+repeatedly call every service.
+
+- **Refresh** runs every check again, replacing the cached results.
+- **Auto-refresh** reloads the results on the selected interval. It is off by default and returns backend-cached
+  results.
+- Use the search box and the **Up**, **Down** and **Disabled** filters to narrow the list.
+
+```javascript
+{
+  serviceStatus: {
+    cacheTtlSeconds: 30,
+    checkTimeoutMs: 5000,
+  },
+}
+```
+
+## Adding a custom check
+
+Each check is a `ServiceCheck` object from `backend/src/types/types.ts`. The `check()` function resolves if the service
+is up and throws if it is down. There are three ways to add one:
+
+- **Built-in check:** add a file to `backend/src/services/serviceStatus/checks/` and add the check to `builtInChecks` in
+  `checks/index.ts`.
+- **Connector check:** override `getServiceChecks()` in a custom connector. For example, a custom authentication
+  connector can report the status of its identity provider.
+- **Registered check:** call `registerServiceCheck(check)` from `backend/src/services/serviceStatus/index.ts`. Each `id`
+  must be unique.
+
+```typescript
+registerServiceCheck({
+  id: 'example-api',
+  name: 'Example API',
+  category: 'Integrations',
+  isEnabled: () => true,
+  check: () => checkHttpReachable('https://example.com/health'),
+})
+```
+
+export default ({ children }) => <DocsWrapper>{children}</DocsWrapper>
