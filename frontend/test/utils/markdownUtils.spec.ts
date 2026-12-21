@@ -34,6 +34,11 @@ describe('isMarkdownLongerThan', () => {
     expect(isMarkdownLongerThan(`Text[^1]\n\n[^1]: ${'a'.repeat(100)}`, 20)).toBe(false)
   })
 
+  it('does not count footnote references, which previews leave out', () => {
+    // 'abc' plus the newline between blocks
+    expect(isMarkdownLongerThan('abc[^1]\n\n[^1]: Note', 4)).toBe(false)
+  })
+
   it('treats a negative limit as zero', () => {
     expect(isMarkdownLongerThan('a', -5)).toBe(true)
   })

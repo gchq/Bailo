@@ -4,7 +4,7 @@ import { grey } from '@mui/material/colors'
 import Link from '@mui/material/Link'
 import { type Theme, useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
-import { createElement, type ReactNode, useMemo } from 'react'
+import { createElement, type HTMLAttributes, type ReactNode, useMemo } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import { getRehypePlugins, remarkPlugins, remarkRehypeOptions } from 'utils/markdownPlugins'
 
@@ -18,10 +18,8 @@ export type MarkdownDisplayProps = {
 
 type MarkdownHeadingProps = {
   level: number
-  children: ReactNode
-  id?: string
-  className?: string
-}
+  children?: ReactNode
+} & HTMLAttributes<HTMLHeadingElement>
 
 const headingOptions = {
   1: {
@@ -42,18 +40,17 @@ const headingOptions = {
   },
 }
 
-export function MarkdownHeading({ level, children, id, className }: MarkdownHeadingProps) {
+export function MarkdownHeading({ level, children, ...props }: MarkdownHeadingProps) {
   const heading = headingOptions[level as keyof typeof headingOptions]
 
   if (!heading) {
     const component = level === 5 ? 'h5' : 'h6'
-    return createElement(component, { id, className }, children)
+    return createElement(component, props, children)
   }
 
   return (
     <Typography
-      id={id}
-      className={className}
+      {...props}
       gutterBottom
       variant={heading.variant}
       component={heading.component}
@@ -101,26 +98,10 @@ export function MarkdownBlockquote({ children, ...props }: BoxProps<'blockquote'
 
 export function createMarkdownComponents(theme: Theme): Components {
   return {
-    h1: ({ children, id, className }) => (
-      <MarkdownHeading level={1} id={id} className={className}>
-        {children}
-      </MarkdownHeading>
-    ),
-    h2: ({ children, id, className }) => (
-      <MarkdownHeading level={2} id={id} className={className}>
-        {children}
-      </MarkdownHeading>
-    ),
-    h3: ({ children, id, className }) => (
-      <MarkdownHeading level={3} id={id} className={className}>
-        {children}
-      </MarkdownHeading>
-    ),
-    h4: ({ children, id, className }) => (
-      <MarkdownHeading level={4} id={id} className={className}>
-        {children}
-      </MarkdownHeading>
-    ),
+    h1: ({ node: _node, ...props }) => <MarkdownHeading level={1} {...props} />,
+    h2: ({ node: _node, ...props }) => <MarkdownHeading level={2} {...props} />,
+    h3: ({ node: _node, ...props }) => <MarkdownHeading level={3} {...props} />,
+    h4: ({ node: _node, ...props }) => <MarkdownHeading level={4} {...props} />,
     p: ({ node: _node, ...props }) => <MarkdownParagraph {...props} />,
     blockquote: ({ node: _node, ...props }) => <MarkdownBlockquote {...props} />,
     span: ({ node: _node, ...props }) => <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />,

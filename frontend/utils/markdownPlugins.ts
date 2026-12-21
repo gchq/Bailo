@@ -57,16 +57,40 @@ function countText(node: Root | RootContent, ignored: RootContent[]): number {
   )
 }
 
-/** Counts text the same way as `hast-util-truncate`, so the two agree on whether content is cut short. */
+function isFootnoteReference(node: RootContent): boolean {
+  return (
+    node.type === 'element' &&
+    node.tagName === 'sup' &&
+    node.children.some((child) => child.type === 'element' && child.properties.dataFootnoteRef !== undefined)
+  )
+}
+
+function removeFootnoteReferences<Node extends Root | RootContent>(node: Node): Node {
+  if (!('children' in node)) {
+    return node
+  }
+
+  const children = node.children.filter((child) => !isFootnoteReference(child)).map(removeFootnoteReferences)
+  return { ...node, children }
+}
+
+/** Counts text the same way as `rehypeTruncate`, so the two agree on whether content is cut short. */
 export function getPreviewLength(tree: Root): number {
-  return countText(tree, getFootnoteSections(tree))
+  const preview = removeFootnoteReferences(tree)
+  return countText(preview, getFootnoteSections(preview))
 }
 
 type TruncateOptions = { maxLength: number }
 
-/** Cuts the sanitised tree down to `maxLength` characters of text, keeping the elements around it. */
+/**
+ * Cuts the sanitised tree down to `maxLength` characters of text, keeping the elements around it. Footnotes are left
+ * out, so references to them are removed too.
+ */
 function rehypeTruncate({ maxLength }: TruncateOptions) {
-  return (tree: Root) => truncate(tree, { size: maxLength, ellipsis: '...', ignore: getFootnoteSections(tree) })
+  return (tree: Root) => {
+    const preview = removeFootnoteReferences(tree)
+    return truncate(preview, { size: maxLength, ellipsis: '...', ignore: getFootnoteSections(preview) })
+  }
 }
 
 type RehypePluginOptions = {

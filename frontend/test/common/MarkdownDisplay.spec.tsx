@@ -156,6 +156,13 @@ describe('MarkdownDisplay', () => {
       expect(image?.getAttribute('width')).toBe('100')
     })
 
+    it('keeps allowed attributes on raw HTML headings', () => {
+      const heading = renderMarkdown('<h2 dir="rtl" title="Arabic title">x</h2>').querySelector('h2')
+
+      expect(heading?.getAttribute('dir')).toBe('rtl')
+      expect(heading?.getAttribute('title')).toBe('Arabic title')
+    })
+
     it('keeps a safe blockquote cite', () => {
       const quote = renderMarkdown('<blockquote cite="https://example.com/source">x</blockquote>').querySelector(
         'blockquote',

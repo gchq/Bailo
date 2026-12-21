@@ -64,6 +64,13 @@ describe('ExpandableMarkdown', () => {
     expect(container.querySelector('section')).toBeNull()
   })
 
+  it('drops footnote references from the preview, as their footnotes are not shown', () => {
+    const container = renderExpandable(`Short[^1] ${'word '.repeat(10)}\n\n[^1]: The note`)
+
+    expect(container.textContent).toContain('Short')
+    expect(container.querySelector('a[data-footnote-ref]')).toBeNull()
+  })
+
   it('does not prefix ids twice in the preview', () => {
     const container = renderExpandable(`# Title\n\n${'word '.repeat(10)}`)
 
