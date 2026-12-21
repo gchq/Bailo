@@ -1,5 +1,3 @@
-import SubjectIcon from '@mui/icons-material/Subject'
-import TitleIcon from '@mui/icons-material/Title'
 import { Box, Divider, Stack, Typography } from '@mui/material'
 import { type ReactNode } from 'react'
 import useIsMac from 'src/hooks/useIsMac'
@@ -41,30 +39,23 @@ export default function SearchInfo() {
     <Stack spacing={2.5}>
       <Stack spacing={1.5}>
         <SectionHeading>Marketplace search</SectionHeading>
-        <Typography>Searches the current tab (models or data cards).</Typography>
+        <Typography>
+          Searches names, descriptions, tags and model card contents in the current tab (models or data cards). Enter at
+          least 3 characters.
+        </Typography>
         <TermList
           terms={[
             {
-              term: (
-                <>
-                  <SubjectIcon fontSize='small' color='primary' />
-                  Full text
-                </>
-              ),
-              description: 'The default. Searches names, descriptions, tags and model card contents.',
-            },
-            {
-              term: (
-                <>
-                  <TitleIcon fontSize='small' color='primary' />
-                  Name only
-                </>
-              ),
-              description: 'Skips model card contents. Switch modes with the button in the search box.',
-            },
-            {
               term: 'Fuzzy matching',
-              description: 'Close spellings and partial words still match, with the best matches listed first.',
+              description: 'Close spellings and partial words still match. The closest matches load first.',
+            },
+            {
+              term: 'Load more',
+              description: 'Results load 20 at a time. Select "Load more" at the bottom of the list for the next 20.',
+            },
+            {
+              term: 'Sorting',
+              description: 'Newest first, by date updated (the default) or date created.',
             },
           ]}
         />
