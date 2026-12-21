@@ -106,8 +106,8 @@ export function createMarkdownComponents(theme: Theme): Components {
     blockquote: ({ node: _node, ...props }) => <MarkdownBlockquote {...props} />,
     span: ({ node: _node, ...props }) => <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />,
     a: ({ node: _node, ...props }) => <Link sx={{ wordWrap: 'break-word' }} {...props} />,
-    li: ({ node: _node, className, ...props }) => (
-      <Box component='li' className={className} sx={{ mt: 1 }}>
+    li: ({ node: _node, className, id, value, ...props }) => (
+      <Box component='li' className={className} id={id} value={value} sx={{ mt: 1 }}>
         <Typography component='span' sx={{ wordWrap: 'break-word' }} {...props} />
       </Box>
     ),

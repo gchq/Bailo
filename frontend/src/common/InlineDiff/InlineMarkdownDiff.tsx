@@ -85,7 +85,17 @@ function renderTable(entry: Extract<RichDiff, { kind: 'table' }>, options: JsxOp
   )
 }
 
-function renderReplacement(from: MarkdownNode, to: MarkdownNode, options: JsxOptions, inline: boolean): ReactNode {
+function withoutIds(node: MarkdownNode): MarkdownNode {
+  if (node.type !== 'element') {
+    return node
+  }
+
+  const { id: _id, name: _name, ...properties } = node.properties
+  return { ...node, properties, children: node.children.map(withoutIds) }
+}
+
+function renderReplacement(replaced: MarkdownNode, to: MarkdownNode, options: JsxOptions, inline: boolean): ReactNode {
+  const from = withoutIds(replaced)
   const media = getMediaKind(to)
 
   // nodeKind only pairs media of the same kind, so `from` is the same kind of media as `to`
@@ -128,7 +138,7 @@ function renderRichDiff(entry: RichDiff, options: JsxOptions, inline = false): R
       const media = getMediaKind(entry.node)
       return (
         <DiffMark operation={entry.kind} block={!inline && !media} media={media}>
-          {renderNode(entry.node, options)}
+          {renderNode(entry.kind === 'delete' ? withoutIds(entry.node) : entry.node, options)}
         </DiffMark>
       )
     }

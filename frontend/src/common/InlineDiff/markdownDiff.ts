@@ -45,8 +45,22 @@ function identical(from: MarkdownNode | MarkdownNode[], to: MarkdownNode | Markd
   return toKey(from) === toKey(to)
 }
 
+const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
+
+const nodeKinds = new WeakMap<MarkdownNode, string>()
+
 /** Nodes of the same kind are aligned with each other, then diffed or replaced. */
 function nodeKind(node: MarkdownNode): string {
+  let kind = nodeKinds.get(node)
+  if (kind === undefined) {
+    kind = computeNodeKind(node)
+    nodeKinds.set(node, kind)
+  }
+
+  return kind
+}
+
+function computeNodeKind(node: MarkdownNode): string {
   // Images pair up regardless of source, so a changed image is shown as a replacement
   const mediaKind = getMediaKind(node)
   if (mediaKind) {
@@ -61,8 +75,9 @@ function nodeKind(node: MarkdownNode): string {
     return node.type
   }
 
-  // Heading ids come from their text, so ignore ids to let an edited heading diff in place
-  const { id: _id, ...properties } = node.properties
+  // Heading ids come from their text, so ignore them to let an edited heading diff in place
+  const { id: _id, ...withoutId } = node.properties
+  const properties = HEADING_TAGS.includes(node.tagName) ? withoutId : node.properties
   return `${node.tagName}:${toKey(properties)}`
 }
 
@@ -75,6 +90,11 @@ function withoutWhitespace(nodes: MarkdownNode[]): MarkdownNode[] {
 }
 
 function canAlignListItem(from: Element, to: Element): boolean {
+  // Footnote items have ids from their labels
+  if (from.properties.id !== to.properties.id) {
+    return false
+  }
+
   const fromChildren = withoutWhitespace(from.children)
   const toChildren = withoutWhitespace(to.children)
 

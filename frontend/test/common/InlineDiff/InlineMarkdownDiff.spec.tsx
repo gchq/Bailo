@@ -139,6 +139,21 @@ describe('InlineMarkdownDiff', () => {
     expect(marked(container, 'insert')).toEqual(['b'])
   })
 
+  it('pairs footnotes by label, so removing one does not diff it against the next', () => {
+    const container = renderDiff('A[^a] B[^b]\n\n[^a]: Alpha\n[^b]: Beta', 'A B[^b]\n\n[^b]: Beta')
+
+    expect(marked(container, 'delete').join(' ')).toContain('Alpha')
+    expect(marked(container, 'insert').join(' ')).not.toContain('Beta')
+  })
+
+  it('does not repeat ids when a heading is replaced', () => {
+    const container = renderDiff('## Title', '### Title')
+    const ids = [...container.querySelectorAll('[id]')].map((element) => element.id)
+
+    expect(ids).toHaveLength(1)
+    expect(container.querySelector('[data-diff-operation="insert"] h3')?.id).toBe(ids[0])
+  })
+
   it('replaces a changed code block', () => {
     const container = renderDiff('```\nold()\n```', '```\nnew()\n```')
 

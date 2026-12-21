@@ -66,6 +66,7 @@ describe('MarkdownDisplay', () => {
     const reference = content.querySelector('a[data-footnote-ref]')
 
     expect(reference?.getAttribute('href')).toBe('#user-content-fn-1')
+    expect(content.querySelector('#user-content-fn-1')?.tagName).toBe('LI')
     expect(content.querySelector('#user-content-fn-1')?.textContent).toContain('The note')
     expect(content.querySelector('a[data-footnote-backref]')?.getAttribute('href')).toBe('#user-content-fnref-1')
     expect(content.querySelector('#user-content-fnref-1')).toBe(reference)
@@ -161,6 +162,10 @@ describe('MarkdownDisplay', () => {
 
       expect(heading?.getAttribute('dir')).toBe('rtl')
       expect(heading?.getAttribute('title')).toBe('Arabic title')
+    })
+
+    it('keeps the value of a raw HTML list item on the item', () => {
+      expect(renderMarkdown('<ol><li value="3">x</li></ol>').querySelector('li')?.getAttribute('value')).toBe('3')
     })
 
     it('keeps a safe blockquote cite', () => {
