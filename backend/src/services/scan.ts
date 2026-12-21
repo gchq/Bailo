@@ -132,6 +132,14 @@ export async function runScans({ file, layerRef }: RunScansParams) {
   try {
     const resultsArray = await scanners.startScans({ ...(file ? { file } : { layerRef }) })
     await updateArtefactScanWithResults(scanIdentifier, resultsArray)
+    log.info(
+      {
+        scanIdentifier,
+        ...(file ? { modelId: file.modelId } : { image: layerRef }),
+        results: resultsArray.map((result) => ({ toolName: result.toolName, state: result.state })),
+      },
+      'Scans complete.',
+    )
   } catch (error) {
     log.warn({ scannersInfo, scanIdentifier, error }, 'Unable to run scans. Attempting to set failure state.')
     const failedResults = activeScanners.map((scannerInfo) => ({
@@ -202,7 +210,7 @@ export async function rerunFileScan(user: UserInterface, modelId: string, fileId
   // Do not await so that the endpoint can return early (fire-and-forget)
   runScans({ file }).catch((error) => {
     log.error(
-      { scanIdentifier: fileIdentifier, file, error },
+      { scanIdentifier: fileIdentifier, modelId, error },
       'Unable to set failure state after failing to run file scans. Safely aborted.',
     )
   })

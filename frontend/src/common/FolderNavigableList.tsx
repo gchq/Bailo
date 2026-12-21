@@ -44,7 +44,7 @@ export default function FolderNavigableList({
   files,
   children,
   onPathChange,
-  emptyListText = 'No files in this folder',
+  emptyListText,
   searchPlaceholderText = 'Search files and folders',
   sortingProperties = DEFAULT_SORT_PROPERTIES,
   defaultSortProperty = 'name',
@@ -107,43 +107,48 @@ export default function FolderNavigableList({
     return items
   }, [currentNode])
 
+  // With no files there are no folders to navigate, so show only the empty state rather than a lone Root link
+  const hasFiles = files.length > 0
+
   return (
     <Stack spacing={0} sx={{ width: '100%' }}>
-      <Stack direction='row' spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 1 }}>
-        <Breadcrumbs sx={{ flex: 1 }}>
-          <Link
-            component='button'
-            type='button'
-            underline='hover'
-            onClick={() => setCurrentPath('')}
-            sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-          >
-            <Home fontSize='small' />
-            Root
-          </Link>
-          {breadcrumbs.map((crumb, i) => {
-            const isLast = i === breadcrumbs.length - 1
-            return isLast ? (
-              <Typography key={crumb.fullPath} sx={{ fontWeight: 'bold' }}>
-                {crumb.name}
-              </Typography>
-            ) : (
-              <Link
-                key={crumb.fullPath}
-                component='button'
-                type='button'
-                underline='hover'
-                onClick={() => setCurrentPath(crumb.fullPath)}
-              >
-                {crumb.name}
-              </Link>
-            )
-          })}
-        </Breadcrumbs>
-      </Stack>
+      {hasFiles && (
+        <Stack direction='row' spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 1 }}>
+          <Breadcrumbs sx={{ flex: 1 }}>
+            <Link
+              component='button'
+              type='button'
+              underline='hover'
+              onClick={() => setCurrentPath('')}
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+            >
+              <Home fontSize='small' />
+              Root
+            </Link>
+            {breadcrumbs.map((crumb, i) => {
+              const isLast = i === breadcrumbs.length - 1
+              return isLast ? (
+                <Typography key={crumb.fullPath} sx={{ fontWeight: 'bold' }}>
+                  {crumb.name}
+                </Typography>
+              ) : (
+                <Link
+                  key={crumb.fullPath}
+                  component='button'
+                  type='button'
+                  underline='hover'
+                  onClick={() => setCurrentPath(crumb.fullPath)}
+                >
+                  {crumb.name}
+                </Link>
+              )
+            })}
+          </Breadcrumbs>
+        </Stack>
+      )}
       <Paginate
         list={browseItems}
-        emptyListText={emptyListText}
+        emptyListText={emptyListText ?? (hasFiles ? 'No files in this folder' : 'No files')}
         searchFilterProperty='searchableText'
         groupByProperty='sortOrder'
         onSearchChange={setSearchQuery}

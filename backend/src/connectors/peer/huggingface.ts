@@ -75,12 +75,12 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
     const cacheKey = this.buildCacheKey(user, defaultKey)
     const cacheResult = cache ? cache.get<Array<EntrySearchResult>>(cacheKey) : undefined
     if (cacheResult) {
-      log.debug(`Cache hit - returning cached result for ${cacheKey}`)
+      log.debug({ cacheKey }, 'Cache hit - returning cached result')
       return {
         models: cacheResult,
       }
     }
-    log.debug(`Cache miss - executing query for ${cacheKey}`)
+    log.debug({ cacheKey }, 'Cache miss - executing query')
 
     // No cache result - execute query, cache response if appropriate
     const models = new Array<EntrySearchResult>()
@@ -155,7 +155,7 @@ export class HuggingFaceHubConnector extends BasePeerConnector {
 
     // Store in cache if configured to
     if (cache) {
-      log.debug(`Cache store - storing query for ${cacheKey}`)
+      log.debug({ cacheKey }, 'Cache store - storing query')
       cache.set(cacheKey, models)
     }
     return Promise.resolve({ models })

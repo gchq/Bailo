@@ -4,7 +4,6 @@ import { type ReleaseDoc } from '../../models/Release.js'
 import { type MirrorImportLogData } from '../../types/types.js'
 import { InternalError } from '../../utils/error.js'
 import { createFilePath, isFileWithScanResultsInterface, validateFileName } from '../../utils/fileUtils.js'
-import log from '../log.js'
 import { isModelCardRevisionDoc } from '../model.js'
 import { isReleaseDoc } from '../release.js'
 
@@ -81,7 +80,6 @@ export async function parseFile(
   sourceModelId: string,
   logData: MirrorImportLogData,
 ) {
-  log.info({ file })
   if (!isFileWithScanResultsInterface(file)) {
     throw InternalError('Data cannot be converted into a file.', { file, mirroredModelId, sourceModelId, ...logData })
   }

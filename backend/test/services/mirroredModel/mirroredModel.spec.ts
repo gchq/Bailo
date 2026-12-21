@@ -516,6 +516,10 @@ describe('services > mirroredModel', () => {
       expect(instance.finalise).toHaveBeenCalled()
       expect(exportQueueMock.add).toHaveBeenCalled()
       expect(logMock.error).not.toHaveBeenCalled()
+      expect(logMock.info).toHaveBeenCalledWith(
+        expect.objectContaining({ exportId: 'shortId123' }),
+        'Finished exporting Object.',
+      )
     })
 
     test('log error on exportQueue reject', async () => {

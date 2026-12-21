@@ -159,7 +159,8 @@ function EditableReleaseInner({ release, isEdit, onIsEditChange, isLoading, setI
     setIsMinorRelease(!!release.minor)
     setFiles(release.files)
     setImageList(release.images)
-  }, [release.semver, release.notes, release.minor, release.files, release.images])
+    setModelCardVersion(release.modelCardVersion)
+  }, [release.semver, release.notes, release.minor, release.files, release.images, release.modelCardVersion])
 
   useEffect(() => {
     setUnsavedChanges(isEdit)

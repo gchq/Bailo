@@ -7,7 +7,8 @@ import authorisation from '../../connectors/authorisation/index.js'
 import { type ModelInterface, SystemRoles } from '../../models/Model.js'
 import ReviewModel, { type ReviewDoc, type ReviewInterface } from '../../models/Review.js'
 import { type UserInterface } from '../../models/User.js'
-import { ReviewKind } from '../../types/enums.js'
+import { countReviewsByModel } from '../../repositories/review.js'
+import { ReviewKind, type ReviewKindKeys } from '../../types/enums.js'
 import config from '../../utils/config.js'
 import { BadReq, ConfigurationError, Forbidden, InternalError, NotFound } from '../../utils/error.js'
 import log from '../log.js'
@@ -42,7 +43,12 @@ export async function findReviewById(
       _id: new Types.ObjectId(reviewId),
     })
     // Populate model entries
-    .lookup({ from: 'v2_models', localField: 'modelId', foreignField: 'id', as: 'model' })
+    .lookup({
+      from: 'v2_models',
+      let: { modelId: '$modelId' },
+      pipeline: [{ $match: { $expr: { $eq: ['$id', '$$modelId'] } } }, { $project: { searchGrams: 0 } }],
+      as: 'model',
+    })
     // Populate model as value instead of array
     .unwind({ path: '$model' })
   if (requireReviewRole) {
@@ -91,6 +97,25 @@ export async function findUserInCollaborators(user: UserInterface) {
       ],
     },
   }
+}
+
+export async function countReviewsForUser(
+  user: UserInterface,
+  { kinds = Object.values(ReviewKind), open }: { kinds?: ReviewKindKeys[]; open?: boolean },
+): Promise<number> {
+  const reviewerEntities = await authentication.getEntities(user)
+  const modelCounts = await countReviewsByModel({ kinds, reviewerEntities, open })
+  if (!modelCounts.length) {
+    return 0
+  }
+
+  const auths = await authorisation.models(
+    user,
+    modelCounts.map(({ model }) => model),
+    ModelAction.View,
+  )
+
+  return modelCounts.reduce((total, { count }, i) => (auths[i].success ? total + count : total), 0)
 }
 
 type CreateLifecycleReviewContent = {
@@ -198,7 +223,7 @@ export async function notifyReviewer(user: UserInterface, reviewId: string) {
   try {
     await notifyReviewRoleOfAdditionalReview(user, review)
   } catch (err) {
-    log.error(err, 'Failed to notify reviewer')
+    log.error({ err, reviewId, modelId: model.id }, 'Failed to notify reviewer')
     throw InternalError('Notification to reviewer(s) could not be sent', { modelId: model.id, err })
   }
   return

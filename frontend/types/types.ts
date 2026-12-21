@@ -901,65 +901,141 @@ export type ClamAVSummary = {
 }
 
 export type TrivyScanResultResponse = {
-  SchemaVersion: string
-  CreatedAt: string
-  ArtifactName: string
-  ArtifactType: string
-  Metadata: {
-    OS: {
+  SchemaVersion: 2
+  Trivy?: {
+    Version?: string
+    Server?: unknown
+  }
+  ReportID?: string
+  CreatedAt?: string
+  ArtifactID?: string
+  ArtifactName?: string
+  ArtifactType?: string
+  Metadata?: {
+    Size?: number
+    OS?: {
       Family: string
       Name: string
+      EOSL?: boolean
+      Supplier?: string
+      extended?: boolean
     }
-    ImageID: string
-    DiffIDs: string[]
-    RepoTags: string[]
-    RepoDigests: string[]
+    ImageID?: string
+    DiffIDs?: string[]
+    RepoTags?: string[]
+    RepoDigests?: string[]
+    Reference?: unknown
+    ImageConfig?: TrivyImageConfig
+    Layers?: TrivyLayer[]
+    RepoURL?: string
+    Branch?: string
+    Tags?: string[]
+    Commit?: string
+    CommitMsg?: string
+    Author?: string
+    Committer?: string
   }
-  Results: Results[]
+  Results?: Results[]
 }
 
 export type Results = {
   Target: string
-  Class: string
-  Type: string
-  Vulnerabilities: Vulnerabilities[]
-  Misconfigurations: unknown[]
-  Secrets: unknown[]
-  Licenses: unknown[]
+  Class?: string
+  Type?: string
+  Packages?: unknown[]
+  Vulnerabilities?: Vulnerabilities[]
+  MisconfSummary?: {
+    Successes: number
+    Failures: number
+  }
+  Misconfigurations?: unknown[]
+  Secrets?: unknown[]
+  Licenses?: unknown[]
+  CryptoAssets?: unknown[]
+  CryptoFindings?: unknown[]
+  CustomResources?: unknown[]
+  ExperimentalModifiedFindings?: unknown[]
+}
+
+export type TrivyImageConfig = {
+  architecture?: string
+  author?: string
+  container?: string
+  created?: string
+  docker_version?: string
+  history?: {
+    author?: string
+    created?: string
+    created_by?: string
+    comment?: string
+    empty_layer?: boolean
+  }[]
+  os?: string
+  'os.version'?: string
+  variant?: string
+  rootfs?: {
+    type?: string
+    diff_ids?: string[]
+  }
+  config?: {
+    Cmd?: string[]
+    Env?: string[]
+    WorkingDir?: string
+    ArgsEscaped?: boolean
+  }
+}
+
+export type TrivyLayer = {
+  Size?: number
+  Digest?: string
+  DiffID?: string
+  CreatedBy?: string
+}
+
+export type TrivyCvss = {
+  V2Vector?: string
+  V3Vector?: string
+  V40Vector?: string
+  V2Score?: number
+  V3Score?: number
+  V40Score?: number
 }
 
 export type Vulnerabilities = {
-  VulnerabilityID: string
-  PkgID: string
-  PkgName: string
-  PkgIdentifier: {
-    PURL: string
-    UID: string
+  VulnerabilityID?: string
+  VendorIDs?: string[]
+  PkgID?: string
+  PkgName?: string
+  PkgPath?: string
+  PkgIdentifier?: {
+    UID?: string
+    PURL?: string
+    BOMRef?: string
   }
-  InstalledVersion: string
-  FixedVersion: string
-  Status: string
-  Layer: {
-    DiffID: string
+  InstalledVersion?: string
+  FixedVersion?: string
+  Status?: string
+  Layer?: TrivyLayer
+  SeveritySource?: string
+  PrimaryURL?: string
+  DataSource?: {
+    ID?: string
+    Name?: string
+    URL?: string
+    BaseID?: string
   }
-  PrimaryURL: string
-  DataSource: {
-    ID: string
-    Name: string
-    URL: string
-  }
-  Title: string
-  Description: string
-  Severity: string
-  CweIDs: string[]
-  VendorSeverity: {
-    key: string
-    level: number
-  }
-
-  References: string[]
-  PublishedDate: string
-  LastModifiedDate: string
+  Fingerprint?: string
+  Custom?: unknown
+  Title?: string
+  Description?: string
+  Severity?: string
+  CweIDs?: string[]
+  // Index into UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL
+  VendorSeverity?: Record<string, number>
+  CVSS?: Record<string, TrivyCvss>
+  References?: string[]
+  PublishedDate?: string
+  LastModifiedDate?: string
 }
 
 export type ModelImagesWithOptionalScanResults = ModelImageTags & ImageScanResults

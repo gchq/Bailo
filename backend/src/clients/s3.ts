@@ -213,12 +213,12 @@ export async function deleteObject(key: string, bucket: string = config.s3.bucke
 
 export async function objectExists(key: string, bucket: string = config.s3.buckets.uploads) {
   try {
-    log.info({ bucket, key }, `Searching for ${key} in ${bucket}`)
+    log.debug({ bucket, key }, 'Searching for object')
     await headObject(key, bucket)
     return true
   } catch (error) {
     if (isS3ServiceException(error) && error.$metadata.httpStatusCode === 404) {
-      log.info({ bucket, key }, `Failed to find ${key} in ${bucket}`)
+      log.debug({ bucket, key }, 'Object not found')
       return false
     } else {
       throw InternalError('Unable to get object metadata from the S3 service.', { error, bucket, key })
