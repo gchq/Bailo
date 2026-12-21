@@ -1,4 +1,5 @@
 import { type Element, type Root, type RootContent } from 'hast'
+import { truncate } from 'hast-util-truncate'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
@@ -37,3 +38,39 @@ export const remarkPlugins: PluggableList = [remarkGfm]
 // Sanitising must run after every plugin that adds nodes or attributes, so its output is what is rendered.
 // rehype-slug runs first so heading ids are prefixed like every other id.
 export const rehypePlugins: PluggableList = [rehypeSlug, [rehypeSanitize, defaultSchema], rehypePrefixFragmentLinks]
+
+// GFM footnotes are listed after the content, so they are left out of previews
+function getFootnoteSections(tree: Root): RootContent[] {
+  return tree.children.filter((node) => node.type === 'element' && node.properties.dataFootnotes !== undefined)
+}
+
+function countText(node: Root | RootContent, ignored: RootContent[]): number {
+  if (node.type === 'text') {
+    return node.value.length
+  }
+
+  if (!('children' in node)) {
+    return 0
+  }
+
+  return node.children.reduce(
+    (length, child) => (ignored.includes(child) ? length : length + countText(child, ignored)),
+    0,
+  )
+}
+
+/** Counts text the same way as `hast-util-truncate`, so the two agree on whether content is cut short. */
+export function getPreviewLength(tree: Root): number {
+  return countText(tree, getFootnoteSections(tree))
+}
+
+type TruncateOptions = { maxLength: number }
+
+/** Cuts the sanitised tree down to `maxLength` characters of text, keeping the elements around it. */
+function rehypeTruncate({ maxLength }: TruncateOptions) {
+  return (tree: Root) => truncate(tree, { size: maxLength, ellipsis: '...', ignore: getFootnoteSections(tree) })
+}
+
+export function getRehypePlugins(maxLength?: number): PluggableList {
+  return maxLength === undefined ? rehypePlugins : [...rehypePlugins, [rehypeTruncate, { maxLength }]]
+}

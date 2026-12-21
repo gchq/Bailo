@@ -1,7 +1,7 @@
 import { Button, Stack } from '@mui/material'
 import { useMemo, useState } from 'react'
 import MarkdownDisplay from 'src/common/MarkdownDisplay'
-import { getMarkdownPreview } from 'utils/markdownUtils'
+import { isMarkdownLongerThan } from 'utils/markdownUtils'
 
 interface ExpandableMarkdownProps {
   children: string
@@ -16,13 +16,12 @@ export default function ExpandableMarkdown({
 }: ExpandableMarkdownProps) {
   const [expanded, setExpanded] = useState(false)
 
-  const markdownPreview = useMemo(() => getMarkdownPreview(text, maxLength), [maxLength, text])
-  const isTruncated = markdownPreview?.truncated
+  const isTruncated = useMemo(() => isMarkdownLongerThan(text, maxLength), [maxLength, text])
 
   if (isTruncated) {
     return (
       <Stack sx={{ mb: 1 }} direction={expanded ? 'column' : showMoreDirection} spacing={1}>
-        <MarkdownDisplay>{expanded ? text : markdownPreview?.markdown || ''}</MarkdownDisplay>
+        <MarkdownDisplay maxLength={expanded ? undefined : Math.max(0, maxLength)}>{text}</MarkdownDisplay>
         <Button size='small' onClick={() => setExpanded(!expanded)}>
           {expanded ? 'Show less' : 'Show more'}
         </Button>

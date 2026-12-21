@@ -6,13 +6,15 @@ import { type Theme, useTheme } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { createElement, type ReactNode, useMemo } from 'react'
 import Markdown, { type Components } from 'react-markdown'
-import { rehypePlugins, remarkPlugins, remarkRehypeOptions } from 'utils/markdownPlugins'
+import { getRehypePlugins, remarkPlugins, remarkRehypeOptions } from 'utils/markdownPlugins'
 import { markdownParserOptions } from 'utils/markdownUtils'
 
 export type MarkdownDisplayProps = {
   children: string
   id?: string
   inline?: boolean
+  /** Shortens the content to this many characters of text. */
+  maxLength?: number
 }
 
 type MarkdownHeadingProps = {
@@ -225,10 +227,11 @@ export function createMarkdownComponents(theme: Theme): Components {
   }
 }
 
-export default function MarkdownDisplay({ children, id, inline = false }: MarkdownDisplayProps) {
+export default function MarkdownDisplay({ children, id, inline = false, maxLength }: MarkdownDisplayProps) {
   const theme = useTheme()
 
   const components = useMemo(() => createMarkdownComponents(theme), [theme])
+  const rehypePlugins = useMemo(() => getRehypePlugins(maxLength), [maxLength])
 
   return (
     <Box
