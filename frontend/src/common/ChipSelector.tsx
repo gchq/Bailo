@@ -30,6 +30,7 @@ type ChipSelectorProps = {
   style?: CSSProperties
   options: string[]
   unreachableOptions?: string[]
+  labelTextVariant?: 'h6' | 'body1'
 } & PartialChipSelectorProps
 
 export default function ChipSelector({
@@ -48,6 +49,7 @@ export default function ChipSelector({
   variant = 'filled',
   icon = <></>,
   style = {},
+  labelTextVariant = 'h6',
 }: ChipSelectorProps): ReactElement {
   const [expanded, setExpanded] = useState(false)
 
@@ -96,7 +98,7 @@ export default function ChipSelector({
               alignItems: 'center',
             }}
           >
-            <Typography component='h2' variant='h6' sx={{ px: 1 }}>
+            <Typography component='h2' variant={labelTextVariant} sx={{ px: 1, fontWeight: 'bold' }}>
               {`${label}`}
             </Typography>
             <Typography variant='caption'>{subheading ? subheading : ''}</Typography>
@@ -130,11 +132,12 @@ export default function ChipSelector({
       {label && (
         <Typography
           component='h2'
-          variant='h6'
+          variant={labelTextVariant}
           sx={{
             alignContent: 'center',
             height: '56px',
             px: 1,
+            fontWeight: 'bold',
           }}
         >{`${label}`}</Typography>
       )}

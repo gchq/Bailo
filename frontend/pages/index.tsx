@@ -381,6 +381,7 @@ export default function Marketplace() {
               </FormControl>
               <Stack direction='row' sx={{ justifyContent: 'space-between', width: '100%', my: 1 }}>
                 <Stack direction='row' spacing={0.5} sx={{ justifyContent: 'left', alignItems: 'center' }}>
+                  <HelpDialog title='Search Information' content={<SearchInfo />} />
                   <Button
                     size='small'
                     onClick={() => setIsFiltersHidden(!isFiltersHidden)}
@@ -389,13 +390,24 @@ export default function Marketplace() {
                   >
                     {isFiltersHidden ? 'Show advanced filters' : 'Hide advanced filters'}
                   </Button>
-                  <HelpDialog title='Search Information' content={<SearchInfo />} />
+                  <Divider flexItem orientation='vertical' />
+                  <Button onClick={handleResetFilters} startIcon={<RestartAlt />}>
+                    Reset filters
+                  </Button>
                 </Stack>
               </Stack>
               <Box id='marketplace-filters' hidden={isFiltersHidden}>
-                <Stack divider={<Divider flexItem />} spacing={0}>
+                <Stack
+                  direction='row'
+                  useFlexGap
+                  spacing={1}
+                  sx={{
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                  }}
+                >
                   {uiConfig.modelDetails.organisations.length > 0 && (
-                    <Box>
+                    <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
                       <ChipSelector
                         label='Organisations'
                         chipTooltipTitle={'Filter by organisation'}
@@ -407,11 +419,12 @@ export default function Marketplace() {
                         size='small'
                         ariaLabel='add organisation to search filter'
                         accordion
+                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
                   {uiConfig.modelDetails.states.length > 0 && (
-                    <Box>
+                    <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
                       <ChipSelector
                         label='States'
                         chipTooltipTitle={'Filter by state'}
@@ -423,11 +436,12 @@ export default function Marketplace() {
                         size='small'
                         ariaLabel='add state to search filter'
                         accordion
+                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
                   {federationEnabled && peers && Array.from(peers.keys()).length > 0 && (
-                    <Box>
+                    <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
                       <ChipSelector
                         label='External repositories'
                         chipTooltipTitle={'Include external repositories'}
@@ -440,10 +454,11 @@ export default function Marketplace() {
                         size='small'
                         ariaLabel='add external repository to search filter'
                         accordion
+                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
-                  <Box>
+                  <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
                     <ChipSelector
                       label='Popular tags'
                       subheading='(top 10)'
@@ -456,10 +471,11 @@ export default function Marketplace() {
                       size='small'
                       ariaLabel='add tag to search filter'
                       accordion
+                      labelTextVariant='body1'
                     />
                   </Box>
                   {selectedTab !== EntryKind.DATA_CARD && availableModelKinds.length > 1 && (
-                    <Box>
+                    <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
                       <ChipSelector
                         label='Model kinds'
                         chipTooltipTitle={'Filter by model kinds'}
@@ -475,12 +491,22 @@ export default function Marketplace() {
                         size='small'
                         ariaLabel='add model kind to search filter'
                         accordion
+                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
-                  <Accordion disableGutters sx={{ backgroundColor: 'transparent' }}>
+                  <Accordion
+                    disableGutters
+                    sx={{
+                      flex: '1 1 240px',
+                      height: 'stretch',
+                      minWidth: { xs: '100%', sm: 240 },
+                      backgroundColor: 'transparent',
+                      '&::before': { display: 'none' },
+                    }}
+                  >
                     <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0 }}>
-                      <Typography component='h2' variant='h6' sx={{ px: 1 }}>
+                      <Typography component='h2' sx={{ px: 1, fontWeight: 'bold' }}>
                         Users and groups
                       </Typography>
                     </AccordionSummary>
@@ -513,7 +539,7 @@ export default function Marketplace() {
                       />
                     </AccordionDetails>
                   </Accordion>
-                  <Box>
+                  <Box sx={{ flex: '1 1 240px', minWidth: { xs: '100%', sm: 240 } }}>
                     <ChipSelector
                       label='My roles'
                       multiple
@@ -523,19 +549,10 @@ export default function Marketplace() {
                         .filter((label) => selectedRoles.includes(label.key))
                         .map((type) => type.label)}
                       size='small'
+                      labelTextVariant='body1'
                     />
                   </Box>
                 </Stack>
-                <Box
-                  sx={{
-                    justifySelf: 'center',
-                    marginTop: 1,
-                  }}
-                >
-                  <Button onClick={handleResetFilters} startIcon={<RestartAlt />}>
-                    Reset filters
-                  </Button>
-                </Box>
               </Box>
             </Box>
           </Box>
