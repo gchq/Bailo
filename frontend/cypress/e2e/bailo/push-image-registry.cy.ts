@@ -1,3 +1,5 @@
+import createModel from '../../utils/createModel.cy'
+
 const BASE_URL = Cypress.config('baseUrl')
 // Set in before(): Podman is often installed as a `docker` alias, so detect at runtime.
 let containerCli = 'docker'
@@ -22,21 +24,8 @@ describe('Make and approve an access request', () => {
     })
 
     cy.log('Upload new model and set schema via API')
-    cy.request('POST', 'http://localhost:8080/api/v2/models', {
-      name: modelNameForRegistry,
-      kind: 'model',
-      description: 'This is a test',
-      visibility: 'public',
-    }).then((response) => {
-      expect(response.status).to.eq(200)
-      expect(response.body.model).to.have.property('name', modelNameForRegistry)
-      modelUuidForRegistry = response.body.model.id
-      cy.request('POST', `/api/v2/model/${modelUuidForRegistry}/setup/from-schema`, {
-        schemaId: 'minimal-general-v10',
-      }).then((response) => {
-        expect(response.status).to.eq(200)
-        expect(response.body.card).to.have.property('modelId', modelUuidForRegistry)
-      })
+    createModel({ name: modelNameForRegistry }).then((modelId) => {
+      modelUuidForRegistry = modelId
     })
     if (BASE_URL) {
       registryUrl = BASE_URL.replace('http://', '')

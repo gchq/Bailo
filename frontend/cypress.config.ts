@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { CreateBucketCommand, GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -23,6 +25,13 @@ export default defineConfig({
         // Replacement for `cy.exec()`, removed in Cypress 16
         runShellCommand(command: string) {
           return execSync(command, { cwd: config.projectRoot, encoding: 'utf8' })
+        },
+        // Lists every documentation route so the accessibility spec covers new pages automatically
+        listDocsRoutes() {
+          return readdirSync(join(config.projectRoot, 'pages/docs'), { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.mdx'))
+            .map((file) => `/docs/${file.replace(/(\/?index)?\.mdx$/, '')}`.replace(/\/$/, ''))
+            .sort()
         },
         log(message) {
           // eslint-disable-next-line no-console

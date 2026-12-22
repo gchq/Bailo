@@ -4,7 +4,7 @@ import Schema from '@mui/icons-material/Schema'
 import SupervisorAccount from '@mui/icons-material/SupervisorAccount'
 import { Container, Divider, List, Paper, Stack, Typography } from '@mui/material'
 import { useRouter } from 'next/router'
-import { useContext, useEffect, useState } from 'react'
+import { useContext } from 'react'
 import Forbidden from 'src/common/Forbidden'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import Title from 'src/common/Title'
@@ -39,20 +39,9 @@ export default function Admin() {
 
   const { section } = router.query
 
-  const [selectedSection, setSelectedSection] = useState<AdminSectionKeys>(
-    isAdminSection(section) ? section : AdminSection.SCHEMA_LIST,
-  )
-
-  useEffect(() => {
-    if (!selectedSection) {
-      router.replace({
-        query: { ...router.query, section: AdminSection.SCHEMA_LIST },
-      })
-    }
-  }, [section, router, selectedSection])
+  const selectedSection = isAdminSection(section) ? section : AdminSection.SCHEMA_LIST
 
   const handleListItemClick = (newSection: AdminSectionKeys) => {
-    setSelectedSection(newSection)
     router.replace({
       query: { ...router.query, section: newSection },
     })

@@ -1,4 +1,4 @@
-export {}
+import createModel from '../../../utils/createModel.cy'
 
 const schemaId = 'minimal-deployment-assessment-schema-v1'
 const runId = Date.now().toString()
@@ -53,71 +53,44 @@ const newDeploymentAssessmentValuesObject = {
 
 describe('Create, read, update and delete Deployment Assessments', () => {
   before(() => {
-    cy.request('POST', 'http://localhost:8080/api/v2/models', {
-      name: modelName,
-      kind: 'model',
-      description: 'This is a test',
-      visibility: 'public',
-    }).then((response) => {
-      expect(response.status).to.eq(200)
-      expect(response.body.model).to.have.property('name', modelName)
-      modelId = response.body.model.id
-      newDeploymentAssessmentValuesObject.metadata.modelOverview.modelIds = [response.body.model.id]
-      cy.request(
-        'POST',
-        `/api/v2/model/${newDeploymentAssessmentValuesObject.metadata.modelOverview.modelIds[0]}/setup/from-schema`,
-        {
-          schemaId: 'minimal-general-v10',
-        },
-      ).then((response) => {
-        expect(response.status).to.eq(200)
-        cy.request(
-          'put',
-          `api/v2/model/${newDeploymentAssessmentValuesObject.metadata.modelOverview.modelIds[0]}/model-cards`,
-          {
-            metadata: {
-              overview: {
-                modelSummary: 'Description of model',
-              },
-              anotherPage: {
-                sectionOne: {
-                  q3: '2099-06-30',
-                },
-              },
+    createModel({ name: modelName }).then((createdModelId) => {
+      modelId = createdModelId
+      newDeploymentAssessmentValuesObject.metadata.modelOverview.modelIds = [modelId]
+      cy.request('put', `api/v2/model/${modelId}/model-cards`, {
+        metadata: {
+          overview: {
+            modelSummary: 'Description of model',
+          },
+          anotherPage: {
+            sectionOne: {
+              q3: '2099-06-30',
             },
           },
-        ).then((response) => {
+        },
+      }).then((response) => {
+        expect(response.status).to.eq(200)
+        expect(response.body.card).to.have.property('modelId', modelId)
+        cy.request('patch', `/api/v2/model/${modelId}`, {
+          collaborators: [{ entity: 'user:user', roles: ['owner'] }],
+          state: 'Production',
+        }).then((response) => {
           expect(response.status).to.eq(200)
-          expect(response.body.card).to.have.property(
-            'modelId',
-            newDeploymentAssessmentValuesObject.metadata.modelOverview.modelIds[0],
-          )
-          cy.request(
-            'patch',
-            `/api/v2/model/${newDeploymentAssessmentValuesObject.metadata.modelOverview.modelIds[0]}`,
-            {
-              collaborators: [{ entity: 'user:user', roles: ['owner'] }],
-              state: 'Production',
-            },
-          ).then((response) => {
-            expect(response.status).to.eq(200)
-            cy.request('POST', '/api/v3/deployment-assessments', {
-              name: editDeploymentAssessmentName,
-              schemaId,
-              metadata: {
-                about: {
-                  deploymentSummary: 'This is a deployment to edit',
-                  deploymentDate: '2099-06-30',
-                },
-                signOff: { riskOwners: ['user:user'] },
-                modelOverview: { modelIds: [modelId] },
+          cy.request('POST', '/api/v3/deployment-assessments', {
+            name: editDeploymentAssessmentName,
+            schemaId,
+            metadata: {
+              about: {
+                deploymentSummary: 'This is a deployment to edit',
+                deploymentDate: '2099-06-30',
               },
-              draft: false,
-            }).then((assessmentResponse) => {
-              expect(assessmentResponse.status).to.eq(201)
-              editDeploymentAssessmentId = assessmentResponse.body.deploymentAssessment.id
-              deploymentAssessmentIds.push(editDeploymentAssessmentId)
-            })
+              signOff: { riskOwners: ['user:user'] },
+              modelOverview: { modelIds: [modelId] },
+            },
+            draft: false,
+          }).then((assessmentResponse) => {
+            expect(assessmentResponse.status).to.eq(201)
+            editDeploymentAssessmentId = assessmentResponse.body.deploymentAssessment.id
+            deploymentAssessmentIds.push(editDeploymentAssessmentId)
           })
         })
       })
