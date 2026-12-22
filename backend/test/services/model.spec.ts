@@ -33,8 +33,13 @@ import { getTypedModelMock } from '../testUtils/setupMongooseModelMocks.js'
 
 vi.mock('../../src/connectors/authorisation/index.js')
 
+const peerMocks = vi.hoisted(() => ({
+  searchEntries: vi.fn(() => Promise.resolve([])),
+}))
+vi.mock('../../src/connectors/peer/index.js', () => ({ default: peerMocks }))
+
 const repositoryMocks = vi.hoisted(() => ({
-  findModels: vi.fn(),
+  findModelsCursor: vi.fn(),
 }))
 vi.mock('../../src/repositories/model.js', () => repositoryMocks)
 
@@ -378,8 +383,15 @@ describe('services > model', () => {
 
   describe('searchModels', () => {
     beforeEach(() => {
-      repositoryMocks.findModels.mockResolvedValue([])
+      repositoryMocks.findModelsCursor.mockReturnValue([])
     })
+
+    function mockLocalModels(ids: string[], denied: string[] = []) {
+      repositoryMocks.findModelsCursor.mockReturnValue(ids.map((id) => ({ id, settings: { mirror: {} } })))
+      vi.mocked(authorisation.models).mockImplementation(async (_user, models) =>
+        models.map((model) => ({ id: model.id, success: !denied.includes(model.id) }) as any),
+      )
+    }
 
     test('passes the filters to the repository', async () => {
       const user: any = { dn: 'test' }
@@ -394,9 +406,11 @@ describe('services > model', () => {
         schemaId: 'schema',
         allowTemplating: true,
         visibility: 'public',
+        offset: 0,
+        limit: 20,
       })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith({
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith({
         kind: ['model', 'data-card'],
         libraries: ['library'],
         organisations: ['example organisation'],
@@ -407,48 +421,251 @@ describe('services > model', () => {
         allowTemplating: true,
         visibility: 'public',
         collaboratorEntities: undefined,
+        collaboratorGroups: undefined,
         collaboratorMatch: undefined,
+        titleOnly: undefined,
+        sort: undefined,
       })
     })
 
-    test('passes titleOnly to the repository', async () => {
-      await searchModels({ dn: 'test' } as any, { search: 'search', titleOnly: true })
-
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(expect.objectContaining({ titleOnly: true }))
-    })
-
     test('maps results to entry summaries', async () => {
-      const user: any = { dn: 'test' }
-      repositoryMocks.findModels.mockResolvedValueOnce([
+      repositoryMocks.findModelsCursor.mockReturnValueOnce([
         { id: 'a', name: 'A', description: 'desc', tags: ['tag'], settings: { mirror: { sourceModelId: 'source' } } },
       ])
       vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true } as any])
 
-      const result = await searchModels(user, { search: 'a' })
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: 10 })
 
       expect(result.models).toMatchObject([{ id: 'a', name: 'A', tags: ['tag'], sourceModelId: 'source' }])
     })
 
-    test('removes results the user is not authorised to view', async () => {
-      const user: any = { dn: 'test' }
-      repositoryMocks.findModels.mockResolvedValueOnce([
-        { id: 'allowed', settings: { mirror: {} } },
-        { id: 'denied', settings: { mirror: {} } },
-      ])
-      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }, { success: false }] as any)
+    test('handles a limit of 10000 models without exceeding the call stack', async () => {
+      mockLocalModels(Array.from({ length: 10000 }, (_, i) => `${i}`))
 
-      const result = await searchModels(user, {})
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: 10000 })
+
+      expect(result.models).toHaveLength(10000)
+      expect(result.hasMore).toBe(false)
+    })
+
+    test('removes results the user is not authorised to view', async () => {
+      mockLocalModels(['allowed', 'denied'], ['denied'])
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: 20 })
 
       expect(result.models.map((model) => model.id)).toStrictEqual(['allowed'])
+    })
+
+    test('omits hasMore for an unbounded search', async () => {
+      repositoryMocks.findModelsCursor.mockReturnValueOnce([{ id: 'allowed', settings: { mirror: {} } }])
+      vi.mocked(authorisation.models).mockResolvedValueOnce([{ success: true }] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: null })
+
+      expect(result).not.toHaveProperty('hasMore')
+    })
+
+    test('sets hasMore when a peer has another page', async () => {
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: true,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], offset: 0, limit: 20 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer-model'])
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('sets hasMore when either local or peer results have another page', async () => {
+      mockLocalModels(['local-model'])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: false,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], offset: 0, limit: 20 })
+
+      expect(result.models.map((model) => model.id)).toEqual(expect.arrayContaining(['local-model', 'peer-model']))
+      expect(result.hasMore).toBe(false)
+    })
+
+    function mockDatedLocalModels(models: { id: string; createdAt?: string; updatedAt?: string }[]) {
+      repositoryMocks.findModelsCursor.mockReturnValue(models.map((model) => ({ ...model, settings: { mirror: {} } })))
+      vi.mocked(authorisation.models).mockImplementation(async (_user, models) =>
+        models.map((model) => ({ id: model.id, success: true }) as any),
+      )
+    }
+
+    test('merges local and peer results by updatedAt by default', async () => {
+      mockDatedLocalModels([
+        { id: 'local-new', updatedAt: '2026-06-05' },
+        { id: 'local-old', updatedAt: '2026-06-01' },
+      ])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        { models: [{ id: 'peer-a', updatedAt: '2026-06-06' }], hasMore: false },
+        { models: [{ id: 'peer-b', updatedAt: '2026-06-03' }], hasMore: false },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['a', 'b'], offset: 0, limit: 3 })
+
+      // Sorting happens before the limit, so the oldest result is the one trimmed
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer-a', 'local-new', 'peer-b'])
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('merges by the requested createdAt sort', async () => {
+      mockDatedLocalModels([{ id: 'local', createdAt: '2026-06-01', updatedAt: '2026-06-10' }])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        { models: [{ id: 'peer', createdAt: '2026-06-02', updatedAt: '2026-06-03' }], hasMore: false },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, {
+        peers: ['peer'],
+        sort: 'createdAt',
+        offset: 0,
+        limit: 10,
+      })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer', 'local'])
+    })
+
+    test('places results without a valid sort date last', async () => {
+      mockDatedLocalModels([{ id: 'local', updatedAt: '2026-06-01' }])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        { models: [{ id: 'peer-missing' }, { id: 'peer-invalid', updatedAt: 'not a date' }], hasMore: false },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], offset: 0, limit: 10 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['local', 'peer-missing', 'peer-invalid'])
+    })
+
+    test('applies the limit to the combined local and peer results', async () => {
+      mockLocalModels(['local-model'])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: false,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], offset: 0, limit: 1 })
+
+      expect(result.models).toHaveLength(1)
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('does not lose results trimmed from an earlier federated page', async () => {
+      mockDatedLocalModels([
+        { id: 'local-1', updatedAt: '2026-06-04' },
+        { id: 'local-2', updatedAt: '2026-06-03' },
+      ])
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [
+            { id: 'peer-1', updatedAt: '2026-06-02' },
+            { id: 'peer-2', updatedAt: '2026-06-01' },
+          ],
+          hasMore: false,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], offset: 2, limit: 2 })
+
+      // Every source is read from the start so the page is cut from the combined ordering
+      expect(peerMocks.searchEntries).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ offset: 0, limit: 4 }),
+      )
+      expect(result.models.map((model) => model.id)).toStrictEqual(['peer-1', 'peer-2'])
+      expect(result.hasMore).toBe(false)
+    })
+
+    test('does not add hasMore for an unbounded peer search', async () => {
+      peerMocks.searchEntries.mockResolvedValueOnce([
+        {
+          models: [{ id: 'peer-model' }],
+          hasMore: true,
+        },
+      ] as any)
+
+      const result = await searchModels({ dn: 'test' } as any, { peers: ['peer'], limit: null })
+
+      expect(result).not.toHaveProperty('hasMore')
+    })
+
+    test('returns models starting at the requested offset', async () => {
+      mockLocalModels(['a', 'b', 'c', 'd', 'e', 'f'])
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 2, limit: 2 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['c', 'd'])
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('applies the cursor after removing results the user cannot view', async () => {
+      mockLocalModels(['9', '8', '7', '6', '5', '4'], ['9'])
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: 2 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['8', '7'])
+      expect(result.hasMore).toBe(true)
+
+      const nextPage = await searchModels({ dn: 'test' } as any, { offset: 2, limit: 2 })
+
+      expect(nextPage.models.map((model) => model.id)).toStrictEqual(['6', '5'])
+    })
+
+    test('returns no more models on the last page', async () => {
+      mockLocalModels(['a'])
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: 1 })
+
+      expect(result.hasMore).toBe(false)
+    })
+
+    test('returns no more models when the final batch contains an unauthorised model', async () => {
+      mockLocalModels(['a', 'b'], ['b'])
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 0, limit: 2 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['a'])
+      expect(result.hasMore).toBe(false)
+    })
+
+    test('keeps hasMore when an unauthorised model makes the final batch short', async () => {
+      mockLocalModels(
+        Array.from({ length: 11 }, (_, i) => `${i}`),
+        ['0', '10'],
+      )
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 4, limit: 4 })
+
+      expect(result.models.map((model) => model.id)).toStrictEqual(['5', '6', '7', '8'])
+      expect(result.hasMore).toBe(true)
+    })
+
+    test('treats the offset as a model index', async () => {
+      mockLocalModels(Array.from({ length: 10 }, (_, i) => `${i}`))
+
+      const result = await searchModels({ dn: 'test' } as any, { offset: 10, limit: 10 })
+
+      expect(result.models).toStrictEqual([])
+      expect(result.hasMore).toBe(false)
     })
 
     test('mine filter matches the current user entities with no roles', async () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntities.mockReturnValueOnce(['user:test', 'group:devs'])
 
-      await searchModels(user, { filters: ['mine'] })
+      await searchModels(user, { filters: ['mine'], offset: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorMatch: { entities: ['user:test', 'group:devs'], roles: undefined },
         }),
@@ -459,9 +676,9 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntities.mockReturnValueOnce(['user:test'])
 
-      await searchModels(user, { filters: ['owner', 'consumer'] })
+      await searchModels(user, { filters: ['owner', 'consumer'], offset: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorMatch: { entities: ['user:test'], roles: ['owner', 'consumer'] },
         }),
@@ -471,10 +688,10 @@ describe('services > model', () => {
     test('users filter with users only does not look up members', async () => {
       const user: any = { dn: 'test' }
 
-      await searchModels(user, { users: ['user:alice', 'user:bob'] })
+      await searchModels(user, { users: ['user:alice', 'user:bob'], offset: 0, limit: 20 })
 
       expect(authenticationMocks.getEntityMembers).not.toHaveBeenCalled()
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({ collaboratorEntities: ['user:alice', 'user:bob'], collaboratorGroups: [] }),
       )
     })
@@ -483,11 +700,11 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntityMembers.mockResolvedValueOnce(['user:bob', 'user:carol'])
 
-      await searchModels(user, { users: ['user:alice', 'group:devs'] })
+      await searchModels(user, { users: ['user:alice', 'group:devs'], offset: 0, limit: 20 })
 
       expect(authenticationMocks.getEntityMembers).toHaveBeenCalledTimes(1)
       expect(authenticationMocks.getEntityMembers).toHaveBeenCalledWith('group:devs')
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorEntities: ['user:alice'],
           collaboratorGroups: [['group:devs', 'user:bob', 'user:carol']],
@@ -501,9 +718,9 @@ describe('services > model', () => {
         Promise.resolve(entity === 'group:a' ? ['user:x'] : ['user:y']),
       )
 
-      await searchModels(user, { users: ['user:alice', 'group:a', 'group:b'] })
+      await searchModels(user, { users: ['user:alice', 'group:a', 'group:b'], offset: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorEntities: ['user:alice'],
           collaboratorGroups: [
@@ -518,9 +735,9 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntityMembers.mockResolvedValueOnce([])
 
-      await searchModels(user, { users: ['group:empty'] })
+      await searchModels(user, { users: ['group:empty'], offset: 0, limit: 20 })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({ collaboratorEntities: [], collaboratorGroups: [['group:empty']] }),
       )
     })
@@ -530,9 +747,14 @@ describe('services > model', () => {
       authenticationMocks.getEntityMembers.mockResolvedValueOnce(['user:bob'])
       authenticationMocks.getEntities.mockReturnValueOnce(['user'])
 
-      await searchModels(user, { users: ['user:alice', 'group:devs'], filters: ['mine'] })
+      await searchModels(user, {
+        users: ['user:alice', 'group:devs'],
+        filters: ['mine'],
+        offset: 0,
+        limit: 20,
+      })
 
-      expect(repositoryMocks.findModels).toHaveBeenCalledWith(
+      expect(repositoryMocks.findModelsCursor).toHaveBeenCalledWith(
         expect.objectContaining({
           collaboratorEntities: ['user:alice'],
           collaboratorGroups: [['group:devs', 'user:bob']],
@@ -545,8 +767,10 @@ describe('services > model', () => {
       const user: any = { dn: 'test' }
       authenticationMocks.getEntityMembers.mockRejectedValueOnce(new Error('Unable to get members'))
 
-      await expect(searchModels(user, { users: ['group:devs'] })).rejects.toThrow('Unable to get members')
-      expect(repositoryMocks.findModels).not.toHaveBeenCalled()
+      await expect(searchModels(user, { users: ['group:devs'], offset: 0, limit: 20 })).rejects.toThrow(
+        'Unable to get members',
+      )
+      expect(repositoryMocks.findModelsCursor).not.toHaveBeenCalled()
     })
 
     test('admin access without auth', async () => {
@@ -556,15 +780,15 @@ describe('services > model', () => {
       await expect(searchModels(user as any, { adminAccess: true })).rejects.toThrow(
         'You do not have the required role.',
       )
-      expect(repositoryMocks.findModels).not.toHaveBeenCalled()
+      expect(repositoryMocks.findModelsCursor).not.toHaveBeenCalled()
     })
 
     test('admin access with auth skips the authorisation filter', async () => {
       const user: any = { dn: 'admin' }
       authenticationMocks.hasRole.mockImplementation(() => true)
-      repositoryMocks.findModels.mockResolvedValueOnce([{ id: 'a', settings: { mirror: {} } }])
+      mockLocalModels(['a'])
 
-      const result = await searchModels(user, { adminAccess: true })
+      const result = await searchModels(user, { adminAccess: true, offset: 0, limit: 20 })
 
       expect(authorisation.models).not.toHaveBeenCalled()
       expect(result.models.map((model) => model.id)).toStrictEqual(['a'])

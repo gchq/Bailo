@@ -159,6 +159,7 @@ ModelSchema.plugin(searchGramsPlugin, { fields: ModelSearchFields })
 ModelSchema.plugin(softDeletionPlugin)
 ModelSchema.index({ name: 'text', description: 'text', tags: 'text' }, { weights: { name: 10, description: 5 } })
 ModelSchema.index({ createdAt: 1 })
+ModelSchema.index({ updatedAt: 1 })
 ModelSchema.index({ searchGrams: 1 })
 
 const ModelModel = model<ModelDoc>('v2_Model', ModelSchema)
