@@ -1,7 +1,7 @@
 import CloudQueue from '@mui/icons-material/CloudQueue'
 import CorporateFare from '@mui/icons-material/CorporateFare'
 import LaunchOutlined from '@mui/icons-material/LaunchOutlined'
-import { Box, Button, Chip, Stack, Typography } from '@mui/material'
+import { Box, Button, Chip, Stack, Typography, useMediaQuery } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { type EntrySearchResult } from 'actions/entry'
 import { type CSSProperties, useMemo, useState } from 'react'
@@ -48,6 +48,7 @@ export default function EntryListRow({
 }: EntryListRowProps) {
   const theme = useTheme()
   const [expanded, setExpanded] = useState(false)
+  const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
   const label = useMemo(() => {
     switch (entry.kind) {
@@ -106,7 +107,7 @@ export default function EntryListRow({
               style={{ padding: 1 }}
             />
           )}
-          {displayOrganisation && entry.organisation && <Typography>/</Typography>}
+          {displayOrganisation && entry.organisation && isSmOrLarger && <Typography>/</Typography>}
           <Link
             sx={{ textDecoration: 'none', overflow: 'hidden' }}
             href={href}
