@@ -39,10 +39,10 @@ export default function NotFound() {
               fontWeight: 'bold',
             }}
           >
-            {`Hmm... We're having trouble finding this page.`}
+            Page not found
           </Typography>
           <Link href='/'>
-            <Button>Click here to go back to the main page</Button>
+            <Button>Go to Marketplace</Button>
           </Link>
         </Stack>
       </Box>

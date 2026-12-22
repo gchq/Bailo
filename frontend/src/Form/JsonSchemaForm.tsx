@@ -189,9 +189,13 @@ export default function JsonSchemaForm({
 
   function handleListItemClick(index: number) {
     setActiveStep(index)
-    router.replace({
-      query: { ...router.query, page: index } as RouterQueryParams,
-    })
+    router.replace(
+      {
+        query: { ...router.query, page: index } as RouterQueryParams,
+      },
+      undefined,
+      { scroll: false },
+    )
   }
 
   function onShareSectionOnClick(sectionId: string) {

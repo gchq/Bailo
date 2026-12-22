@@ -140,28 +140,43 @@ export async function sendReviewResponseNotification(
   switch (review.kind) {
     case ReviewKind.Access: {
       if (!review.accessRequestId) {
-        log.error({ review }, 'Unable to send notification for review response. Cannot find access request ID.')
+        log.error(
+          { reviewId: review.id, modelId: review.modelId, kind: review.kind },
+          'Unable to send notification for review response. Cannot find access request ID.',
+        )
         return
       }
 
       const access = await getAccessRequestById(user, review.accessRequestId)
       notifyReviewResponseForAccess(reviewResponse, access).catch((error) =>
-        log.warn({ error }, 'Error when notifying collaborators about review response.'),
+        log.warn(
+          { error, reviewId: review.id, modelId: review.modelId, accessRequestId: review.accessRequestId },
+          'Error when notifying collaborators about review response.',
+        ),
       )
       break
     }
     case ReviewKind.Release: {
       if (!review.semver) {
-        log.error({ review }, 'Unable to send notification for review response. Cannot find semver.')
+        log.error(
+          { reviewId: review.id, modelId: review.modelId, kind: review.kind },
+          'Unable to send notification for review response. Cannot find semver.',
+        )
         return
       }
       const release = await getReleaseBySemver(user, review.modelId, review.semver)
       notifyReviewResponseForRelease(reviewResponse, release).catch((error) =>
-        log.warn({ error }, 'Error when notifying collaborators about review response.'),
+        log.warn(
+          { error, reviewId: review.id, modelId: review.modelId, semver: review.semver },
+          'Error when notifying collaborators about review response.',
+        ),
       )
       if (!isApproved && (await checkReleaseApproved(release.modelId, release.semver))) {
         notifyReleaseOnApproval(release.modelId, release).catch((error) =>
-          log.warn({ error }, 'Error when notifying release approval.'),
+          log.warn(
+            { error, modelId: release.modelId, semver: release.semver },
+            'Error when notifying release approval.',
+          ),
         )
       }
       break

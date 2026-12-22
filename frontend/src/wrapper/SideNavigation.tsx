@@ -12,14 +12,12 @@ import ListAltIcon from '@mui/icons-material/ListAlt'
 import { Divider, List, ListItem, ListItemButton, ListItemIcon, Stack, Toolbar, useMediaQuery } from '@mui/material'
 import MuiDrawer from '@mui/material/Drawer'
 import { styled, useTheme } from '@mui/material/styles'
-import { useGetUserResponses } from 'actions/response'
 import { useHeadReviewRequestsForUser } from 'actions/review'
 import { type CSSProperties, useEffect, useState } from 'react'
-import Loading from 'src/common/Loading'
 import PythonIcon from 'src/common/PythonIcon'
-import MessageAlert from 'src/MessageAlert'
 import { NavMenuItem } from 'src/wrapper/NavMenuItem'
-import { ReviewKind, Roles } from 'types/types'
+import { ReviewKind } from 'types/types'
+import { PageRequiredRoles } from 'utils/roles'
 
 const StyledList = styled(List)(({ theme }) => ({
   paddingTop: 0,
@@ -66,8 +64,6 @@ export interface SideNavigationProps {
   page: string
   bannerVisible: boolean
   toggleDrawer: () => void
-  onError: (errorMessage: string) => void
-  onResetErrorMessage: () => void
   drawerOpen?: boolean
   pageTopStyling?: CSSProperties
 }
@@ -76,53 +72,27 @@ export default function SideNavigation({
   page,
   bannerVisible,
   toggleDrawer,
-  onResetErrorMessage,
   drawerOpen = false,
   pageTopStyling = {},
 }: SideNavigationProps) {
   const [reviewCount, setReviewCount] = useState(0)
-  const {
-    reviewCountHeader: releaseReviewCountHeader,
-    isReviewsLoading: isReleaseReviewsLoading,
-    isReviewsError: isReleaseReviewsError,
-  } = useHeadReviewRequestsForUser(true, ReviewKind.RELEASE)
-  const {
-    reviewCountHeader: accessRequestReviewCountHeader,
-    isReviewsLoading: isAccessRequestReviewsLoading,
-    isReviewsError: isAccessRequestReviewsError,
-  } = useHeadReviewRequestsForUser(true, ReviewKind.ACCESS)
-  const { responses, isResponsesLoading, isResponsesError } = useGetUserResponses()
+  // The review count is only used for the badge, so loading and errors don't block or replace the navigation.
+  const { reviewCountHeader } = useHeadReviewRequestsForUser({
+    open: true,
+    kinds: [ReviewKind.RELEASE, ReviewKind.ACCESS],
+  })
 
   const theme = useTheme()
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
   useEffect(() => {
-    async function fetchReviewCount() {
-      onResetErrorMessage()
-      const releaseCount = releaseReviewCountHeader ?? 0
-      const accessCount = accessRequestReviewCountHeader ?? 0
-      setReviewCount(releaseCount + accessCount)
-    }
-    fetchReviewCount()
-  }, [accessRequestReviewCountHeader, onResetErrorMessage, releaseReviewCountHeader, responses])
-
-  if (isReleaseReviewsError) {
-    return <MessageAlert message={isReleaseReviewsError.info.message} severity='error' />
-  }
-
-  if (isAccessRequestReviewsError) {
-    return <MessageAlert message={isAccessRequestReviewsError.info.message} severity='error' />
-  }
-
-  if (isResponsesError) {
-    return <MessageAlert message={isResponsesError.info.message} severity='error' />
-  }
+    setReviewCount(reviewCountHeader)
+  }, [reviewCountHeader])
 
   return (
     <>
       {(isSmOrLarger || drawerOpen) && (
         <Drawer sx={pageTopStyling} variant='permanent' open={drawerOpen}>
-          {(isReleaseReviewsLoading || isAccessRequestReviewsLoading || isResponsesLoading) && <Loading />}
           <Toolbar
             sx={(theme) => ({
               marginTop: bannerVisible ? 4 : 0,
@@ -209,7 +179,7 @@ export default function SideNavigation({
                   menuPage='admin'
                   title='Admin panel'
                   icon={<AdminPanelSettings />}
-                  requiredRole={Roles.Admin}
+                  requiredRole={PageRequiredRoles.admin}
                 />
                 <NavMenuItem
                   href='/metrics'
@@ -219,7 +189,7 @@ export default function SideNavigation({
                   menuPage='metrics'
                   title='Metrics'
                   icon={<Equalizer />}
-                  requiredRole={Roles.Compliance}
+                  requiredRole={PageRequiredRoles.metrics}
                 />
               </StyledList>
               <StyledList>

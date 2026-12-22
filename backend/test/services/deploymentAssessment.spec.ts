@@ -422,6 +422,32 @@ describe('services > deploymentAssessment', () => {
       expect(deploymentAssessment.save).not.toHaveBeenCalled()
     })
 
+    test("rejects an update that removes the user's own authorisation", async () => {
+      const deploymentAssessment = existingDeploymentAssessment()
+      DeploymentAssessmentModelMock.findOne.mockResolvedValueOnce(deploymentAssessment)
+      vi.mocked(authorisation.deploymentAssessment)
+        .mockResolvedValueOnce({ success: true, id: 'da-id' })
+        .mockResolvedValueOnce({ success: true, id: 'da-id' })
+        .mockResolvedValueOnce({
+          success: false,
+          info: 'You do not have permission to update this Deployment Assessment.',
+          id: 'da-id',
+        })
+      const metadata = { ...params.metadata, signOff: { riskOwners: ['user:someone-else'] } }
+
+      await expect(updateDeploymentAssessment({ dn: 'risk-owner' }, 'da-id', { metadata })).rejects.toThrow(
+        /^You do not have permission to update this Deployment Assessment/,
+      )
+      expect(authorisation.deploymentAssessment).toHaveBeenLastCalledWith(
+        { dn: 'risk-owner' },
+        expect.objectContaining({
+          metadata: expect.objectContaining({ signOff: { riskOwners: ['user:someone-else'] } }),
+        }),
+        'deployment_assessment:update',
+      )
+      expect(deploymentAssessment.save).not.toHaveBeenCalled()
+    })
+
     test('rejects a model the user is not authorised to view', async () => {
       const deploymentAssessment = existingDeploymentAssessment()
       DeploymentAssessmentModelMock.findOne.mockResolvedValueOnce(deploymentAssessment)

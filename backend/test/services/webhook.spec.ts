@@ -155,25 +155,31 @@ describe('services > webhook', () => {
   })
 
   test('sendWebhooks > Non 200 response', async () => {
-    const webhooks = [{ uri: 'test/uri' }]
+    const webhooks = [{ id: 'webhook1', uri: 'test/uri' }]
     WebhookModelMock.find.mockReturnValueOnce(webhooks)
-    fetchMock.mockReturnValueOnce({ ok: false })
+    fetchMock.mockReturnValueOnce({ ok: false, status: 500, text: () => 'failed' } as any)
 
     await sendWebhooks('abc', 'createRelease', 'This event happened', { id: '123' } as any)
 
     expect(fetchMock).toHaveBeenCalled()
-    expect(logMock.error).toHaveBeenCalled()
+    expect(logMock.error).toHaveBeenCalledWith(
+      expect.objectContaining({ eventKind: 'createRelease', modelId: 'abc', webhookId: 'webhook1' }),
+      'Non 200 response received when sending Webhook.',
+    )
   })
 
   test('sendWebhooks > fetch error', async () => {
-    const webhooks = [{ uri: 'test/uri' }]
+    const webhooks = [{ id: 'webhook1', uri: 'test/uri' }]
     WebhookModelMock.find.mockReturnValueOnce(webhooks)
     fetchMock.mockRejectedValueOnce('Error')
 
     await sendWebhooks('abc', 'createRelease', 'This event happened', { id: '123' } as any)
 
     expect(fetchMock).toHaveBeenCalled()
-    expect(logMock.error).toHaveBeenCalled()
+    expect(logMock.error).toHaveBeenCalledWith(
+      { eventKind: 'createRelease', modelId: 'abc', webhookId: 'webhook1', err: 'Error' },
+      'Unable to send Webhook.',
+    )
   })
 
   test('dispatchWebhooks > triggers webhook delivery in the background', async () => {

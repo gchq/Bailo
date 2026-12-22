@@ -13,6 +13,7 @@ interface EntryTagSelectorProps {
   tags: string[]
   errorText?: string
   restrictedToAction?: RestrictedActionKeys
+  disabled?: boolean
 }
 
 export default function TagSelector({
@@ -20,9 +21,11 @@ export default function TagSelector({
   tags,
   errorText: _errorText = '',
   restrictedToAction,
+  disabled = false,
 }: EntryTagSelectorProps) {
   const { userPermissions } = useContext(UserPermissionsContext)
-  const canEdit = !restrictedToAction || userPermissions[restrictedToAction]?.hasPermission
+  const hasPermission = !restrictedToAction || userPermissions[restrictedToAction]?.hasPermission
+  const canEdit = hasPermission && !disabled
   const { tags: popularTags, isTagsError } = useGetPopularEntryTags()
   const [inputValue, setInputValue] = useState('')
   type TagOption = { tag: string; kind: 'popular' | 'new' }
@@ -30,7 +33,7 @@ export default function TagSelector({
 
   return (
     <Box>
-      {canEdit && (
+      {hasPermission && (
         <Autocomplete<TagOption>
           autoHighlight={true}
           value={null}

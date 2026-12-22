@@ -132,6 +132,14 @@ export async function runScans({ file, layerRef }: RunScansParams) {
   try {
     const resultsArray = await scanners.startScans({ ...(file ? { file } : { layerRef }) })
     await updateArtefactScanWithResults(scanIdentifier, resultsArray)
+    log.info(
+      {
+        scanIdentifier,
+        ...(file ? { modelId: file.modelId } : { image: layerRef }),
+        results: resultsArray.map((result) => ({ toolName: result.toolName, state: result.state })),
+      },
+      'Scans complete.',
+    )
   } catch (error) {
     log.warn({ scannersInfo, scanIdentifier, error }, 'Unable to run scans. Attempting to set failure state.')
     const failedResults = activeScanners.map((scannerInfo) => ({
@@ -187,7 +195,7 @@ export async function rerunFileScan(user: UserInterface, modelId: string, fileId
   const fileIdentifier = { artefactKind: ArtefactKind.FILE, fileId: file.id }
   const minutesBeforeRescanning = await artefactScanDelay(fileIdentifier)
   if (minutesBeforeRescanning > 0) {
-    throw BadReq(`Please wait ${plural(minutesBeforeRescanning, 'minute')} before attempting a rescan ${file.name}`)
+    throw BadReq(`Please wait ${plural(minutesBeforeRescanning, 'minute')} before attempting a rescan of ${file.name}`)
   }
 
   const auth = await authorisation.model(user, model, ModelAction.Update)
@@ -202,7 +210,7 @@ export async function rerunFileScan(user: UserInterface, modelId: string, fileId
   // Do not await so that the endpoint can return early (fire-and-forget)
   runScans({ file }).catch((error) => {
     log.error(
-      { scanIdentifier: fileIdentifier, file, error },
+      { scanIdentifier: fileIdentifier, modelId, error },
       'Unable to set failure state after failing to run file scans. Safely aborted.',
     )
   })
@@ -254,7 +262,7 @@ export async function rerunImageScanNoAuth(image: ImageRef, repositoryToken: str
   const configLayerIdentifier = { artefactKind: ArtefactKind.IMAGE, layerDigest: imageLayers[0].digest }
   const minutesBeforeRescanning = await artefactScanDelay(configLayerIdentifier)
   if (minutesBeforeRescanning > 0) {
-    throw BadReq(`Please wait ${plural(minutesBeforeRescanning, 'minute')} before attempting a rescan ${imageName}`)
+    throw BadReq(`Please wait ${plural(minutesBeforeRescanning, 'minute')} before attempting a rescan of ${imageName}`)
   }
 
   for (const imageLayer of imageLayers) {

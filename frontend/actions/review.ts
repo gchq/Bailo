@@ -15,15 +15,15 @@ import { type ErrorInfo, fetcher } from '../utils/fetcher'
 
 const emptyReviewList = []
 
-export function useHeadReviewRequestsForUser(open?: boolean, kind?: ReviewKindKeys) {
-  const queryParams = { ...(open !== undefined && { open }), ...(kind !== undefined && { kind }) }
+export function useHeadReviewRequestsForUser({ open, kinds }: { open?: boolean; kinds?: ReviewKindKeys[] } = {}) {
+  const queryParams = { ...(open !== undefined && { open }), ...(kinds?.length && { kind: kinds }) }
 
   const { data, isLoading, error, mutate } = useSWR<
     {
       headers: any
     },
     ErrorInfo
-  >(['head', `/api/v2/reviews?${qs.stringify(queryParams)}`], ([, url]: string) => fetcher(url, true))
+  >(['head', `/api/v3/reviews?${qs.stringify(queryParams)}`], ([, url]: string) => fetcher(url, true))
 
   return {
     mutateReviews: mutate,

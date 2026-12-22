@@ -111,6 +111,11 @@ vi.mock('../../../src/models/ReviewRole.js', () => ({
   default: reviewRoleMocks,
 }))
 
+const deploymentAssessmentRepositoryMocks = vi.hoisted(() => ({
+  findDeploymentAssessments: vi.fn(),
+}))
+vi.mock('../../../src/repositories/deploymentAssessment.js', () => deploymentAssessmentRepositoryMocks)
+
 const authenticationMocks = vi.hoisted(() => ({
   hasRole: vi.fn(() => true),
 }))
@@ -169,8 +174,6 @@ describe('connectors > metrics > simple > getUsageMetrics', async () => {
   let connector
   beforeEach(async () => {
     vi.resetModules()
-    vi.clearAllMocks()
-
     releaseMocks.aggregate.mockResolvedValue([])
     accessRequestMocks.aggregate.mockResolvedValue([])
     const { BaseMetricsConnector } = await loadConnector()
@@ -322,8 +325,6 @@ describe('connectors > metrics > simple > getRoleComplianceMetrics', async () =>
   let connector
   beforeEach(async () => {
     vi.resetModules()
-    vi.clearAllMocks()
-
     const { BaseMetricsConnector } = await loadConnector()
     connector = new BaseMetricsConnector(['b corp'])
   })
@@ -482,8 +483,6 @@ describe('connectors > metrics > simple > getNoReleaseComplianceMetrics', async 
   let connector
   beforeEach(async () => {
     vi.resetModules()
-    vi.clearAllMocks()
-
     const { BaseMetricsConnector } = await loadConnector()
     connector = new BaseMetricsConnector(['a corp', 'b corp'])
   })
@@ -518,8 +517,6 @@ describe('connectors > metrics > simple > getUnapprovedComplianceMetrics', async
   let connector
   beforeEach(async () => {
     vi.resetModules()
-    vi.clearAllMocks()
-
     // Default: no models, releases, reviews or responses.
     modelMocks.find.mockReturnValue(mockQuery([]))
     releaseMocks.find.mockReturnValue(mockQuery([]))
@@ -710,7 +707,6 @@ describe('connectors > metrics > simple > getUnapprovedComplianceMetrics', async
 describe('connectors > metrics > simple > calculateEntryVolume', async () => {
   let connector
   beforeEach(async () => {
-    vi.clearAllMocks()
     const { BaseMetricsConnector } = await loadConnector()
     connector = new BaseMetricsConnector(['b corp'])
   })
@@ -1195,8 +1191,6 @@ describe('connectors > metrics > simple > getLifecycleComplianceMetrics', async 
   let connector
   beforeEach(async () => {
     vi.resetModules()
-    vi.clearAllMocks()
-
     const { BaseMetricsConnector } = await loadConnector()
     connector = new BaseMetricsConnector(['a corp', 'b corp'])
   })
@@ -1271,5 +1265,40 @@ describe('connectors > metrics > simple > getLifecycleComplianceMetrics', async 
     authenticationMocks.hasRole.mockResolvedValue(false)
 
     await expect(connector.getLifecycleComplianceMetrics(mockUser, 2)).rejects.toThrow()
+  })
+})
+
+describe('connectors > metrics > simple > getDeploymentAssessmentMetrics', async () => {
+  let connector
+  beforeEach(async () => {
+    vi.resetModules()
+    const { BaseMetricsConnector } = await loadConnector()
+    connector = new BaseMetricsConnector([])
+  })
+
+  test('returns all assessments including drafts with a single role check', async () => {
+    authenticationMocks.hasRole.mockResolvedValue(true)
+    deploymentAssessmentRepositoryMocks.findDeploymentAssessments.mockResolvedValue([
+      { id: 'published', name: 'Published', draft: false, createdBy: 'a' },
+      { id: 'draft', name: 'Draft', draft: true, createdBy: 'b' },
+    ])
+
+    const result = await connector.getDeploymentAssessmentMetrics(mockUser)
+
+    expect(authenticationMocks.hasRole).toHaveBeenCalledTimes(1)
+    expect(deploymentAssessmentRepositoryMocks.findDeploymentAssessments).toHaveBeenCalledWith({})
+    expect(result.map(({ id, draft }) => ({ id, draft }))).toStrictEqual([
+      { id: 'published', draft: false },
+      { id: 'draft', draft: true },
+    ])
+  })
+
+  test('throws Forbidden before reading data if user lacks the compliance role', async () => {
+    authenticationMocks.hasRole.mockResolvedValue(false)
+
+    await expect(connector.getDeploymentAssessmentMetrics(mockUser)).rejects.toThrow(
+      'You do not have the required role.',
+    )
+    expect(deploymentAssessmentRepositoryMocks.findDeploymentAssessments).not.toHaveBeenCalled()
   })
 })

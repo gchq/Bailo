@@ -49,7 +49,7 @@ const NON_ADMIN_SCHEMA_MIGRATION_ACTIONS: SchemaMigrationActionKeys[] = [SchemaM
 const NON_ADMIN_REVIEW_ROLE_ACTIONS: ReviewRoleActionKeys[] = [ReviewRoleAction.View]
 
 export class BasicAuthorisationConnector {
-  async hasModelVisibilityAccess(user: UserInterface, model: ModelInterface) {
+  async hasModelVisibilityAccess(user: UserInterface, model: Pick<ModelInterface, 'visibility' | 'collaborators'>) {
     if (model.visibility === EntryVisibility.Public) {
       return true
     }
@@ -123,7 +123,11 @@ export class BasicAuthorisationConnector {
     return (await this.images(user, model, [access], admin))[0]
   }
 
-  async models(user: UserInterface, models: Array<ModelInterface>, action: ModelActionKeys): Promise<Array<Response>> {
+  async models(
+    user: UserInterface,
+    models: Array<Pick<ModelInterface, 'id' | 'kind' | 'visibility' | 'collaborators'>>,
+    action: ModelActionKeys,
+  ): Promise<Array<Response>> {
     return Promise.all(
       models.map(async (model) => {
         // Is this a constrained user token.
@@ -603,7 +607,11 @@ export class BasicAuthorisationConnector {
   }
 }
 
-async function missingRequiredRole(user: UserInterface, model: ModelInterface, roles: Array<string>) {
+async function missingRequiredRole(
+  user: UserInterface,
+  model: Pick<ModelInterface, 'collaborators'>,
+  roles: Array<string>,
+) {
   const modelRoles = await getModelSystemRoles(user, model)
   const reviewRoles = await ReviewRoleModel.find({ shortName: modelRoles })
   const collaboratorRoles = reviewRoles.map((role) => role.systemRole)

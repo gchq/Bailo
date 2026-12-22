@@ -121,7 +121,7 @@ export default function NewRelease() {
                   <DesignServices color='primary' fontSize='large' />
                   <Typography>
                     A release takes a snapshot of the current state of the model code, files and model card. Access
-                    requests will be able to select for any release of a model for deployment.
+                    requests can then select any release of the model for deployment.
                   </Typography>
                 </Stack>
                 <ReleaseForm

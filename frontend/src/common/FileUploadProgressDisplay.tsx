@@ -1,14 +1,14 @@
-import { Stack, Typography } from '@mui/material'
-
-interface FileUploadProgressDisplayProps {
-  currentFileUploadProgress: FileUploadProgress
-  totalFilesToUpload: number
-  uploadedFiles: number
-}
+import { LinearProgress, Stack, Typography } from '@mui/material'
 
 export interface FileUploadProgress {
+  // The file currently being sent, and its position in the batch counting from 1
   fileName: string
-  uploadProgress: number
+  fileNumber: number
+  totalFiles: number
+  // Whether every byte of the current file has been sent and the server has yet to respond
+  awaitingResponse: boolean
+  // Progress across the whole batch, from 0 to 100
+  overallProgress: number
 }
 
 export interface FailedFileUpload {
@@ -16,45 +16,30 @@ export interface FailedFileUpload {
   error: string
 }
 
-export default function FileUploadProgressDisplay({
-  currentFileUploadProgress,
-  totalFilesToUpload,
-  uploadedFiles,
-}: FileUploadProgressDisplayProps) {
-  if (!currentFileUploadProgress) {
-    return <Typography>Could not determine file progress</Typography>
-  }
-  if (uploadedFiles && uploadedFiles === totalFilesToUpload) {
-    return <Typography>All files uploaded successfully.</Typography>
-  }
-  return currentFileUploadProgress.uploadProgress < 100 ? (
-    <Stack direction='row' spacing={1}>
-      <Typography
-        sx={{
-          fontWeight: 'bold',
-        }}
-      >
-        [File {uploadedFiles ? uploadedFiles + 1 : '1'} / {totalFilesToUpload}] -
-      </Typography>
-      <Typography
-        sx={{
-          fontWeight: 'bold',
-        }}
-      >
-        {currentFileUploadProgress.fileName}
-      </Typography>
-      <Typography>uploading {currentFileUploadProgress.uploadProgress}%</Typography>
-    </Stack>
-  ) : (
-    <Stack direction='row' spacing={1}>
-      <Typography
-        sx={{
-          fontWeight: 'bold',
-        }}
-      >
-        File {uploadedFiles ? uploadedFiles + 1 : '1'} / {totalFilesToUpload} - {currentFileUploadProgress.fileName}
-      </Typography>
-      <Typography>received - waiting for response from server...</Typography>
+interface FileUploadProgressDisplayProps {
+  progress: FileUploadProgress
+}
+
+export default function FileUploadProgressDisplay({ progress }: FileUploadProgressDisplayProps) {
+  return (
+    <Stack spacing={1}>
+      <LinearProgress variant='determinate' value={progress.overallProgress} aria-label='Upload progress' />
+      <Stack direction='row' spacing={1} sx={{ justifyContent: 'space-between' }}>
+        <Stack direction='row' spacing={1} sx={{ overflow: 'hidden' }}>
+          <Typography sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+            File {progress.fileNumber} / {progress.totalFiles} -
+          </Typography>
+          <Typography noWrap sx={{ fontWeight: 'bold' }}>
+            {progress.fileName}
+          </Typography>
+          <Typography sx={{ whiteSpace: 'nowrap' }}>
+            {progress.awaitingResponse ? 'waiting for response from server...' : 'uploading'}
+          </Typography>
+        </Stack>
+        <Typography sx={{ whiteSpace: 'nowrap' }} data-test='overallUploadProgress'>
+          {progress.overallProgress}% complete
+        </Typography>
+      </Stack>
     </Stack>
   )
 }

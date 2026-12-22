@@ -1,6 +1,7 @@
 import ArrowBack from '@mui/icons-material/ArrowBack'
 import { Box, Button, Container, Divider, Paper, Stack, Typography } from '@mui/material'
 import { useGetModel } from 'actions/entry'
+import { useGetEntryCard } from 'actions/modelCard'
 import { putRelease, type UpdateReleaseParams, useGetRelease } from 'actions/release'
 import { useGetResponses } from 'actions/response'
 import { postReviewResponse, useGetReviewRequestsForModel, useHeadReviewRequestsForModel } from 'actions/review'
@@ -39,7 +40,12 @@ export default function Release() {
 
   const { release, isReleaseLoading, isReleaseError, mutateRelease } = useGetRelease(modelId, semver)
   const { entry: model, isEntryLoading: isModelLoading, isEntryError: isModelError } = useGetModel(modelId)
-  const { schema, isSchemaLoading, isSchemaError } = useGetSchema(model?.card.schemaId || '')
+  const { entryCard, isEntryCardLoading, isEntryCardError } = useGetEntryCard(
+    modelId,
+    release?.modelCardVersion,
+    model?.kind === EntryKind.MIRRORED_MODEL,
+  )
+  const { schema, isSchemaLoading, isSchemaError } = useGetSchema(entryCard?.schemaId || '')
   const { reviews, isReviewsLoading, isReviewsError, mutateReviews } = useGetReviewRequestsForModel({
     modelId: modelId as string,
     semver: `${semver}`,
@@ -56,21 +62,21 @@ export default function Release() {
   })
 
   useEffect(() => {
-    if (!model || !schema) {
+    if (!model || !entryCard || !schema) {
       return
     }
     const steps = getStepsFromSchema(
       schema,
       {},
       ['properties.contacts'],
-      model.card.metadata,
+      entryCard.metadata,
       model.mirroredCard?.metadata || {},
     )
     for (const step of steps) {
       step.steps = steps
     }
     onSplitSchemaChange({ reference: schema.id, steps })
-  }, [schema, model])
+  }, [schema, model, entryCard])
 
   async function handleSubmitReleaseForReview() {
     if (!model || !release || !semver) {
@@ -130,6 +136,7 @@ export default function Release() {
   const error = MultipleErrorWrapper('Unable to load release', {
     isReleaseError,
     isModelError,
+    isEntryCardError,
     isSchemaError,
     isReviewsError,
   })
@@ -145,6 +152,7 @@ export default function Release() {
     !reviews ||
     isReleaseLoading ||
     isModelLoading ||
+    isEntryCardLoading ||
     isSchemaLoading ||
     isReviewsLoading ||
     isReviewCountLoading
@@ -246,7 +254,7 @@ export default function Release() {
                 </Typography>{' '}
                 {release.modelCardVersion} -{' '}
                 <Link href={buildModelCardHref(model.id, model.kind, release.modelCardVersion)}>
-                  <Button size='small'>View and compare model card</Button>
+                  <Button size='small'>View model card</Button>
                 </Link>
               </Typography>
               <Box sx={{ width: '100%' }}>

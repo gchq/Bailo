@@ -1,0 +1,132 @@
+<mjml>
+  <!--
+    email.html.hbs is generated from this file. Edit email.mjml, then regenerate from backend/ with
+    `npm run compile-email-template`, and commit both files. Do not edit email.html.hbs by hand.
+    See README.md in this folder for details.
+  -->
+  <mj-head>
+    <mj-style>
+      .diagonal {
+        top: 0;
+        bottom: 0;
+        right: 0;
+        left: 0;
+        width: 100%;
+        z-index: 0;
+        transform: skewY(2deg);
+        transform-origin: top right;
+        height: 12px;
+      }
+      .gradient-bg,
+      .gradient-bg > table {
+        /*
+          The section's background-color is a solid fallback for clients without gradient support (e.g. classic
+          Outlook). MJML sets it on the section and its inner table, so apply the gradient to both, with
+          !important so it wins where gradients are supported.
+        */
+        background: linear-gradient(276deg, rgba(214, 37, 96) 0%, rgba(84, 39, 142) 100%) !important;
+      }
+      .gradient-bg-border,
+      .gradient-bg-border > table {
+        background: linear-gradient(276deg, rgba(209, 73, 118) 0%, rgba(126, 66, 204) 100%) !important;
+        height: 12px;
+      }
+      .text {
+        height: 12px;
+      }
+    </mj-style>
+  </mj-head>
+  <mj-body background-color="#9e60f2">
+    <mj-section background-color="#9e60f2" padding-bottom="0px" padding-top="0px"> </mj-section>
+    <mj-section padding-bottom="5px" css-class="gradient-bg" background-color="#952677">
+      <mj-column width="100%">
+        <mj-text
+          align="center"
+          color="#FFF"
+          font-size="13px"
+          font-family="Helvetica"
+          padding-left="25px"
+          padding-right="25px"
+          padding-bottom="28px"
+          padding-top="28px"
+        >
+          <span style="font-size: 20px; font-weight: bold">Bailo</span>
+        </mj-text>
+        <mj-text
+          align="center"
+          color="#FFF"
+          font-size="13px"
+          font-family="Helvetica"
+          padding-left="25px"
+          padding-right="25px"
+          padding-bottom="28px"
+          padding-top="28px"
+        >
+          <span style="font-size: 20px; font-weight: bold">{{ title }}</span>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section css-class="diagonal gradient-bg" background-color="#952677" padding="0px"> </mj-section>
+    <mj-section css-class="diagonal gradient-bg-border" background-color="#a846a1" padding="0px"> </mj-section>
+    <mj-raw>{{#if metadata.length}}</mj-raw>
+    <mj-section background-color="#9e60f2" padding-top="25px" padding-bottom="25px">
+      <mj-column width="100%">
+        <mj-table
+          color="#FFF"
+          font-family="Helvetica"
+          font-size="14px"
+          line-height="20px"
+          padding-left="40px"
+          padding-right="40px"
+        >
+          {{!-- mj-table content is passed through as HTML, so this loop needs no mj-raw wrapper --}}
+          {{#each metadata}}
+          <tr class="detail-row">
+            <td
+              style="
+                padding: 6px 16px 6px 0;
+                width: 40%;
+                text-align: right;
+                vertical-align: top;
+                font-family: Ubuntu, Helvetica, Arial, sans-serif;
+                font-weight: bold;
+              "
+            >
+              {{ this.title }}
+            </td>
+            <td style="padding: 6px 0; text-align: left; vertical-align: top; word-break: break-word">
+              {{ this.data }}
+            </td>
+          </tr>
+          {{/each}}
+        </mj-table>
+      </mj-column>
+    </mj-section>
+    <mj-raw>{{else}}</mj-raw>
+    <!-- No details: keep the same small gap below the header as before -->
+    <mj-section background-color="#9e60f2" padding-top="0px" padding-bottom="15px"> </mj-section>
+    <mj-raw>{{/if}}</mj-raw>
+    <mj-section background-color="#4d3075" padding-bottom="20px" padding-top="20px">
+      <mj-column width="100%">
+        <mj-raw>{{#each actions}}</mj-raw>
+        <mj-button
+          background-color="#4d3075"
+          border="solid 2px white"
+          color="#FFF"
+          font-size="14px"
+          align="center"
+          font-weight="bold"
+          padding="15px 30px"
+          border-radius="10px"
+          href="{{this.url}}"
+          font-family="Helvetica"
+          padding-left="25px"
+          padding-right="25px"
+          padding-bottom="10px"
+          >{{ this.name }}</mj-button
+        >
+        <mj-raw>{{/each}}</mj-raw>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

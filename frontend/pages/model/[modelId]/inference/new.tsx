@@ -44,7 +44,7 @@ export default function NewInference() {
       return setErrorMessage('Please wait for the model to finish loading.')
     }
     if (!image) {
-      return setErrorMessage('Please select an image to spin up a service.')
+      return setErrorMessage('Please select an image.')
     }
     if (!isValidPortNumber(port)) {
       return setErrorMessage('Please use a valid port number.')
@@ -100,8 +100,7 @@ export default function NewInference() {
                   </Typography>
                   <RocketLaunchIcon color='primary' fontSize='large' />
                   <Typography>
-                    Model Inferencing allows usage of models within Bailo. This allows users of this model to experiment
-                    with them without creating any local deployment.
+                    Inference services let users of this model try it out without creating their own deployment.
                   </Typography>
                 </Stack>
                 <InferenceForm

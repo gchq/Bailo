@@ -231,16 +231,17 @@ export function detectFileConflicts(
   return { conflicts, nonConflicting }
 }
 
-// An empty path is valid and means the root of the model.
-export function validateFolderPath(path: string): string | null {
-  if (!path) {
-    return null
-  }
-  if (!path.trim()) {
-    return 'Path cannot be empty'
-  }
+// Mirrors validateFileName in backend/src/utils/fileUtils.ts, so that a name the backend would reject
+// is caught when it is entered rather than after the upload has been sent.
+function getPathError(path: string): string | null {
   if (path.startsWith('/') || path.endsWith('/')) {
     return 'Path should not start or end with a slash'
+  }
+  if (path.includes('\\')) {
+    return 'Path should not contain backslashes'
+  }
+  if (path.includes('\0')) {
+    return 'Path should not contain null characters'
   }
   if (path.includes('//')) {
     return 'Path should not contain double slashes'
@@ -249,7 +250,30 @@ export function validateFolderPath(path: string): string | null {
   if (segments.some((segment) => !segment.trim())) {
     return 'Path contains empty segments'
   }
+  if (segments.some((segment) => segment === '.' || segment === '..')) {
+    return "Path should not contain '.' or '..' segments"
+  }
   return null
+}
+
+// An empty path is valid and means the root of the model.
+export function validateFolderPath(path: string): string | null {
+  if (!path) {
+    return null
+  }
+  if (!path.trim()) {
+    return 'Path cannot be empty'
+  }
+  return getPathError(path)
+}
+
+// Validates the path of a staged file relative to the destination folder.
+export function validateUploadPath(path: string): string | null {
+  const trimmed = path.trim()
+  if (!trimmed) {
+    return 'File name cannot be empty'
+  }
+  return getPathError(trimmed)
 }
 
 export function joinUploadPath(destinationPath: string, relativePath: string): string {

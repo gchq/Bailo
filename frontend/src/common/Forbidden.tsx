@@ -61,12 +61,12 @@ export default function Forbidden({
               fontWeight: 'bold',
             }}
           >
-            Uh oh! Looks like you don&apos;t have permission to view this content.
+            You do not have permission to view this content.
           </Typography>
           <Typography>{errorMessage}</Typography>
           {!hideNavButton && (
             <Link href='/'>
-              <Button>Click here to go back to the main page</Button>
+              <Button>Go to Marketplace</Button>
             </Link>
           )}
         </Stack>

@@ -302,8 +302,12 @@ export async function searchModels(
   }
   let localHasMore = false
   let peerHasMore = false
+  const isPagedFederatedSearch = !!opts.peers?.length && opts.limit !== null && opts.limit !== undefined
+  const offset = opts.offset ?? 0
+  // Paging each source independently skips results after merging, so read every source from its start
+  const sourceOpts = isPagedFederatedSearch ? { ...opts, offset: 0, limit: offset + opts.limit! } : opts
 
-  const localModelsPromise = searchLocalModels(user, opts)
+  const localModelsPromise = searchLocalModels(user, sourceOpts)
 
   localModelsPromise.catch((e) => {
     if (!results.errors) {
@@ -341,7 +345,7 @@ export async function searchModels(
   const promises: Promise<any>[] = [processLocalModels]
 
   if (opts.peers && opts.peers.length > 0) {
-    const remotePromise = peers.searchEntries(user, opts)
+    const remotePromise = peers.searchEntries(user, sourceOpts)
 
     const processRemoteModels = remotePromise.then((remoteResponses) => {
       for (const response of remoteResponses.flat()) {
@@ -373,9 +377,11 @@ export async function searchModels(
   const sortTime = (model: EntrySearchResult) => new Date(model[sortField]).getTime() || -Infinity
   results.models.sort((a, b) => sortTime(b) - sortTime(a))
   if (opts.limit !== null && opts.limit !== undefined) {
-    const hasTrimmedModels = results.models.length > opts.limit
+    const start = isPagedFederatedSearch ? offset : 0
+    const end = start + opts.limit
+    const hasTrimmedModels = results.models.length > end
     results.hasMore = localHasMore || peerHasMore || hasTrimmedModels
-    results.models = results.models.slice(0, opts.limit)
+    results.models = results.models.slice(start, end)
   }
   return results
 }
@@ -946,7 +952,10 @@ export async function getCurrentUserPermissionsByModel(
   }
 }
 
-export async function getModelSystemRoles(user: UserInterface, model: ModelInterface): Promise<string[]> {
+export async function getModelSystemRoles(
+  user: UserInterface,
+  model: Pick<ModelInterface, 'collaborators'>,
+): Promise<string[]> {
   const entities = await authentication.getEntities(user)
   const normalisedEntities = entities.map((entity) => entity.toLowerCase())
 

@@ -2,6 +2,7 @@ import dayjs, { type Dayjs } from '@dayjs'
 import { Stack, Typography } from '@mui/material'
 import { alpha, type SxProps, type Theme } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers'
+import { useDatePickerDraft } from 'src/hooks/useDatePickerDraft'
 
 const minimumDate = '1970/01/01'
 
@@ -9,6 +10,7 @@ interface MonthlyUploadsSelectorProps {
   startDate: Dayjs | null
   endDate: Dayjs | null
   showTitle?: boolean
+  title?: string
   condensed?: boolean
   errorMessage?: string
   onStartDateChange: (date: Dayjs | null) => void
@@ -19,6 +21,7 @@ export function MonthlyUploadsSelector({
   startDate,
   endDate,
   showTitle = true,
+  title = 'Monthly uploads between',
   errorMessage,
   onStartDateChange,
   onEndDateChange,
@@ -50,19 +53,21 @@ export function MonthlyUploadsSelector({
     },
   }
 
+  const startPicker = useDatePickerDraft(startDate, onStartDateChange)
+  const endPicker = useDatePickerDraft(endDate, onEndDateChange)
+
   return (
     <Stack spacing={2}>
       <Stack direction={{ sm: 'column', md: 'row' }} spacing={1} sx={{ alignItems: 'center' }}>
         {showTitle && (
           <Typography sx={{ fontWeight: 'bold', paddingRight: 1 }} variant='h6' color='primary'>
-            Monthly uploads between
+            {title}
           </Typography>
         )}
         <DatePicker
           openTo='month'
           views={['year', 'month']}
-          value={startDate}
-          onChange={onStartDateChange}
+          {...startPicker}
           minDate={dayjs(minimumDate)}
           maxDate={endDate || dayjs()}
           slotProps={{ textField: { size: 'small' } }}
@@ -74,8 +79,7 @@ export function MonthlyUploadsSelector({
         <DatePicker
           openTo='month'
           views={['year', 'month']}
-          value={endDate}
-          onChange={onEndDateChange}
+          {...endPicker}
           minDate={startDate || dayjs(minimumDate)}
           maxDate={dayjs()}
           sx={datePickerSx}

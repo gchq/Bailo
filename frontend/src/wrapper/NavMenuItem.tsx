@@ -4,6 +4,7 @@ import { type ReactElement, useContext } from 'react'
 import CurrentUserContext from 'src/contexts/currentUserContext'
 import Link from 'src/Link'
 import { type RoleKeys } from 'types/types'
+import { hasSystemRole } from 'utils/roles'
 
 interface NavMenuItemProps {
   menuPage: string
@@ -34,7 +35,7 @@ export function NavMenuItem({
   const currentUser = useContext(CurrentUserContext)
   const theme = useTheme()
 
-  if (requiredRole && !currentUser.systemRoles.includes(requiredRole)) {
+  if (requiredRole && !hasSystemRole(currentUser, requiredRole)) {
     return
   }
 
