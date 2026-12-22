@@ -3,6 +3,7 @@ import {
   type EntrySearchOptionsParams,
   type EntrySearchResultWithErrors,
   type PeerConfigStatus,
+  type ServiceCheck,
 } from '../../types/types.js'
 import { InternalError } from '../../utils/error.js'
 import { type BasePeerConnector } from './base.js'
@@ -37,6 +38,10 @@ export class PeerConnectorWrapper {
       }),
     )
     return new Map<string, PeerConfigStatus>(entries)
+  }
+
+  getServiceChecks(): ServiceCheck[] {
+    return Array.from(this.peers.values()).flatMap((peer) => peer.getServiceChecks())
   }
 
   async searchEntries(

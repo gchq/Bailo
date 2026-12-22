@@ -10,6 +10,7 @@ import { type ResponseInterface } from '../../models/Response.js'
 import { type ReviewDoc, type ReviewInterface } from '../../models/Review.js'
 import { type UserInterface } from '../../models/User.js'
 import { ReviewKind } from '../../types/enums.js'
+import { type ServiceCheck } from '../../types/types.js'
 import config, { type TransportOption } from '../../utils/config.js'
 import { toEntity } from '../../utils/entity.js'
 import { BadReq, NotFound } from '../../utils/error.js'
@@ -49,6 +50,18 @@ async function generateTransporter(transportOption: TransportOption): Promise<Tr
     })
   }
 }
+
+export async function verifyTransporter() {
+  await transporter.verify()
+}
+
+export const emailServiceCheck = {
+  id: 'email',
+  name: 'Email',
+  category: 'Notifications',
+  isEnabled: () => config.smtp.enabled,
+  check: verifyTransporter,
+} satisfies ServiceCheck
 
 async function dispatchEmail(entities: string[], emailContent: EmailContent) {
   const userInfoLists = await Promise.all(

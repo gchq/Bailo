@@ -15,7 +15,12 @@ import { type TokenDoc } from '../../models/Token.js'
 import { type WebhookDoc } from '../../models/Webhook.js'
 import { type DeploymentAssessmentSummary } from '../../services/deploymentAssessment.js'
 import { type BailoError } from '../../types/error.js'
-import { type EntrySearchResult, type MirrorInformation, type ModelImages } from '../../types/types.js'
+import {
+  type EntrySearchResult,
+  type MirrorInformation,
+  type ModelImages,
+  type ServiceCheck,
+} from '../../types/types.js'
 
 export const AuditKind = {
   Create: 'Create',
@@ -531,6 +536,11 @@ export const AuditInfo = {
 export type AuditInfoKeys = (typeof AuditInfo)[keyof typeof AuditInfo]
 
 export abstract class BaseAuditConnector {
+  /** Health checks for upstream services used by this connector, shown on the admin service status page */
+  getServiceChecks(): ServiceCheck[] {
+    return []
+  }
+
   abstract onCreateModel(req: Request, model: ModelDoc): Promise<void>
   abstract onViewModel(req: Request, model: ModelDoc): Promise<void>
   abstract onSearchModel(req: Request, models: EntrySearchResult[]): Promise<void>

@@ -209,6 +209,34 @@ export type PeerConfigStatus = {
   status: SystemStatus
 }
 
+export const ServiceState = {
+  Up: 'up',
+  Down: 'down',
+  Disabled: 'disabled',
+} as const
+export type ServiceStateKeys = (typeof ServiceState)[keyof typeof ServiceState]
+
+/** A health check for a connected service, shown on the admin service status page */
+export interface ServiceCheck {
+  /** Unique identifier, e.g. 's3-uploads' or 'peer-organisation-b' */
+  id: string
+  name: string
+  /** Used to group services in the UI, e.g. 'Storage' or 'Federation' */
+  category: string
+  isEnabled(): boolean
+  /** Resolve if the service is up, throw if it is down. `signal` is aborted when the check times out */
+  check(signal: AbortSignal): Promise<{ message?: string } | void>
+}
+
+export type ServiceStatus = {
+  id: string
+  name: string
+  category: string
+  state: ServiceStateKeys
+  message?: string
+  responseTimeMs?: number
+}
+
 export interface UiConfig {
   /** ### Banner
    * Viewable top level banner at the top of the window screen */

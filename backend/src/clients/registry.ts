@@ -259,8 +259,9 @@ function getImageRefId(imageRef: ImageRef): string {
   return 'tag' in imageRef ? imageRef.tag : imageRef.digest
 }
 
-export async function getApiVersion(token: string) {
+export async function getApiVersion(token: string, signal?: AbortSignal) {
   const result = await registryRequest(token, '', {
+    signal,
     bodySchema: BaseApiCheckResponseBodySchema,
     headersSchema: BaseApiCheckResponseHeadersSchema,
   })
