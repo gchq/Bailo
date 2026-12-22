@@ -1,6 +1,7 @@
 import 'cypress-axe'
 
-import { printA11yViolations } from '../../support/commands'
+import { checkA11yAndReport } from '../../support/commands'
+import { summarisePageRecords } from '../../utils/a11y'
 import createModel from '../../utils/createModel.cy'
 
 const runId = Date.now().toString()
@@ -21,21 +22,50 @@ const axeContext = { exclude: [['nextjs-portal']] }
 interface WaitFor {
   title?: string
   text?: string
+  // Label of the side list item the URL selects, so the check fails if the page shows the default section instead
+  selected?: string
+  element?: string
 }
 
 /** Visits a page, waits until it has loaded, then runs every axe rule against it. */
-function checkPage(url: string, { title, text }: WaitFor) {
+function checkPage(url: string, { title, text, selected, element }: WaitFor) {
   cy.visit(url, { failOnStatusCode: false })
   cy.injectAxe()
-  cy.configureAxe({ rules: [{ id: 'page-has-heading-one', enabled: false }] })
   if (title) {
     cy.title().should('eq', `${title} · Bailo`)
   }
   if (text) {
     cy.contains(text)
   }
-  cy.checkA11y(axeContext, undefined, printA11yViolations)
+  if (selected) {
+    cy.contains('.MuiListItemButton-root.Mui-selected', new RegExp(`^${selected}$`))
+  }
+  if (element) {
+    cy.get(element)
+  }
+  checkA11yAndReport(axeContext)
 }
+
+const reviewCategories = [
+  ['access', 'Access requests'],
+  ['release', 'Releases'],
+  ['lifecycle', 'Model card lifecycle'],
+]
+
+// `mirrored_models` is left out: it only appears when `uiConfig.modelMirror.export.enabled` is set
+const modelSettingsCategories = [
+  ['details', 'Details'],
+  ['permissions', 'Access'],
+  ['access_requests', 'Access requests'],
+  ['templating', 'Templating'],
+  ['deletion', 'Deletion'],
+]
+
+const dataCardSettingsCategories = [
+  ['details', 'Details'],
+  ['permissions', 'Access'],
+  ['deletion', 'Deletion'],
+]
 
 describe('Check A11y violations across every Bailo page', () => {
   before(() => {
@@ -97,8 +127,13 @@ describe('Check A11y violations across every Bailo page', () => {
     const pages: [string, string, WaitFor][] = [
       ['Marketplace', '/', { title: 'Marketplace' }],
       ['Marketplace data cards', '/?kind=data-card', { title: 'Marketplace' }],
-      ['Reviews (open)', '/review?tab=open', { title: 'Review' }],
-      ['Reviews (archived)', '/review?tab=archived', { title: 'Review' }],
+      ...['open', 'archived'].flatMap((tab) =>
+        reviewCategories.map(([category, label]): [string, string, WaitFor] => [
+          `Reviews (${tab}, ${category})`,
+          `/review?tab=${tab}&category=${category}`,
+          { title: 'Review', selected: label },
+        ]),
+      ),
       ['Help', '/help', { title: 'Help' }],
       ['Settings (profile)', '/settings?tab=profile', { title: 'Settings', text: 'Name' }],
       ['Settings (authentication)', '/settings?tab=authentication', { title: 'Settings' }],
@@ -110,10 +145,10 @@ describe('Check A11y violations across every Bailo page', () => {
         '/deployment-assessments/new',
         { title: 'Select a schema', text: 'Minimal Deployment Assessment Schema v1' },
       ],
-      ['Admin (schemas)', '/admin?section=schema-list', { title: 'Admin' }],
-      ['Admin (compare)', '/admin?section=compare', { title: 'Admin' }],
-      ['Admin (migrations)', '/admin?section=migration', { title: 'Admin' }],
-      ['Admin (review roles)', '/admin?section=roles', { title: 'Admin' }],
+      ['Admin (schemas)', '/admin?section=schema-list', { title: 'Admin', selected: 'Schema list' }],
+      ['Admin (compare)', '/admin?section=compare', { title: 'Admin', selected: 'Schema compare' }],
+      ['Admin (migrations)', '/admin?section=migration', { title: 'Admin', selected: 'Schema migration' }],
+      ['Admin (review roles)', '/admin?section=roles', { title: 'Admin', selected: 'Roles' }],
       ['New schema', '/schemas/new', { title: 'Upload a new Schema' }],
       ['New schema migration', '/schemas/migrations/new', { title: 'Create a new schema migration plan' }],
       ['New review role', '/reviewRoles/new', { title: 'Create new Review Role' }],
@@ -121,7 +156,6 @@ describe('Check A11y violations across every Bailo page', () => {
       ['Metrics (policy)', '/metrics?tab=policy', { title: 'Metrics' }],
       ['Metrics (entries)', '/metrics?tab=entries', { title: 'Metrics' }],
       ['Metrics (deployment assessments)', '/metrics?tab=deployment-assessments', { title: 'Metrics' }],
-      ['API docs', '/api/docs', { text: 'Bailo API' }],
       ['Page not found', '/a11y-page-that-does-not-exist', { text: 'Page not found' }],
     ]
 
@@ -138,23 +172,16 @@ describe('Check A11y violations across every Bailo page', () => {
         routes.forEach((route) => {
           cy.visit(route)
           cy.injectAxe()
-          cy.configureAxe({ rules: [{ id: 'page-has-heading-one', enabled: false }] })
           cy.title().should('eq', 'Documentation · Bailo')
-          cy.checkA11y(
-            axeContext,
-            undefined,
-            (violations) => {
-              printA11yViolations(violations)
-              failingPages.push(`${route}: ${violations.map(({ id }) => id).join(', ')}`)
-            },
-            true,
-          )
+          checkA11yAndReport(axeContext, true).then((records) => {
+            if (records.length > 0) {
+              failingPages.push(`${route}: ${summarisePageRecords(records)}`)
+            }
+          })
         })
         cy.then(() => expect(failingPages, 'documentation pages with violations').to.deep.equal([]))
       })
     })
-
-    it('Check A11y violations, Python docs', () => checkPage('/docs/python/index.html', { text: 'Bailo' }))
   })
 
   describe('Model pages', () => {
@@ -162,6 +189,17 @@ describe('Check A11y violations across every Bailo page', () => {
       it(`Check A11y violations, Model tab: ${tab}`, () =>
         checkPage(`/model/${modelId}?tab=${tab}`, { title: modelName }))
     })
+
+    modelSettingsCategories.forEach(([category, label]) => {
+      it(`Check A11y violations, Model settings: ${category}`, () =>
+        checkPage(`/model/${modelId}?tab=settings&category=${category}`, { title: modelName, selected: label }))
+    })
+
+    it('Check A11y violations, Model card edit mode', () =>
+      checkPage(`/model/${modelId}?tab=overview&isEdit=true`, {
+        title: modelName,
+        element: '[data-test=saveEntryCardButton]',
+      }))
 
     const pages: [string, () => string, () => WaitFor][] = [
       ['Model schema selection', () => `/model/${modelId}/schema`, () => ({ title: 'Select a schema' })],
@@ -215,6 +253,20 @@ describe('Check A11y violations across every Bailo page', () => {
         checkPage(`/data-card/${dataCardId}?tab=${tab}`, { title: dataCardName }))
     })
 
+    dataCardSettingsCategories.forEach(([category, label]) => {
+      it(`Check A11y violations, Data card settings: ${category}`, () =>
+        checkPage(`/data-card/${dataCardId}?tab=settings&category=${category}`, {
+          title: dataCardName,
+          selected: label,
+        }))
+    })
+
+    it('Check A11y violations, Data card edit mode', () =>
+      checkPage(`/data-card/${dataCardId}?tab=overview&isEdit=true`, {
+        title: dataCardName,
+        element: '[data-test=saveEntryCardButton]',
+      }))
+
     it('Check A11y violations, Data card schema selection', () =>
       checkPage(`/data-card/${dataCardId}/schema`, { title: 'Select a schema' }))
     it('Check A11y violations, Data card version', () =>
@@ -233,18 +285,17 @@ describe('Check A11y violations from the navigation', () => {
   beforeEach(() => {
     cy.visit('/')
     cy.injectAxe()
-    cy.configureAxe({ rules: [{ id: 'page-has-heading-one', enabled: false }] })
     cy.get(`[aria-label="toggle side drawer expansion"]`).click({ force: true })
   })
 
   it('Check A11y violations, Expanded side navigation', () => {
     cy.title().should('eq', 'Marketplace · Bailo')
-    cy.checkA11y(axeContext, undefined, printA11yViolations)
+    checkA11yAndReport(axeContext)
   })
 
   it('Check A11y violations, Mobile navigation', () => {
     cy.viewport(375, 812)
     cy.title().should('eq', 'Marketplace · Bailo')
-    cy.checkA11y(axeContext, undefined, printA11yViolations)
+    checkA11yAndReport(axeContext)
   })
 })

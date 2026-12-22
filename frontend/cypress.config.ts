@@ -39,12 +39,6 @@ export default defineConfig({
 
           return null
         },
-        table(message) {
-          // eslint-disable-next-line no-console
-          console.table(message)
-
-          return null
-        },
         async ensureExportsBucket() {
           const s3 = new S3Client({
             endpoint: process.env.S3_A_ENDPOINT ?? 'http://localhost:8333',

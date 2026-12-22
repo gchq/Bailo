@@ -1,6 +1,5 @@
 import { Container, Divider, List, Stack } from '@mui/material'
 import { useRouter } from 'next/router'
-import { useState } from 'react'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import ReviewsList from 'src/reviews/ReviewsList'
 import { isReviewKind, ReviewKind, type ReviewKindKeys, type ReviewListStatusKeys } from 'types/types'
@@ -30,12 +29,10 @@ export default function ReviewsListContainer({ status }: ReviewsListContainerPro
       </SimpleListItemButton>
     ))
 
-  const [selectedCategory, setSelectedCategory] = useState<ReviewKindKeys>(
-    isReviewKind(category) ? category : ReviewKind.ACCESS,
-  )
+  // Derived from the query on every render, because Next.js fills `router.query` only after the first render
+  const selectedCategory = isReviewKind(category) ? category : ReviewKind.ACCESS
 
   const handleListItemClick = (category: ReviewKindKeys) => {
-    setSelectedCategory(category)
     router.replace({
       query: { ...router.query, category },
     })

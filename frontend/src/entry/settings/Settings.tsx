@@ -6,7 +6,7 @@ import Key from '@mui/icons-material/Key'
 import ManageAccounts from '@mui/icons-material/ManageAccounts'
 import { Container, Divider, List, Stack, Typography } from '@mui/material'
 import { useRouter } from 'next/router'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect } from 'react'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import UiConfigContext from 'src/contexts/uiConfigContext'
 import ExportSettings from 'src/entry/model/mirroredModels/ExportSettings'
@@ -77,12 +77,11 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
 
   const uiConfig = useContext(UiConfigContext)
 
-  const [selectedCategory, setSelectedCategory] = useState<SettingsCategoryKeys>(
-    isSettingsCategory(category, entry) ? category : SettingsCategory.DETAILS,
-  )
+  // Derived from the query on every render, because Next.js fills `router.query` only after the first render
+  const selectedCategory = isSettingsCategory(category, entry) ? category : SettingsCategory.DETAILS
 
   useEffect(() => {
-    if (!isSettingsCategory(category, entry)) {
+    if (router.isReady && !isSettingsCategory(category, entry)) {
       router.replace({
         query: { ...router.query, category: SettingsCategory.DETAILS },
       })
@@ -90,7 +89,6 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
   }, [category, entry, router])
 
   const handleListItemClick = (category: SettingsCategoryKeys) => {
-    setSelectedCategory(category)
     router.replace({
       query: { ...router.query, category },
     })
