@@ -79,7 +79,12 @@ export default function EntryList({
       selectedPeers={selectedPeers}
       onSelectedPeersChange={onSelectedPeersChange}
       entry={data}
-      style={{ padding: theme.spacing(2.5) }}
+      style={{
+        border: `1px solid ${theme.palette.divider}`,
+        borderRadius: theme.shape.borderRadius,
+        height: '100%',
+        boxSizing: 'border-box',
+      }}
       displayOrganisation={displayOrganisation}
       displayState={displayState}
       displayPeers={displayPeers}
@@ -106,6 +111,7 @@ export default function EntryList({
           { value: 'updatedAt', title: 'Date updated', iconKind: 'date' },
         ]}
         hideSearchInput
+        displayGrid
         defaultSortProperty={sort}
         searchFilterProperty='createdAt'
         onSortChange={(value) => onSortChange(value as EntrySortKind)}

@@ -1,4 +1,3 @@
-import Add from '@mui/icons-material/Add'
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import RestartAlt from '@mui/icons-material/RestartAlt'
 import {
@@ -18,7 +17,6 @@ import {
   Tab,
   Tabs,
   Typography,
-  useMediaQuery,
 } from '@mui/material'
 import { grey } from '@mui/material/colors'
 import { useTheme } from '@mui/material/styles'
@@ -29,7 +27,6 @@ import { useGetPeers, useGetStatus } from 'actions/system'
 import { useListEntities } from 'actions/user'
 import _ from 'lodash'
 import { debounce } from 'lodash-es'
-import Link from 'next/link'
 import { useRouter } from 'next/router'
 import React, {
   type ChangeEvent,
@@ -68,7 +65,6 @@ const ALL_KINDS = 'All'
 export default function Marketplace() {
   const router = useRouter()
   const theme = useTheme()
-  const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
 
   function parseQueryArray(value?: string | string[]): string[] {
     if (!value) {
@@ -96,7 +92,7 @@ export default function Marketplace() {
   const [selectedStates, setSelectedStates] = useState<string[]>([])
   const [selectedTab, setSelectedTab] = useState<EntryKindKeys>(EntryKind.MODEL)
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [isFiltersHidden, setIsFiltersHidden] = useState(!isSmOrLarger)
+  const [isFiltersHidden, setIsFiltersHidden] = useState(true)
 
   const availableModelKinds = useMemo(() => {
     const kinds: EntryKindKeys[] = [EntryKind.MODEL]
@@ -108,10 +104,6 @@ export default function Marketplace() {
     }
     return kinds
   }, [isMirroredModelEnabled, isUntrustedModelEnabled])
-
-  useEffect(() => {
-    setIsFiltersHidden(!isSmOrLarger)
-  }, [isSmOrLarger])
 
   useEffect(() => {
     if (!router.isReady) {
@@ -346,233 +338,206 @@ export default function Marketplace() {
     <>
       <Title text='Marketplace' />
       <Container maxWidth='xl'>
-        <Stack direction={{ sm: 'column', md: 'row' }} spacing={2}>
-          <Box
-            sx={{
-              mb: 2,
-              // Keep filters in view below the fixed top bar while the results scroll
-              alignSelf: { md: 'flex-start' },
-              // Clipping overflow lets flex shrink this column below the panel width, so stop it shrinking
-              flexShrink: { md: 0 },
-              position: { md: 'sticky' },
-              top: { md: stickyTop },
-              maxHeight: { md: `calc(100dvh - ${stickyTop}px)` },
-              // Reserve room for the vertical scrollbar so the fixed-width panel never overflows sideways
-              overflowX: { md: 'hidden' },
-              scrollbarGutter: { md: 'stable' },
-            }}
-          >
-            <Stack spacing={2} sx={{ maxWidth: { sm: '100%', md: '350px' } }}>
-              <Button component={Link} href='/entry/new' variant='contained' startIcon={<Add />}>
-                Create
-              </Button>
-              <Box
+        <Stack direction='column' spacing={2}>
+          <Box sx={{ mb: 2, width: '100%' }}>
+            <Box
+              sx={{
+                backgroundColor: theme.palette.mode === 'light' ? grey[200] : grey[800],
+                borderRadius: '8px',
+                p: 2,
+                width: '100%',
+              }}
+            >
+              <FormControl
                 sx={{
-                  backgroundColor: theme.palette.mode === 'light' ? grey[200] : grey[800],
-                  borderRadius: '8px',
-                  p: 2,
-                  width: { sm: '100%', md: '350px' },
+                  display: 'flex',
+                  alignItems: 'center',
                 }}
+                variant='filled'
               >
-                <Stack direction='row' sx={{ justifyContent: 'space-between', width: '100%', mb: 2 }}>
-                  <Stack direction='row' spacing={0.5} sx={{ justifyContent: 'left', alignItems: 'center' }}>
-                    <Typography component='h2' variant='h5' sx={{ fontWeight: 'bold' }}>
-                      Filters
-                    </Typography>
-                    <HelpDialog title='Search Information' content={<SearchInfo />} />
-                  </Stack>
-                  {!isSmOrLarger && (
-                    <Button
-                      size='small'
-                      onClick={() => setIsFiltersHidden(!isFiltersHidden)}
-                      aria-expanded={!isFiltersHidden}
-                      aria-controls='marketplace-filters'
-                    >
-                      {isFiltersHidden ? 'Show filters' : 'Hide filters'}
-                    </Button>
-                  )}
-                </Stack>
-                {!isFiltersHidden && (
-                  <div id='marketplace-filters'>
-                    <FormControl
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        maxWidth: { sm: 'unset', md: '400px' },
-                      }}
-                      variant='filled'
-                    >
-                      <InputLabel htmlFor='entry-filter-input'>Search...</InputLabel>
-                      <FilledInput
-                        sx={{
-                          flex: 1,
-                          backgroundColor: theme.palette.background.paper,
-                          borderRadius: 2,
-                          width: '100%',
-                        }}
-                        id='entry-filter-input'
-                        value={filter}
-                        disableUnderline
-                        inputProps={{
-                          spellCheck: 'false',
-                          maxLength: TEXT_INPUT_MAX_LENGTH,
-                          'aria-describedby': isFilterTooShort ? 'entry-filter-length-error' : undefined,
-                        }}
-                        onChange={handleFilterChange}
-                      />
-                      {isFilterTooShort && (
-                        <Typography variant='caption' color='error' id='entry-filter-length-error'>
-                          Please enter at least three characters
-                        </Typography>
-                      )}
-                    </FormControl>
-                    <Stack divider={<Divider flexItem />} spacing={0}>
-                      {uiConfig.modelDetails.organisations.length > 0 && (
-                        <Box>
-                          <ChipSelector
-                            label='Organisations'
-                            chipTooltipTitle={'Filter by organisation'}
-                            options={uiConfig.modelDetails.organisations}
-                            expandThreshold={10}
-                            multiple
-                            selectedChips={selectedOrganisations}
-                            onChange={handleOrganisationsOnChange}
-                            size='small'
-                            ariaLabel='add organisation to search filter'
-                            accordion
-                          />
-                        </Box>
-                      )}
-                      {uiConfig.modelDetails.states.length > 0 && (
-                        <Box>
-                          <ChipSelector
-                            label='States'
-                            chipTooltipTitle={'Filter by state'}
-                            options={uiConfig.modelDetails.states}
-                            expandThreshold={10}
-                            multiple
-                            selectedChips={selectedStates}
-                            onChange={handleStatesOnChange}
-                            size='small'
-                            ariaLabel='add state to search filter'
-                            accordion
-                          />
-                        </Box>
-                      )}
-                      {federationEnabled && peers && Array.from(peers.keys()).length > 0 && (
-                        <Box>
-                          <ChipSelector
-                            label='External repositories'
-                            chipTooltipTitle={'Include external repositories'}
-                            options={Array.from(peers.keys())}
-                            unreachableOptions={unreachablePeerList}
-                            expandThreshold={10}
-                            multiple
-                            selectedChips={selectedPeers}
-                            onChange={handlePeersOnChange}
-                            size='small'
-                            ariaLabel='add external repository to search filter'
-                            accordion
-                          />
-                        </Box>
-                      )}
-                      <Box>
-                        <ChipSelector
-                          label='Popular tags'
-                          subheading='(top 10)'
-                          chipTooltipTitle={'Filter by frequently used tags'}
-                          options={tags}
-                          expandThreshold={10}
-                          multiple
-                          selectedChips={selectedTags}
-                          onChange={handlePopularTagsOnChange}
-                          size='small'
-                          ariaLabel='add tag to search filter'
-                          accordion
-                        />
-                      </Box>
-                      {selectedTab !== EntryKind.DATA_CARD && availableModelKinds.length > 1 && (
-                        <Box>
-                          <ChipSelector
-                            label='Model kinds'
-                            chipTooltipTitle={'Filter by model kinds'}
-                            options={modelKindOptions}
-                            expandThreshold={10}
-                            multiple
-                            selectedChips={
-                              selectedKinds.length === availableModelKinds.length
-                                ? [ALL_KINDS, ...selectedKinds.map(toTitleCase)]
-                                : selectedKinds.map(toTitleCase)
-                            }
-                            onChange={handleModelKindsOnChange}
-                            size='small'
-                            ariaLabel='add model kind to search filter'
-                            accordion
-                          />
-                        </Box>
-                      )}
-                      <Accordion disableGutters sx={{ backgroundColor: 'transparent' }}>
-                        <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0 }}>
-                          <Typography component='h2' variant='h6' sx={{ px: 1 }}>
-                            Users and groups
-                          </Typography>
-                        </AccordionSummary>
-                        <AccordionDetails sx={{ p: 0, pb: 1 }}>
-                          <Autocomplete
-                            multiple
-                            size='small'
-                            noOptionsText='No entries found'
-                            onInputChange={debounceOnInputChange}
-                            value={updatedUsers}
-                            groupBy={(option) => option.kind.toUpperCase()}
-                            getOptionLabel={(option) => option.id}
-                            isOptionEqualToValue={(option, value) => option.id === value.id}
-                            onChange={(_event, newValue) => {
-                              handleUserChange(newValue)
-                            }}
-                            options={users}
-                            filterOptions={(options) =>
-                              options.filter((option) => !updatedUsers.find((user) => _.isEqual(user, option)))
-                            }
-                            loading={isUsersLoading && userListQuery.length >= 3}
-                            renderInput={(params) => (
-                              <LimitedTextField
-                                {...params}
-                                autoFocus
-                                label={'Search for user or group'}
-                                slotProps={{ ...params.slotProps }}
-                              />
-                            )}
-                          />
-                        </AccordionDetails>
-                      </Accordion>
-                      <Box>
-                        <ChipSelector
-                          label='My roles'
-                          multiple
-                          options={roleOptions.map((role) => role.label)}
-                          onChange={handleSelectedRolesOnChange}
-                          selectedChips={roleOptions
-                            .filter((label) => selectedRoles.includes(label.key))
-                            .map((type) => type.label)}
-                          size='small'
-                        />
-                      </Box>
-                    </Stack>
-                    <Box
-                      sx={{
-                        justifySelf: 'center',
-                        marginTop: 1,
-                      }}
-                    >
-                      <Button onClick={handleResetFilters} startIcon={<RestartAlt />}>
-                        Reset filters
-                      </Button>
-                    </Box>
-                  </div>
+                <InputLabel htmlFor='entry-filter-input'>Search...</InputLabel>
+                <FilledInput
+                  sx={{
+                    flex: 1,
+                    backgroundColor: theme.palette.background.paper,
+                    borderRadius: 2,
+                    width: '100%',
+                  }}
+                  id='entry-filter-input'
+                  value={filter}
+                  disableUnderline
+                  inputProps={{
+                    spellCheck: 'false',
+                    maxLength: TEXT_INPUT_MAX_LENGTH,
+                    'aria-describedby': isFilterTooShort ? 'entry-filter-length-error' : undefined,
+                  }}
+                  onChange={handleFilterChange}
+                />
+                {isFilterTooShort && (
+                  <Typography variant='caption' color='error' id='entry-filter-length-error'>
+                    Please enter at least three characters
+                  </Typography>
                 )}
+              </FormControl>
+              <Stack direction='row' sx={{ justifyContent: 'space-between', width: '100%', my: 1 }}>
+                <Stack direction='row' spacing={0.5} sx={{ justifyContent: 'left', alignItems: 'center' }}>
+                  <Button
+                    size='small'
+                    onClick={() => setIsFiltersHidden(!isFiltersHidden)}
+                    aria-expanded={!isFiltersHidden}
+                    aria-controls='marketplace-filters'
+                  >
+                    {isFiltersHidden ? 'Show advanced filters' : 'Hide advanced filters'}
+                  </Button>
+                  <HelpDialog title='Search Information' content={<SearchInfo />} />
+                </Stack>
+              </Stack>
+              <Box id='marketplace-filters' hidden={isFiltersHidden}>
+                <Stack divider={<Divider flexItem />} spacing={0}>
+                  {uiConfig.modelDetails.organisations.length > 0 && (
+                    <Box>
+                      <ChipSelector
+                        label='Organisations'
+                        chipTooltipTitle={'Filter by organisation'}
+                        options={uiConfig.modelDetails.organisations}
+                        expandThreshold={10}
+                        multiple
+                        selectedChips={selectedOrganisations}
+                        onChange={handleOrganisationsOnChange}
+                        size='small'
+                        ariaLabel='add organisation to search filter'
+                        accordion
+                      />
+                    </Box>
+                  )}
+                  {uiConfig.modelDetails.states.length > 0 && (
+                    <Box>
+                      <ChipSelector
+                        label='States'
+                        chipTooltipTitle={'Filter by state'}
+                        options={uiConfig.modelDetails.states}
+                        expandThreshold={10}
+                        multiple
+                        selectedChips={selectedStates}
+                        onChange={handleStatesOnChange}
+                        size='small'
+                        ariaLabel='add state to search filter'
+                        accordion
+                      />
+                    </Box>
+                  )}
+                  {federationEnabled && peers && Array.from(peers.keys()).length > 0 && (
+                    <Box>
+                      <ChipSelector
+                        label='External repositories'
+                        chipTooltipTitle={'Include external repositories'}
+                        options={Array.from(peers.keys())}
+                        unreachableOptions={unreachablePeerList}
+                        expandThreshold={10}
+                        multiple
+                        selectedChips={selectedPeers}
+                        onChange={handlePeersOnChange}
+                        size='small'
+                        ariaLabel='add external repository to search filter'
+                        accordion
+                      />
+                    </Box>
+                  )}
+                  <Box>
+                    <ChipSelector
+                      label='Popular tags'
+                      subheading='(top 10)'
+                      chipTooltipTitle={'Filter by frequently used tags'}
+                      options={tags}
+                      expandThreshold={10}
+                      multiple
+                      selectedChips={selectedTags}
+                      onChange={handlePopularTagsOnChange}
+                      size='small'
+                      ariaLabel='add tag to search filter'
+                      accordion
+                    />
+                  </Box>
+                  {selectedTab !== EntryKind.DATA_CARD && availableModelKinds.length > 1 && (
+                    <Box>
+                      <ChipSelector
+                        label='Model kinds'
+                        chipTooltipTitle={'Filter by model kinds'}
+                        options={modelKindOptions}
+                        expandThreshold={10}
+                        multiple
+                        selectedChips={
+                          selectedKinds.length === availableModelKinds.length
+                            ? [ALL_KINDS, ...selectedKinds.map(toTitleCase)]
+                            : selectedKinds.map(toTitleCase)
+                        }
+                        onChange={handleModelKindsOnChange}
+                        size='small'
+                        ariaLabel='add model kind to search filter'
+                        accordion
+                      />
+                    </Box>
+                  )}
+                  <Accordion disableGutters sx={{ backgroundColor: 'transparent' }}>
+                    <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0 }}>
+                      <Typography component='h2' variant='h6' sx={{ px: 1 }}>
+                        Users and groups
+                      </Typography>
+                    </AccordionSummary>
+                    <AccordionDetails sx={{ p: 0, pb: 1 }}>
+                      <Autocomplete
+                        multiple
+                        size='small'
+                        noOptionsText='No entries found'
+                        onInputChange={debounceOnInputChange}
+                        value={updatedUsers}
+                        groupBy={(option) => option.kind.toUpperCase()}
+                        getOptionLabel={(option) => option.id}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                        onChange={(_event, newValue) => {
+                          handleUserChange(newValue)
+                        }}
+                        options={users}
+                        filterOptions={(options) =>
+                          options.filter((option) => !updatedUsers.find((user) => _.isEqual(user, option)))
+                        }
+                        loading={isUsersLoading && userListQuery.length >= 3}
+                        renderInput={(params) => (
+                          <LimitedTextField
+                            {...params}
+                            autoFocus
+                            label={'Search for user or group'}
+                            slotProps={{ ...params.slotProps }}
+                          />
+                        )}
+                      />
+                    </AccordionDetails>
+                  </Accordion>
+                  <Box>
+                    <ChipSelector
+                      label='My roles'
+                      multiple
+                      options={roleOptions.map((role) => role.label)}
+                      onChange={handleSelectedRolesOnChange}
+                      selectedChips={roleOptions
+                        .filter((label) => selectedRoles.includes(label.key))
+                        .map((type) => type.label)}
+                      size='small'
+                    />
+                  </Box>
+                </Stack>
+                <Box
+                  sx={{
+                    justifySelf: 'center',
+                    marginTop: 1,
+                  }}
+                >
+                  <Button onClick={handleResetFilters} startIcon={<RestartAlt />}>
+                    Reset filters
+                  </Button>
+                </Box>
               </Box>
-            </Stack>
+            </Box>
           </Box>
           {/* clip rather than hidden, as hidden stops the tabs below from sticking */}
           <Box sx={{ overflow: 'clip', width: '100%' }}>

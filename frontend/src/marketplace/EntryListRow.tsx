@@ -79,66 +79,18 @@ export default function EntryListRow({
       sx={{
         justifyContent: 'flex-start',
         alignItems: 'center',
-        px: 3,
+        px: 1,
         py: 1,
         margin: 'auto',
         ...style,
       }}
     >
-      <Link sx={{ textDecoration: 'none', overflow: 'hidden' }} href={href} target={isExternal ? '_blank' : '_self'}>
-        <Stack direction='row' sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
-          <Typography
-            variant='h5'
-            component='h2'
-            sx={{
-              fontWeight: '500',
-              textDecoration: 'none',
-              color: theme.palette.primary.main,
-              overflow: 'hidden',
-              wordBreak: 'break-word',
-              minWidth: 0,
-              flex: 1,
-            }}
-          >
-            {entry.name}
-          </Typography>
-          <Stack spacing={2} direction='row'>
-            {label}
-            {entry.visibility === 'private' && <Chip size='small' color='secondary' label='Private' />}
-            {isExternal && <LaunchOutlined />}
-          </Stack>
-        </Stack>
-        {displayPeers && isExternal && (
-          <ChipSelector
-            chipTooltipTitle={'Filter by external repository'}
-            options={peers && entry?.peerId && peers.has(entry.peerId) ? [entry.peerId] : []}
-            expandThreshold={10}
-            variant='outlined'
-            multiple
-            selectedChips={selectedPeers}
-            onChange={onSelectedPeersChange}
-            size='small'
-            ariaLabel='add external repository to search filter'
-            style={{ padding: 1, marginLeft: 'auto' }}
-            icon={<CloudQueue />}
-          />
-        )}
-      </Link>
-      <>
-        {!expanded && (
-          <Typography
-            sx={{ wordBreak: 'break-word' }}
-          >{`${entry.description.slice(0, descriptionTextLimit)}${entry.description.length > descriptionTextLimit ? '...' : ''}`}</Typography>
-        )}
-        {expanded && <Typography sx={{ wordBreak: 'break-word' }}>{entry.description}</Typography>}
-        {entry.description.length > descriptionTextLimit && (
-          <Button sx={{ width: 'max-content' }} onClick={() => setExpanded(!expanded)}>
-            {expanded ? 'Show less' : 'Show more...'}
-          </Button>
-        )}
-      </>
-      <Box>
-        <Stack direction={{ sm: 'column', md: 'row' }}>
+      <Stack
+        direction={{ md: 'column', lg: 'row' }}
+        sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}
+        spacing={0.5}
+      >
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: 'center' }} spacing={0.5}>
           {displayOrganisation && entry.organisation && (
             <ChipSelector
               chipTooltipTitle={'Filter by organisation'}
@@ -154,6 +106,29 @@ export default function EntryListRow({
               style={{ padding: 1 }}
             />
           )}
+          {displayOrganisation && entry.organisation && <Typography>/</Typography>}
+          <Link
+            sx={{ textDecoration: 'none', overflow: 'hidden' }}
+            href={href}
+            target={isExternal ? '_blank' : '_self'}
+          >
+            <Typography
+              component='h2'
+              sx={{
+                fontWeight: '500',
+                textDecoration: 'none',
+                color: theme.palette.primary.main,
+                overflow: 'hidden',
+                wordBreak: 'break-word',
+                minWidth: 0,
+                flex: 1,
+              }}
+            >
+              {entry.name}
+            </Typography>
+          </Link>
+        </Stack>
+        <Stack spacing={0.5} direction='row' sx={{ alignItems: 'center' }}>
           {displayState && entry.state && (
             <ChipSelector
               chipTooltipTitle={'Filter by state'}
@@ -168,21 +143,55 @@ export default function EntryListRow({
               style={{ padding: 1 }}
             />
           )}
+          {label}
+          {entry.visibility === 'private' && <Chip size='small' color='secondary' label='Private' />}
+          {isExternal && <LaunchOutlined />}
         </Stack>
-      </Box>
-      {entry.tags.length > 0 && (
+      </Stack>
+      {displayPeers && isExternal && (
         <ChipSelector
-          chipTooltipTitle={'Filter by tag'}
-          options={entry.tags.slice(0, 10)}
+          chipTooltipTitle={'Filter by external repository'}
+          options={peers && entry?.peerId && peers.has(entry.peerId) ? [entry.peerId] : []}
           expandThreshold={10}
+          variant='outlined'
           multiple
-          selectedChips={selectedChips}
-          onChange={onSelectedChipsChange}
+          selectedChips={selectedPeers}
+          onChange={onSelectedPeersChange}
           size='small'
-          ariaLabel='add tag to search filter'
-          style={{ maxWidth: '400px' }}
+          ariaLabel='add external repository to search filter'
+          style={{ padding: 1, marginLeft: 'auto' }}
+          icon={<CloudQueue />}
         />
       )}
+      <>
+        {!expanded && (
+          <Typography
+            variant='caption'
+            sx={{ wordBreak: 'break-word' }}
+          >{`${entry.description.slice(0, descriptionTextLimit)}${entry.description.length > descriptionTextLimit ? '...' : ''}`}</Typography>
+        )}
+        {expanded && <Typography sx={{ wordBreak: 'break-word' }}>{entry.description}</Typography>}
+        {entry.description.length > descriptionTextLimit && (
+          <Button sx={{ width: 'max-content' }} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Show less' : 'Show more...'}
+          </Button>
+        )}
+      </>
+      <Box>
+        {entry.tags.length > 0 && (
+          <ChipSelector
+            chipTooltipTitle={'Filter by tag'}
+            options={entry.tags.slice(0, 10)}
+            expandThreshold={10}
+            multiple
+            selectedChips={selectedChips}
+            onChange={onSelectedChipsChange}
+            size='small'
+            ariaLabel='add tag to search filter'
+            style={{ maxWidth: '400px' }}
+          />
+        )}
+      </Box>
     </Box>
   )
 }

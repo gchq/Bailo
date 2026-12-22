@@ -37,6 +37,7 @@ interface PaginateProps<T> {
   prioritiseItems?: (a: T, b: T) => number
   hideBorders?: boolean
   hideDividers?: boolean
+  displayGrid?: boolean
   groupByProperty?: keyof T
   onSearchChange?: (query: string) => void
   onSortChange?: (value: keyof T) => void
@@ -73,6 +74,7 @@ export default function Paginate<T>({
   prioritiseItems,
   hideBorders = false,
   hideDividers = false,
+  displayGrid = false,
   groupByProperty,
   onSearchChange,
   onSortChange,
@@ -275,12 +277,22 @@ export default function Paginate<T>({
     }
     if (isArray(sortedList)) {
       return sortedList.map((item, index) => (
-        <div key={item['key']} style={{ width: '100%' }}>
+        <div key={item['key']} style={{ width: '100%', height: displayGrid ? '100%' : undefined }}>
           {children({ data: sortedList[index] })}
         </div>
       ))
     }
-  }, [orderByValue, filteredList, compareSemanticVersions, sortByValue, currentPage, pageSize, children, onLoadMore])
+  }, [
+    orderByValue,
+    filteredList,
+    compareSemanticVersions,
+    sortByValue,
+    currentPage,
+    pageSize,
+    children,
+    onLoadMore,
+    displayGrid,
+  ])
 
   if (list.length === 0) {
     return <EmptyBlob text={emptyListText} />
@@ -344,19 +356,33 @@ export default function Paginate<T>({
         </Menu>
       </Stack>
       <Box sx={{ px: 2, width: '100%' }}>
-        <Stack
-          sx={{
-            border: hideBorders ? 'none' : 'solid',
-            borderWidth: '0.5px',
-            width: '100%',
-            margin: 'auto',
-            borderColor: theme.palette.divider,
-            borderRadius: 1,
-          }}
-          divider={hideDividers ? <></> : <Divider flexItem />}
-        >
-          {listDisplay}
-        </Stack>
+        {displayGrid ? (
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+              width: '100%',
+              margin: 'auto',
+            }}
+          >
+            {listDisplay}
+          </Box>
+        ) : (
+          <Stack
+            sx={{
+              border: hideBorders ? 'none' : 'solid',
+              borderWidth: '0.5px',
+              width: '100%',
+              margin: 'auto',
+              borderColor: theme.palette.divider,
+              borderRadius: 1,
+            }}
+            divider={hideDividers ? <></> : <Divider flexItem />}
+          >
+            {listDisplay}
+          </Stack>
+        )}
       </Box>
       <Stack
         sx={{
