@@ -23,19 +23,18 @@ import MuiAppBar, { type AppBarProps as MuiAppBarProps } from '@mui/material/App
 import { alpha, styled, useTheme } from '@mui/material/styles'
 import { visuallyHidden } from '@mui/utils'
 import Image from 'next/image'
-import { useRouter } from 'next/router'
 import { type CSSProperties, type MouseEvent, useContext, useMemo, useState } from 'react'
 import UserDisplay from 'src/common/UserDisplay'
 import UiConfigContext from 'src/contexts/uiConfigContext'
 import DocsSearch from 'src/docs/DocsSearch'
 import DocsSearchDialog from 'src/docs/DocsSearchDialog'
+import NewEntryDialog from 'src/entry/NewEntryDialog'
 import { getSnowEnabled, saveSnowEnabled } from 'src/storage/userPreferences'
 import ChristmasLights from 'src/wrapper/ChristmasLights'
 import Snowfall from 'src/wrapper/Snowfall'
 
 import bailoLogo from '../../public/logo-horizontal-light.png'
 import { type UserV3 } from '../../types/types'
-import ExpandableButton from '../common/ExpandableButton'
 import Link from '../Link'
 
 export type TopNavigationProps = {
@@ -72,11 +71,11 @@ const AppBar = styled(MuiAppBar, {
 export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, currentUser }: TopNavigationProps) {
   const [userMenuAnchorEl, setUserMenuAnchorEl] = useState<HTMLButtonElement | null>(null)
   const [docsSearchOpen, setDocsSearchOpen] = useState(false)
+  const [createEntryOpen, setCreateEntryOpen] = useState(false)
   const [snowEnabled, setSnowEnabled] = useState(() => typeof window !== 'undefined' && getSnowEnabled())
 
   const actionOpen = useMemo(() => !!userMenuAnchorEl, [userMenuAnchorEl])
 
-  const router = useRouter()
   const theme = useTheme()
   const uiConfig = useContext(UiConfigContext)
   const today = new Date()
@@ -89,7 +88,7 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
   }
 
   const handleCreateEntryClick = () => {
-    router.push('/entry/new')
+    setCreateEntryOpen(true)
   }
 
   const handleMenuClose = () => {
@@ -280,14 +279,25 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
                   alignItems: 'center',
                 }}
               >
-                <ExpandableButton
+                {showChristmas && snowToggleButton}
+                <Button
                   label='Create'
-                  icon={<Add />}
+                  endIcon={<KeyboardArrowDown />}
                   onClick={handleCreateEntryClick}
                   ariaLabel='Create a new data card or model'
                   height='40px'
-                />
-                {showChristmas && snowToggleButton}
+                  variant='contained'
+                  sx={{
+                    color: 'white',
+                    backgroundColor: alpha(theme.palette.common.white, 0.15),
+                    '&:hover, &:focus': {
+                      backgroundColor: alpha(theme.palette.common.white, 0.25),
+                    },
+                    textTransform: 'capitalize',
+                  }}
+                >
+                  Create
+                </Button>
                 <DocsSearch renderDialog={false} onOpen={() => setDocsSearchOpen(true)} />
                 <Button
                   startIcon={<Person />}
@@ -343,6 +353,7 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
         </Stack>
       </Toolbar>
       <DocsSearchDialog open={docsSearchOpen} onClose={() => setDocsSearchOpen(false)} />
+      <NewEntryDialog open={createEntryOpen} onClose={() => setCreateEntryOpen(false)} />
       {showChristmas && snowEnabled && <ChristmasLights />}
       {showChristmas && snowEnabled && <Snowfall />}
     </AppBar>
