@@ -1,4 +1,4 @@
-import { Grid, List, ListItem, ListItemButton, Stepper, Typography } from '@mui/material'
+import { Grid, List, ListItem, ListItemButton, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import Form from '@rjsf/mui'
 import { type RJSFSchema } from '@rjsf/utils'
@@ -79,29 +79,27 @@ export default function JsonSchemaViewer({
   return (
     <Grid container spacing={2} sx={{ mt: 1 }}>
       <Grid size={{ xs: 12, md: 3 }} sx={{ borderRight: 1, borderColor: theme.palette.divider }}>
-        <Stepper activeStep={activeStep} nonLinear alternativeLabel orientation='vertical' connector={<Nothing />}>
-          <List sx={{ width: { xs: '100%' } }}>
-            {splitSchema.steps.map((step, index) => (
-              <ListItem
-                key={step.schema.title}
-                disablePadding
-                sx={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}
-              >
-                <ListItemButton selected={activeStep === index} onClick={() => handleListItemClick(index)}>
-                  <Typography
-                    sx={{
-                      width: '100%',
-                      wordBreak: 'break-word',
-                    }}
-                  >
-                    {step.schema.title}
-                  </Typography>
-                  {displayLabelValidation && <ValidationErrorIcon step={step} />}
-                </ListItemButton>
-              </ListItem>
-            ))}
-          </List>
-        </Stepper>
+        <List sx={{ width: { xs: '100%' } }}>
+          {splitSchema.steps.map((step, index) => (
+            <ListItem
+              key={step.schema.title}
+              disablePadding
+              sx={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}
+            >
+              <ListItemButton selected={activeStep === index} onClick={() => handleListItemClick(index)}>
+                <Typography
+                  sx={{
+                    width: '100%',
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {step.schema.title}
+                </Typography>
+                {displayLabelValidation && <ValidationErrorIcon step={step} />}
+              </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
       </Grid>
       <Grid size={{ xs: 12, md: 9 }}>
         <Form

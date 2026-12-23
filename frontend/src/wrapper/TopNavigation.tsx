@@ -161,7 +161,7 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
               }}
             >
               <Stack direction='row'>
-                <IconButton onClick={toggleDrawer}>
+                <IconButton onClick={toggleDrawer} aria-label='Open navigation menu'>
                   <MenuIcon sx={{ color: theme.palette.topNavigation.main }} />
                 </IconButton>
                 <Link

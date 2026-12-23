@@ -183,7 +183,8 @@ function ChipItem({
           label={chip}
           data-test={`chipOption-${chip}`}
           onClick={() => handleChange(chip)}
-          aria-label={ariaLabel}
+          // The accessible name must contain the visible chip text (WCAG 2.5.3)
+          aria-label={ariaLabel ? `${chip}, ${ariaLabel}` : undefined}
           variant={variant}
           icon={icon}
           disabled={disabled}

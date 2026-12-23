@@ -203,6 +203,8 @@ export default function NewToken() {
             <Stack spacing={2}>
               <Stack>
                 <Typography
+                  component='label'
+                  htmlFor='token-description-input'
                   sx={{
                     fontWeight: 'bold',
                   }}
@@ -210,6 +212,7 @@ export default function NewToken() {
                   Description <span style={{ color: theme.palette.error.main }}>*</span>
                 </Typography>
                 <LimitedTextField
+                  id='token-description-input'
                   required
                   multiline
                   size='small'
@@ -223,6 +226,8 @@ export default function NewToken() {
               </Stack>
               <Stack>
                 <Typography
+                  component='label'
+                  htmlFor='token-entries-input'
                   sx={{
                     fontWeight: 'bold',
                   }}
@@ -252,6 +257,7 @@ export default function NewToken() {
                     />
                   </FormControl>
                   <Autocomplete
+                    id='token-entries-input'
                     multiple
                     fullWidth
                     value={selectedEntries}
@@ -279,6 +285,8 @@ export default function NewToken() {
               </Stack>
               <Stack>
                 <Typography
+                  component='label'
+                  htmlFor='token-permissions-input'
                   sx={{
                     fontWeight: 'bold',
                   }}
@@ -307,6 +315,7 @@ export default function NewToken() {
                     />
                   </FormControl>
                   <Autocomplete
+                    id='token-permissions-input'
                     multiple
                     fullWidth
                     value={selectedActions}

@@ -20,6 +20,7 @@ import { type DocumentationNavigationTree } from 'types/docs'
 
 import Title from '../common/Title'
 import Copyright from '../Copyright'
+import CodeBlock from './CodeBlock'
 import { directory, flatDirectory } from './directory'
 
 function makeHeadingComponent(tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
@@ -65,6 +66,7 @@ function makeHeadingComponent(tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
 const mdxComponents = {
   h2: makeHeadingComponent('h2'),
   h3: makeHeadingComponent('h3'),
+  pre: CodeBlock,
 }
 
 type DocsWrapperProps = {
@@ -82,7 +84,7 @@ const StyledList = styled(List)(({ theme }) => ({
   paddingBottom: 0,
   '&& .Mui-selected, && .Mui-selected:hover': {
     '&, & .MuiListItemIcon-root': {
-      color: theme.palette.secondary.main,
+      color: theme.palette.mode === 'light' ? theme.palette.secondary.dark : theme.palette.secondary.main,
     },
   },
 }))

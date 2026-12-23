@@ -43,6 +43,12 @@ function checkPage(url: string, { title, text, selected, element }: WaitFor) {
   if (element) {
     cy.get(element)
   }
+  // Mid-transition colours (e.g. a button that just became enabled) give false colour-contrast failures
+  cy.document().then((doc) => {
+    const style = doc.createElement('style')
+    style.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }'
+    doc.head.appendChild(style)
+  })
   checkA11yAndReport(axeContext)
 }
 

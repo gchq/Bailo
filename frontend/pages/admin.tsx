@@ -6,6 +6,7 @@ import { Container, Divider, List, Paper, Stack, Typography } from '@mui/materia
 import { useRouter } from 'next/router'
 import { useContext } from 'react'
 import Forbidden from 'src/common/Forbidden'
+import ListSectionHeading from 'src/common/ListSectionHeading'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import Title from 'src/common/Title'
 import CurrentUserContext from 'src/contexts/currentUserContext'
@@ -62,7 +63,7 @@ export default function Admin() {
           <Divider />
           <Stack direction={{ sm: 'column', md: 'row' }} divider={<Divider flexItem orientation='vertical' />}>
             <List sx={{ width: '280px' }}>
-              <Typography variant='caption'>Schemas</Typography>
+              <ListSectionHeading text='Schemas' />
               <SimpleListItemButton
                 selected={selectedSection === AdminSection.SCHEMA_LIST}
                 onClick={() => handleListItemClick(AdminSection.SCHEMA_LIST)}
@@ -86,8 +87,7 @@ export default function Admin() {
               >
                 Schema migration
               </SimpleListItemButton>
-              <Divider sx={{ mb: 2, mt: 1 }} />
-              <Typography variant='caption'>Review</Typography>
+              <ListSectionHeading text='Review' divider />
               <SimpleListItemButton
                 selected={selectedSection === AdminSection.ROLES}
                 onClick={() => handleListItemClick(AdminSection.ROLES)}
