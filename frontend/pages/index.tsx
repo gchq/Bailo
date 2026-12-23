@@ -1,8 +1,6 @@
 import Add from '@mui/icons-material/Add'
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import RestartAlt from '@mui/icons-material/RestartAlt'
-import SubjectIcon from '@mui/icons-material/Subject'
-import TitleIcon from '@mui/icons-material/Title'
 import {
   Accordion,
   AccordionDetails,
@@ -14,19 +12,18 @@ import {
   Divider,
   FilledInput,
   FormControl,
-  IconButton,
   InputLabel,
   Paper,
   Stack,
   Tab,
   Tabs,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material'
 import { grey } from '@mui/material/colors'
 import { useTheme } from '@mui/material/styles'
-import { useGetPopularEntryTags, useListEntries } from 'actions/entry'
+import { visuallyHidden } from '@mui/utils'
+import { type EntrySortKind, useGetPopularEntryTags, useListEntriesInfinite } from 'actions/entry'
 import { useGetReviewRoles } from 'actions/reviewRoles'
 import { useGetPeers, useGetStatus } from 'actions/system'
 import { useListEntities } from 'actions/user'
@@ -91,7 +88,6 @@ export default function Marketplace() {
   const isUntrustedModelEnabled = !!uiConfig.untrustedModel.enabled
 
   const [updatedUsers, setUpdatedUsers] = useState<Array<EntityObject>>([])
-  const [availableModelKinds, setAvailableModelKinds] = useState<EntryKindKeys[]>([])
   const [selectedKinds, setSelectedKinds] = useState<EntryKindKeys[]>([])
   const [filter, setFilter] = useState('')
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
@@ -100,8 +96,18 @@ export default function Marketplace() {
   const [selectedStates, setSelectedStates] = useState<string[]>([])
   const [selectedTab, setSelectedTab] = useState<EntryKindKeys>(EntryKind.MODEL)
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [titleOnly, setTitleOnly] = useState(false)
   const [isFiltersHidden, setIsFiltersHidden] = useState(!isSmOrLarger)
+
+  const availableModelKinds = useMemo(() => {
+    const kinds: EntryKindKeys[] = [EntryKind.MODEL]
+    if (isMirroredModelEnabled) {
+      kinds.push(EntryKind.MIRRORED_MODEL)
+    }
+    if (isUntrustedModelEnabled) {
+      kinds.push(EntryKind.UNTRUSTED_MODEL)
+    }
+    return kinds
+  }, [isMirroredModelEnabled, isUntrustedModelEnabled])
 
   useEffect(() => {
     setIsFiltersHidden(!isSmOrLarger)
@@ -117,9 +123,9 @@ export default function Marketplace() {
       organisations: organisationsFromQuery,
       states: statesFromQuery,
       tags: tagsFromQuery,
-      titleOnly: titleOnlyFromQuery,
       kinds: kindsFromQuery,
       users: usersFromQuery,
+      roles: rolesFromQuery,
     } = router.query
 
     setFilter((filterFromQuery as string) || '')
@@ -127,31 +133,27 @@ export default function Marketplace() {
     setSelectedOrganisations(parseQueryArray(organisationsFromQuery))
     setSelectedStates(parseQueryArray(statesFromQuery))
     setSelectedTags(parseQueryArray(tagsFromQuery))
-    setTitleOnly(titleOnlyFromQuery === 'true')
     setUpdatedUsers(parseQueryArray(usersFromQuery).map((user) => fromEntity(user)))
+    setSelectedRoles(parseQueryArray(rolesFromQuery))
     if (kindsFromQuery) {
       setSelectedKinds(parseQueryArray(kindsFromQuery) as EntryKindKeys[])
+    } else {
+      setSelectedKinds(availableModelKinds)
     }
   }, [router.isReady, router.query, availableModelKinds])
-
-  useEffect(() => {
-    const kinds: EntryKindKeys[] = [EntryKind.MODEL]
-    if (isMirroredModelEnabled) {
-      kinds.push(EntryKind.MIRRORED_MODEL)
-    }
-    if (isUntrustedModelEnabled) {
-      kinds.push(EntryKind.UNTRUSTED_MODEL)
-    }
-    setAvailableModelKinds(kinds)
-    setSelectedKinds(kinds)
-  }, [isMirroredModelEnabled, isUntrustedModelEnabled])
 
   const debouncedFilter = useDebounce(filter, 250)
 
   const searchFilter = debouncedFilter.length >= 3 ? debouncedFilter : ''
+  const isFilterTooShort = debouncedFilter.length > 0 && debouncedFilter.length < 3
+  // shortcut: hardcodes MUI's 64px desktop top bar and the 32px banner, upgrade if either height changes
+  const topBarBottom = 64 + (uiConfig.banner.enabled ? 32 : 0)
+  const stickyGap = 16
+  const stickyTop = topBarBottom + stickyGap
 
-  const { entries, entryErrors, isEntriesError, isEntriesLoading } = useListEntries({
-    kind: [EntryKind.MODEL, EntryKind.MIRRORED_MODEL, EntryKind.UNTRUSTED_MODEL, EntryKind.DATA_CARD],
+  const [sort, setSort] = useState<EntrySortKind>('updatedAt')
+
+  const entrySearchFilters = {
     roles: selectedRoles,
     libraries: selectedTags,
     organisations: selectedOrganisations,
@@ -159,8 +161,17 @@ export default function Marketplace() {
     peers: selectedPeers,
     search: searchFilter,
     users: updatedUsers.map((user) => toEntity(user.kind, user.id)),
-    titleOnly,
+    sort,
+  }
+
+  // Fetch each tab separately so a page of results is never split between models and data cards
+  const models = useListEntriesInfinite({
+    ...entrySearchFilters,
+    kind: selectedKinds.filter((kind) => availableModelKinds.includes(kind)),
+    // An empty kind list would match every kind, including data cards
+    enabled: selectedKinds.some((kind) => availableModelKinds.includes(kind)),
   })
+  const dataCards = useListEntriesInfinite({ ...entrySearchFilters, kind: EntryKind.DATA_CARD })
 
   const { reviewRoles, isReviewRolesLoading, isReviewRolesError } = useGetReviewRoles()
   const { tags, isTagsLoading, isTagsError } = useGetPopularEntryTags()
@@ -185,20 +196,13 @@ export default function Marketplace() {
 
   const handleSelectedRolesOnChange = useCallback(
     (selectedFilters: string[]) => {
-      if (selectedFilters.length > 0) {
-        const filters: string[] = []
-        selectedFilters.forEach((selectedFilter) => {
-          const roleFilter = roleOptions.find((roleOption) => roleOption.label === selectedFilter)
-          if (roleFilter) {
-            filters.push(roleFilter.key)
-          }
-        })
-        setSelectedRoles(filters)
-      } else {
-        setSelectedRoles([])
-      }
+      const filters = selectedFilters
+        .map((selectedFilter) => roleOptions.find((roleOption) => roleOption.label === selectedFilter)?.key)
+        .filter((key): key is string => key !== undefined)
+      setSelectedRoles(filters)
+      updateQueryParams('roles', filters)
     },
-    [roleOptions],
+    [roleOptions, updateQueryParams],
   )
 
   const unreachablePeerList: string[] = useMemo(() => {
@@ -209,14 +213,6 @@ export default function Marketplace() {
       .filter(([_key, value]) => isEnabled(value) && !isReachable(value))
       .map(([key]) => key)
   }, [peers])
-
-  const organisationList = useMemo(() => {
-    return uiConfig.modelDetails.organisations
-  }, [uiConfig])
-
-  const stateList = useMemo(() => {
-    return uiConfig.modelDetails.states
-  }, [uiConfig])
 
   const modelKindOptions = useMemo((): string[] => {
     if (availableModelKinds.length <= 1) {
@@ -295,15 +291,6 @@ export default function Marketplace() {
     [updateQueryParams],
   )
 
-  const onFilterSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-  }
-
-  const handleChangeTitleOnly = useCallback(() => {
-    setTitleOnly(!titleOnly)
-    updateQueryParams('titleOnly', (!titleOnly).toString())
-  }, [updateQueryParams, titleOnly])
-
   const handleResetFilters = useCallback(() => {
     setSelectedOrganisations([])
     setSelectedTags([])
@@ -312,38 +299,21 @@ export default function Marketplace() {
     setSelectedPeers([])
     setUpdatedUsers([])
     setFilter('')
-    setTitleOnly(false)
     setSelectedKinds(availableModelKinds)
     router.replace('/', undefined, { shallow: true })
   }, [availableModelKinds, router])
 
-  const filteredModels = useMemo(() => {
-    return [
-      ...(selectedKinds.includes(EntryKind.MODEL) ? entries.filter((model) => model.kind === EntryKind.MODEL) : []),
-      ...(availableModelKinds.includes(EntryKind.MIRRORED_MODEL) && selectedKinds.includes(EntryKind.MIRRORED_MODEL)
-        ? entries.filter((model) => model.kind === EntryKind.MIRRORED_MODEL)
-        : []),
-      ...(availableModelKinds.includes(EntryKind.UNTRUSTED_MODEL) && selectedKinds.includes(EntryKind.UNTRUSTED_MODEL)
-        ? entries.filter((model) => model.kind === EntryKind.UNTRUSTED_MODEL)
-        : []),
-    ]
-  }, [entries, selectedKinds, availableModelKinds])
+  const selectedList = selectedTab === EntryKind.DATA_CARD ? dataCards : models
 
-  const dataCards = useMemo(() => {
-    return entries.filter((entry) => entry.kind === EntryKind.DATA_CARD)
-  }, [entries])
+  const debounceOnInputChange = useMemo(
+    () =>
+      debounce((_event: SyntheticEvent<Element, Event>, value: string) => {
+        setUserListQuery(value)
+      }, 500),
+    [],
+  )
 
-  const combinedModelErrorMessage = useMemo(() => {
-    let errorMessage = ''
-    if (isEntriesError) {
-      errorMessage += `${isEntriesError.info.message}. `
-    }
-    return errorMessage
-  }, [isEntriesError])
-
-  const debounceOnInputChange = debounce((_event: SyntheticEvent<Element, Event>, value: string) => {
-    setUserListQuery(value)
-  }, 500)
+  useEffect(() => () => debounceOnInputChange.cancel(), [debounceOnInputChange])
 
   if (isReviewRolesLoading || isTagsLoading || isPeersLoading || isStatusLoading) {
     return <Loading />
@@ -377,7 +347,21 @@ export default function Marketplace() {
       <Title text='Marketplace' />
       <Container maxWidth='xl'>
         <Stack direction={{ sm: 'column', md: 'row' }} spacing={2}>
-          <Box sx={{ mb: 2 }}>
+          <Box
+            sx={{
+              mb: 2,
+              // Keep filters in view below the fixed top bar while the results scroll
+              alignSelf: { md: 'flex-start' },
+              // Clipping overflow lets flex shrink this column below the panel width, so stop it shrinking
+              flexShrink: { md: 0 },
+              position: { md: 'sticky' },
+              top: { md: stickyTop },
+              maxHeight: { md: `calc(100dvh - ${stickyTop}px)` },
+              // Reserve room for the vertical scrollbar so the fixed-width panel never overflows sideways
+              overflowX: { md: 'hidden' },
+              scrollbarGutter: { md: 'stable' },
+            }}
+          >
             <Stack spacing={2} sx={{ maxWidth: { sm: '100%', md: '350px' } }}>
               <Button component={Link} href='/entry/new' variant='contained' startIcon={<Add />}>
                 Create
@@ -398,13 +382,18 @@ export default function Marketplace() {
                     <HelpDialog title='Search Information' content={<SearchInfo />} />
                   </Stack>
                   {!isSmOrLarger && (
-                    <Button size='small' onClick={() => setIsFiltersHidden(!isFiltersHidden)}>
+                    <Button
+                      size='small'
+                      onClick={() => setIsFiltersHidden(!isFiltersHidden)}
+                      aria-expanded={!isFiltersHidden}
+                      aria-controls='marketplace-filters'
+                    >
                       {isFiltersHidden ? 'Show filters' : 'Hide filters'}
                     </Button>
                   )}
                 </Stack>
                 {!isFiltersHidden && (
-                  <>
+                  <div id='marketplace-filters'>
                     <FormControl
                       sx={{
                         display: 'flex',
@@ -412,11 +401,8 @@ export default function Marketplace() {
                         maxWidth: { sm: 'unset', md: '400px' },
                       }}
                       variant='filled'
-                      onSubmit={onFilterSubmit}
                     >
-                      <InputLabel htmlFor='entry-filter-input'>
-                        {titleOnly ? 'Search by name' : 'Search by full text'}
-                      </InputLabel>
+                      <InputLabel htmlFor='entry-filter-input'>Search...</InputLabel>
                       <FilledInput
                         sx={{
                           flex: 1,
@@ -427,18 +413,15 @@ export default function Marketplace() {
                         id='entry-filter-input'
                         value={filter}
                         disableUnderline
-                        inputProps={{ spellCheck: 'false', maxLength: TEXT_INPUT_MAX_LENGTH }}
+                        inputProps={{
+                          spellCheck: 'false',
+                          maxLength: TEXT_INPUT_MAX_LENGTH,
+                          'aria-describedby': isFilterTooShort ? 'entry-filter-length-error' : undefined,
+                        }}
                         onChange={handleFilterChange}
-                        endAdornment={
-                          <Tooltip title={titleOnly ? 'Name' : 'Full Text'}>
-                            <IconButton aria-label='titleOnly' onClick={handleChangeTitleOnly} color='primary'>
-                              {titleOnly ? <TitleIcon /> : <SubjectIcon />}
-                            </IconButton>
-                          </Tooltip>
-                        }
                       />
-                      {debouncedFilter.length > 0 && debouncedFilter.length < 3 && (
-                        <Typography variant='caption' color='error'>
+                      {isFilterTooShort && (
+                        <Typography variant='caption' color='error' id='entry-filter-length-error'>
                           Please enter at least three characters
                         </Typography>
                       )}
@@ -449,7 +432,7 @@ export default function Marketplace() {
                           <ChipSelector
                             label='Organisations'
                             chipTooltipTitle={'Filter by organisation'}
-                            options={organisationList}
+                            options={uiConfig.modelDetails.organisations}
                             expandThreshold={10}
                             multiple
                             selectedChips={selectedOrganisations}
@@ -465,7 +448,7 @@ export default function Marketplace() {
                           <ChipSelector
                             label='States'
                             chipTooltipTitle={'Filter by state'}
-                            options={stateList}
+                            options={uiConfig.modelDetails.states}
                             expandThreshold={10}
                             multiple
                             selectedChips={selectedStates}
@@ -586,14 +569,37 @@ export default function Marketplace() {
                         Reset filters
                       </Button>
                     </Box>
-                  </>
+                  </div>
                 )}
               </Box>
             </Stack>
           </Box>
-          <Box sx={{ overflow: 'hidden', width: '100%' }}>
+          {/* clip rather than hidden, as hidden stops the tabs below from sticking */}
+          <Box sx={{ overflow: 'clip', width: '100%' }}>
             <Paper>
-              <Box sx={{ borderBottom: 1, borderColor: 'divider' }} data-test='indexPageTabs'>
+              <Box
+                sx={{
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  // Stick level with the Create button in the filters column; mobile stacks the columns, so no sticking there
+                  position: { md: 'sticky' },
+                  top: { md: stickyTop },
+                  zIndex: 1,
+                  bgcolor: 'background.paper',
+                  // Paint the gap under the nav bar in the page colour (set in Wrapper.tsx) so rows do not show through it
+                  '&::before': {
+                    content: '""',
+                    display: { xs: 'none', md: 'block' },
+                    position: 'absolute',
+                    top: -stickyGap,
+                    left: 0,
+                    right: 0,
+                    height: stickyGap,
+                    bgcolor: theme.palette.mode === 'light' ? grey[100] : grey[900],
+                  },
+                }}
+                data-test='indexPageTabs'
+              >
                 <Tabs
                   value={selectedTab}
                   indicatorColor='secondary'
@@ -601,25 +607,34 @@ export default function Marketplace() {
                   scrollButtons='auto'
                   variant='scrollable'
                 >
+                  <Tab label='Models' value={EntryKind.MODEL} onClick={() => setSelectedTab(EntryKind.MODEL)} />
                   <Tab
-                    label={`Models ${entries ? `(${filteredModels.length})` : ''}`}
-                    value={EntryKind.MODEL}
-                    onClick={() => setSelectedTab(EntryKind.MODEL)}
-                  />
-                  <Tab
-                    label={`Data Cards (${dataCards.length})`}
+                    label='Data Cards'
                     value={EntryKind.DATA_CARD}
                     onClick={() => setSelectedTab(EntryKind.DATA_CARD)}
                   />
                 </Tabs>
               </Box>
-              {isEntriesLoading && <Loading />}
-              {entryErrors && MultipleErrorWrapper('Error with model search', entryErrors)}
-              {!isEntriesLoading && selectedTab === EntryKind.MODEL && (
-                <div data-test='modelListBox'>
+              {/* Announce result changes after filtering or loading more */}
+              <Box aria-live='polite' sx={visuallyHidden}>
+                {selectedList.isEntriesLoading
+                  ? ''
+                  : `Showing ${selectedList.entries.length}${selectedList.hasMore ? ' or more' : ''} ${
+                      selectedTab === EntryKind.DATA_CARD ? 'data cards' : 'models'
+                    }`}
+              </Box>
+              {selectedList.isEntriesLoading && <Loading />}
+              {MultipleErrorWrapper('Error with search', selectedList.entryErrors)}
+              {!selectedList.isEntriesLoading && (
+                <div data-test={selectedTab === EntryKind.DATA_CARD ? 'dataCardListBox' : 'modelListBox'}>
                   <EntryList
-                    entries={filteredModels}
-                    entriesErrorMessage={combinedModelErrorMessage || ''}
+                    entries={selectedList.entries}
+                    entriesErrorMessage={selectedList.isEntriesError?.info.message}
+                    sort={sort}
+                    onSortChange={setSort}
+                    hasMore={selectedList.hasMore}
+                    isLoadingMore={selectedList.isLoadingMore}
+                    onLoadMore={selectedList.loadMore}
                     selectedChips={selectedTags}
                     onSelectedChipsChange={handlePopularTagsOnChange}
                     selectedOrganisations={selectedOrganisations}
@@ -628,29 +643,10 @@ export default function Marketplace() {
                     onSelectedStatesChange={handleStatesOnChange}
                     selectedPeers={selectedPeers}
                     onSelectedPeersChange={handlePeersOnChange}
-                    displayOrganisation={uiConfig.modelDetails.organisations.length > 0}
-                    displayState={uiConfig.modelDetails.states.length > 0}
-                    displayPeers={federationEnabled}
-                    peers={peers}
-                  />
-                </div>
-              )}
-              {selectedTab === EntryKind.DATA_CARD &&
-                entryErrors &&
-                MultipleErrorWrapper('Error with data-card search', entryErrors)}
-              {!isEntriesLoading && selectedTab === EntryKind.DATA_CARD && (
-                <div data-test='dataCardListBox'>
-                  <EntryList
-                    entries={dataCards}
-                    entriesErrorMessage={entryErrors ? entryErrors.info.message : ''}
-                    selectedChips={selectedTags}
-                    onSelectedChipsChange={handlePopularTagsOnChange}
-                    selectedOrganisations={selectedOrganisations}
-                    onSelectedOrganisationsChange={handleOrganisationsOnChange}
-                    selectedStates={selectedStates}
-                    onSelectedStatesChange={handleStatesOnChange}
-                    selectedPeers={selectedPeers}
-                    onSelectedPeersChange={handlePeersOnChange}
+                    displayOrganisation={
+                      selectedTab === EntryKind.DATA_CARD || uiConfig.modelDetails.organisations.length > 0
+                    }
+                    displayState={selectedTab === EntryKind.DATA_CARD || uiConfig.modelDetails.states.length > 0}
                     displayPeers={federationEnabled}
                     peers={peers}
                   />

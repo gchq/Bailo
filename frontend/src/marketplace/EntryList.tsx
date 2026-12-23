@@ -1,7 +1,7 @@
 import { Box } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { type EntrySearchResult } from 'actions/entry'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type EntrySearchResult, type EntrySortKind } from 'actions/entry'
+import { useLayoutEffect, useState } from 'react'
 import EmptyBlob from 'src/common/EmptyBlob'
 import Paginate from 'src/common/Paginate'
 import EntryListRow from 'src/marketplace/EntryListRow'
@@ -23,10 +23,11 @@ interface EntryListProps {
   displayState?: boolean
   displayPeers?: boolean
   peers?: Map<string, PeerConfigStatus>
-}
-
-type ListRef = {
-  resetAfterIndex: (index: number, shouldForceUpdate?: boolean) => void
+  sort: EntrySortKind
+  onSortChange: (sort: EntrySortKind) => void
+  hasMore?: boolean
+  isLoadingMore?: boolean
+  onLoadMore: () => void
 }
 
 export default function EntryList({
@@ -44,11 +45,15 @@ export default function EntryList({
   displayState = true,
   displayPeers = true,
   peers,
+  sort,
+  onSortChange,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }: EntryListProps) {
   const [windowHeight, setWindowHeight] = useState(0)
 
   const theme = useTheme()
-  const ref = useRef<ListRef>(null)
 
   useLayoutEffect(() => {
     function updateWindowHeight() {
@@ -58,12 +63,6 @@ export default function EntryList({
     updateWindowHeight()
     return () => window.removeEventListener('resize', updateWindowHeight)
   }, [])
-
-  useEffect(() => {
-    if (entries && ref) {
-      ref.current?.resetAfterIndex(0)
-    }
-  }, [entries, ref])
 
   if (entriesErrorMessage) {
     return <MessageAlert message={entriesErrorMessage} severity='error' />
@@ -107,8 +106,12 @@ export default function EntryList({
           { value: 'updatedAt', title: 'Date updated', iconKind: 'date' },
         ]}
         hideSearchInput
-        defaultSortProperty='createdAt'
+        defaultSortProperty={sort}
         searchFilterProperty='createdAt'
+        onSortChange={(value) => onSortChange(value as EntrySortKind)}
+        onLoadMore={onLoadMore}
+        hasMore={hasMore}
+        isLoadingMore={isLoadingMore}
       >
         {Row}
       </Paginate>
