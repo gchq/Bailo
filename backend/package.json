@@ -70,7 +70,7 @@
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "pino-opentelemetry-transport": "^5.0.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "semver": "^7.8.6",
     "swagger-ui-express": "^5.0.1",
     "tar-stream": "^3.3.0",
