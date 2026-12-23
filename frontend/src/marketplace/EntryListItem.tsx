@@ -1,13 +1,14 @@
 import CloudQueue from '@mui/icons-material/CloudQueue'
 import CorporateFare from '@mui/icons-material/CorporateFare'
 import LaunchOutlined from '@mui/icons-material/LaunchOutlined'
-import { Box, Button, Chip, Stack, Typography, useMediaQuery } from '@mui/material'
+import { Box, Button, Chip, Divider, Stack, Typography, useMediaQuery } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { type EntrySearchResult } from 'actions/entry'
 import { type CSSProperties, useMemo, useState } from 'react'
 import ChipSelector from 'src/common/ChipSelector'
 import Link from 'src/Link'
 import { EntryKind, type PeerConfigStatus } from 'types/types'
+import { formatDateStringAsDayMonthAndYear } from 'utils/dateUtils'
 import { getEntryUrl } from 'utils/peerUtils'
 import { entryKindForRedirect } from 'utils/routerUtils'
 
@@ -80,8 +81,9 @@ export default function EntryListItem({
     <Box
       key={entry.id}
       sx={{
+        display: 'flex',
+        flexDirection: 'column',
         justifyContent: 'flex-start',
-        alignItems: 'center',
         px: 2,
         py: 1,
         margin: 'auto',
@@ -90,14 +92,14 @@ export default function EntryListItem({
     >
       <Stack
         direction={{ md: 'column', lg: 'row' }}
-        sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}
+        sx={{ justifyContent: 'space-between', alignItems: 'center' }}
         spacing={0.5}
       >
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: 'center' }} spacing={0.5}>
           {organisationAvailable && (
             <ChipSelector
               chipTooltipTitle={'Filter by organisation'}
-              options={[entry.organisation]}
+              options={[entry.organisation!]}
               expandThreshold={10}
               variant='outlined'
               multiple
@@ -166,6 +168,7 @@ export default function EntryListItem({
           icon={<CloudQueue />}
         />
       )}
+      <Divider flexItem sx={{ p: 0.5, mb: 1 }} />
       <>
         {!expanded && (
           <Typography
@@ -180,21 +183,31 @@ export default function EntryListItem({
           </Button>
         )}
       </>
-      <Box>
-        {entry.tags.length > 0 && (
-          <ChipSelector
-            chipTooltipTitle={'Filter by tag'}
-            options={entry.tags.slice(0, 10)}
-            expandThreshold={10}
-            multiple
-            selectedChips={selectedChips}
-            onChange={onSelectedChipsChange}
-            size='small'
-            ariaLabel='add tag to search filter'
-            style={{ maxWidth: '400px' }}
-          />
-        )}
-      </Box>
+      <Stack
+        direction='row'
+        sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 'auto', minWidth: 0 }}
+        spacing={2}
+      >
+        <Stack direction='row' sx={{ minWidth: 0, overflow: 'hidden' }}>
+          {entry.tags.length > 0 && (
+            <ChipSelector
+              chipTooltipTitle={'Filter by tag'}
+              options={entry.tags.slice(0, 10)}
+              expandThreshold={10}
+              multiple
+              selectedChips={selectedChips}
+              onChange={onSelectedChipsChange}
+              size='small'
+              ariaLabel='add tag to search filter'
+              style={{ maxWidth: '400px' }}
+            />
+          )}
+        </Stack>
+        <Typography variant='caption' sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+          Updated{' '}
+          <span style={{ fontWeight: 'bold' }}>{formatDateStringAsDayMonthAndYear(entry.updatedAt.toString())}</span>
+        </Typography>
+      </Stack>
     </Box>
   )
 }
