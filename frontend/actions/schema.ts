@@ -38,9 +38,10 @@ export function useGetSchemas(kind?: SchemaKindKeys, hidden?: boolean) {
   }
 }
 
-export function useGetSchema(id: string, modelState?: string) {
+export function useGetSchema(id: string, modelState?: string, raw?: boolean) {
   const queryParams = {
     ...(modelState && { modelState }),
+    ...(raw && { raw }),
   }
   const { data, isLoading, error, mutate } = useSWR<
     {

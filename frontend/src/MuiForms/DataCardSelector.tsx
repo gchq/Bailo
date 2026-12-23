@@ -102,7 +102,7 @@ export default function DataCardSelector({
       compare={compare}
       value={currentValue}
       formatter={idsToDiffString}
-      hasValue={currentValue.length > 0}
+      hasValue={currentValue && currentValue.length > 0}
       fallbackMirroredContent={idsToDiffString(compare.mirroredState)}
     >
       {compare.editMode ? (
@@ -149,7 +149,7 @@ export default function DataCardSelector({
             />
           )}
         />
-      ) : currentValue.length > 0 ? (
+      ) : currentValue && currentValue.length > 0 ? (
         <Box sx={{ overflowX: 'auto', p: 1 }}>
           <Stack spacing={1} direction='row'>
             {currentValue.map((currentDataCardId) => (

@@ -6,6 +6,7 @@ import { useGetSchemas } from 'actions/schema'
 import { useState } from 'react'
 import EditableText from 'src/common/EditableText'
 import LabelledValue from 'src/common/LabelledValue'
+import Link from 'src/Link'
 import UpdateReviewRolesForSchemaDialog from 'src/schemas/UpdateReviewRolesForSchemaDialog'
 import UsageListDialog from 'src/schemas/UsageListDialog'
 import { type SchemaInterface, SchemaKind } from 'types/types'
@@ -139,6 +140,9 @@ export default function SchemaListItem({
               onClick={() => setReviewRoleSelectorIsOpen(true)}
             >
               Update review roles
+            </MenuItem>
+            <MenuItem component={Link} href={`/schemas/${schema.id}/edit`}>
+              View/edit form
             </MenuItem>
             <MenuItem onClick={() => onDeleteSchemaClick(schema.id)}>Delete</MenuItem>
           </Menu>

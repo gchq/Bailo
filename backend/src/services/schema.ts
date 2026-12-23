@@ -156,6 +156,18 @@ export async function getSchemaById(schemaId: string, modelState?: string): Prom
   return schemaObject
 }
 
+export async function getRawSchemaById(schemaId: string): Promise<SchemaInterface> {
+  const schema = await SchemaModel.findOne({
+    id: schemaId,
+  })
+
+  if (!schema) {
+    throw NotFound(`The requested schema was not found.`, { schemaId })
+  }
+
+  return schema
+}
+
 function addToParentRequired(
   pointer: string,
   modifiedSchemas: WeakSet<object>,
@@ -268,7 +280,7 @@ export async function createSchema(user: UserInterface, schema: Partial<SchemaIn
 }
 
 export type UpdateSchemaParams = Partial<
-  Pick<SchemaInterface, 'active' | 'hidden' | 'name' | 'description' | 'reviewRoles'>
+  Pick<SchemaInterface, 'active' | 'hidden' | 'name' | 'description' | 'reviewRoles' | 'jsonSchema'>
 >
 
 export async function updateSchema(user: UserInterface, schemaId: string, diff: UpdateSchemaParams) {

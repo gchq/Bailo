@@ -22,6 +22,14 @@ describe('routes > schema > patchSchema', async () => {
       name: 'Test Schema',
       description: 'Test schema description',
       reviewRoles: ['reviewer'],
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          summary: {
+            type: 'string',
+          },
+        },
+      },
     }
     mockSchemaService.updateSchema.mockResolvedValue(fixture.body)
     const res = await testPatch(`/api/v2/schema/${fixture.params.schemaId}`, {
@@ -34,6 +42,12 @@ describe('routes > schema > patchSchema', async () => {
     expect(res.body.schema.hidden).toBe(fixture.body.hidden)
     expect(res.body.schema.name).toBe(fixture.body.name)
     expect(res.body.schema.description).toBe(fixture.body.description)
+    expect(res.body.schema.jsonSchema).toEqual(fixture.body.jsonSchema)
+    expect(mockSchemaService.updateSchema).toHaveBeenCalledWith(
+      expect.anything(),
+      fixture.params.schemaId,
+      fixture.body,
+    )
   })
 
   test('throws 400 when trying to update id property', async () => {
