@@ -1,5 +1,5 @@
 import Button from '@mui/material/Button'
-import Dialog from '@mui/material/Dialog'
+import Dialog, { type DialogProps } from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
@@ -18,6 +18,7 @@ type ConfirmationDialogProps = {
   children?: ReactNode
   confirmDisabled?: boolean
   confirmLoading?: boolean
+  maxWidth?: DialogProps['maxWidth']
 }
 
 export default function ConfirmationDialogue({
@@ -30,9 +31,10 @@ export default function ConfirmationDialogue({
   children,
   confirmDisabled,
   confirmLoading,
+  maxWidth,
 }: ConfirmationDialogProps) {
   return (
-    <Dialog fullWidth open={open} onClose={onCancel} slots={{ transition: Transition }}>
+    <Dialog fullWidth maxWidth={maxWidth} open={open} onClose={onCancel} slots={{ transition: Transition }}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Typography>{dialogMessage}</Typography>

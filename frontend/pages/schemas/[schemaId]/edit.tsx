@@ -1,11 +1,14 @@
 import ArrowBack from '@mui/icons-material/ArrowBack'
+import Create from '@mui/icons-material/Create'
 import Restore from '@mui/icons-material/Restore'
 import Save from '@mui/icons-material/Save'
+import Visibility from '@mui/icons-material/Visibility'
 import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material'
 import { type RJSFSchema } from '@rjsf/utils'
 import { patchSchema, useGetSchema } from 'actions/schema'
 import { useRouter } from 'next/router'
 import { useContext, useEffect, useState } from 'react'
+import ReactDiffViewer, { DiffMethod } from 'react-diff-viewer-continued'
 import ConfirmationDialogue from 'src/common/ConfirmationDialogue'
 import Forbidden from 'src/common/Forbidden'
 import Loading from 'src/common/Loading'
@@ -13,8 +16,8 @@ import MarkdownDisplay from 'src/common/MarkdownDisplay'
 import Title from 'src/common/Title'
 import CurrentUserContext from 'src/contexts/currentUserContext'
 import JsonSchemaForm from 'src/Form/JsonSchemaForm'
+import useNotification from 'src/hooks/useNotification'
 import Link from 'src/Link'
-import MessageAlert from 'src/MessageAlert'
 import { type SplitSchemaNoRender } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
 import { getStepsFromSchema } from 'utils/formUtils'
@@ -24,17 +27,24 @@ import { getSchemaDestructiveChanges } from 'utils/schemaUtils'
 export default function EditSchema() {
   const router = useRouter()
   const currentUser = useContext(CurrentUserContext)
+  const sendNotification = useNotification()
   const schemaId = typeof router.query.schemaId === 'string' ? router.query.schemaId : ''
   const { schema, isSchemaLoading, isSchemaError, mutateSchema } = useGetSchema(schemaId, undefined, true)
   const [jsonText, setJsonText] = useState('')
   const [jsonSchema, setJsonSchema] = useState<Record<string, unknown> | null>(null)
   const [splitSchema, setSplitSchema] = useState<SplitSchemaNoRender>({ reference: '', steps: [] })
-  const [errorMessage, setErrorMessage] = useState('')
   const [jsonErrorMessage, setJsonErrorMessage] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
+  const [isPreviewEditMode, setIsPreviewEditMode] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isDiffOpen, setIsDiffOpen] = useState(false)
   const [isWarningOpen, setIsWarningOpen] = useState(false)
   const [warningText, setWarningText] = useState('')
+
+  useEffect(() => {
+    if (isSchemaError || (!isSchemaLoading && schemaId && !schema)) {
+      sendNotification({ msg: 'Unable to load the schema.', variant: 'error' })
+    }
+  }, [isSchemaError, isSchemaLoading, schema, schemaId, sendNotification])
 
   useEffect(() => {
     if (schema) {
@@ -65,12 +75,12 @@ export default function EditSchema() {
   }
 
   if (isSchemaError || !schema) {
-    return <MessageAlert message='Unable to load the schema.' severity='error' />
+    return null
   }
 
   const handleJsonChange = (value: string) => {
     setJsonText(value)
-    setSuccessMessage('')
+    setIsPreviewEditMode(false)
     try {
       const parsed = JSON.parse(value)
       if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
@@ -78,10 +88,11 @@ export default function EditSchema() {
       }
       setJsonSchema(parsed)
       setJsonErrorMessage('')
-      setErrorMessage('')
     } catch (error) {
       setJsonSchema(null)
-      setJsonErrorMessage(error instanceof SyntaxError ? 'The form JSON is not valid.' : (error as Error).message)
+      const message = error instanceof SyntaxError ? 'The form JSON is not valid.' : (error as Error).message
+      setJsonErrorMessage(message)
+      sendNotification({ msg: message, variant: 'error' })
     }
   }
 
@@ -89,8 +100,7 @@ export default function EditSchema() {
     setJsonText(JSON.stringify(schema.jsonSchema, null, 2))
     setJsonSchema(schema.jsonSchema as Record<string, unknown>)
     setJsonErrorMessage('')
-    setErrorMessage('')
-    setSuccessMessage('')
+    setIsPreviewEditMode(false)
   }
 
   const saveSchema = async () => {
@@ -98,14 +108,12 @@ export default function EditSchema() {
       return
     }
     setIsSaving(true)
-    setErrorMessage('')
-    setSuccessMessage('')
     const response = await patchSchema(schema.id, { jsonSchema })
     if (!response.ok) {
-      setErrorMessage(await getErrorMessage(response))
+      sendNotification({ msg: await getErrorMessage(response), variant: 'error' })
     } else {
       setJsonText(JSON.stringify(jsonSchema, null, 2))
-      setSuccessMessage('Schema form updated.')
+      sendNotification({ msg: 'Schema form updated.', variant: 'success' })
       await mutateSchema()
     }
     setIsSaving(false)
@@ -115,6 +123,12 @@ export default function EditSchema() {
     if (!jsonSchema) {
       return
     }
+
+    setIsDiffOpen(true)
+  }
+
+  const handleConfirmDiff = () => {
+    setIsDiffOpen(false)
 
     const { removedQuestions, changedTypes } = getSchemaDestructiveChanges(
       schema.jsonSchema as RJSFSchema,
@@ -156,25 +170,31 @@ export default function EditSchema() {
                 Back to schema list
               </Button>
             </Link>
-            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', gap: 2 }}>
+            <Stack>
               <Box>
                 <Typography variant='h5' component='h1' color='primary'>
                   {schema.name}
                 </Typography>
                 <Typography variant='body2'>Edit the form definition as JSON.</Typography>
               </Box>
-              <Button
-                variant='contained'
-                startIcon={<Save />}
-                size='small'
-                sx={{ height: 'max-content' }}
-                loading={isSaving}
-                disabled={!jsonSchema}
-                onClick={handleSave}
-              >
-                Save changes
-              </Button>
             </Stack>
+            <ConfirmationDialogue
+              open={isDiffOpen}
+              title='Review schema changes'
+              maxWidth='xl'
+              dialogMessage='Review the changes below before saving the schema.'
+              onCancel={() => setIsDiffOpen(false)}
+              onConfirm={handleConfirmDiff}
+            >
+              <Box sx={{ maxHeight: '60vh', overflow: 'auto' }}>
+                <ReactDiffViewer
+                  oldValue={JSON.stringify(schema.jsonSchema, null, 2)}
+                  newValue={JSON.stringify(jsonSchema, null, 2)}
+                  splitView
+                  compareMethod={DiffMethod.WORDS}
+                />
+              </Box>
+            </ConfirmationDialogue>
             <ConfirmationDialogue
               open={isWarningOpen}
               title='Confirm schema changes'
@@ -188,8 +208,6 @@ export default function EditSchema() {
             >
               <MarkdownDisplay>{warningText}</MarkdownDisplay>
             </ConfirmationDialogue>
-            <MessageAlert message={errorMessage} severity='error' />
-            <MessageAlert message={successMessage} severity='success' />
             <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: 'stretch' }}>
               <Paper
                 variant='outlined'
@@ -212,7 +230,6 @@ export default function EditSchema() {
                     Undo changes
                   </Button>
                 </Stack>
-                <MessageAlert message={jsonErrorMessage} severity='error' />
                 <Box
                   component='textarea'
                   aria-label='Form JSON'
@@ -242,16 +259,47 @@ export default function EditSchema() {
               </Paper>
               <Stack sx={{ flex: '1 1 0', minWidth: 0 }}>
                 <Paper variant='outlined' sx={{ flex: 1, minWidth: 0, p: 2, overflow: 'auto' }}>
-                  <Typography variant='h6' component='h2' gutterBottom>
-                    Form preview
-                  </Typography>
-                  {jsonSchema ? (
-                    <JsonSchemaForm splitSchema={splitSchema} setSplitSchema={setSplitSchema} liveValidation={false} />
+                  <Stack direction='row' sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Typography variant='h6' component='h2' gutterBottom>
+                      Form preview
+                    </Typography>
+                    {jsonSchema && (
+                      <Button
+                        variant='outlined'
+                        size='small'
+                        startIcon={isPreviewEditMode ? <Visibility /> : <Create />}
+                        onClick={() => setIsPreviewEditMode((isEditMode) => !isEditMode)}
+                      >
+                        {isPreviewEditMode ? 'View preview' : 'Edit preview'}
+                      </Button>
+                    )}
+                  </Stack>
+                  {jsonErrorMessage ? (
+                    <Typography color='error'>{jsonErrorMessage}</Typography>
+                  ) : jsonSchema ? (
+                    <JsonSchemaForm
+                      splitSchema={splitSchema}
+                      setSplitSchema={setSplitSchema}
+                      canEdit={isPreviewEditMode}
+                      liveValidation={false}
+                    />
                   ) : (
                     <Typography color='text.secondary'>Enter valid JSON to preview the form.</Typography>
                   )}
                 </Paper>
               </Stack>
+            </Stack>
+            <Stack direction='row' sx={{ justifyContent: 'flex-end' }}>
+              <Button
+                variant='contained'
+                startIcon={<Save />}
+                size='small'
+                loading={isSaving}
+                disabled={!jsonSchema}
+                onClick={handleSave}
+              >
+                Save changes
+              </Button>
             </Stack>
           </Stack>
         </Paper>
