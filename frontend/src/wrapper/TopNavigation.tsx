@@ -281,18 +281,15 @@ export default function TopNavigation({ toggleDrawer, pageTopStyling = {}, curre
               >
                 {showChristmas && snowToggleButton}
                 <Button
-                  label='Create'
                   endIcon={<KeyboardArrowDown />}
                   onClick={handleCreateEntryClick}
-                  ariaLabel='Create a new data card or model'
-                  height='40px'
                   variant='contained'
                   sx={{
-                    color: 'white',
                     backgroundColor: alpha(theme.palette.common.white, 0.15),
                     '&:hover, &:focus': {
                       backgroundColor: alpha(theme.palette.common.white, 0.25),
                     },
+                    color: 'white !important',
                     textTransform: 'capitalize',
                   }}
                 >

@@ -1,7 +1,7 @@
 import CloudQueue from '@mui/icons-material/CloudQueue'
 import CorporateFare from '@mui/icons-material/CorporateFare'
 import LaunchOutlined from '@mui/icons-material/LaunchOutlined'
-import { Box, Button, Chip, Divider, Stack, Typography, useMediaQuery } from '@mui/material'
+import { Box, Button, Chip, Stack, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { type EntrySearchResult } from 'actions/entry'
 import { type CSSProperties, useMemo, useState } from 'react'
@@ -49,8 +49,6 @@ export default function EntryListItem({
 }: EntryListItemProps) {
   const theme = useTheme()
   const [expanded, setExpanded] = useState(false)
-  const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
-
   const organisationAvailable = displayOrganisation && entry.organisation
 
   const label = useMemo(() => {
@@ -84,18 +82,19 @@ export default function EntryListItem({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-start',
-        px: 2,
-        py: 1,
+        px: 1.5,
+        py: 1.25,
         margin: 'auto',
+        gap: 0.75,
         ...style,
       }}
     >
       <Stack
-        direction={{ md: 'column', lg: 'row' }}
-        sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-        spacing={0.5}
+        direction={{ xs: 'column', sm: 'row' }}
+        sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'flex-start' }, minWidth: 0 }}
+        spacing={0.75}
       >
-        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: 'center' }} spacing={0.5}>
+        <Stack direction='row' sx={{ alignItems: 'center', minWidth: 0, flex: '1 1 auto' }} spacing={0.75}>
           {organisationAvailable && (
             <ChipSelector
               chipTooltipTitle={'Filter by organisation'}
@@ -112,29 +111,35 @@ export default function EntryListItem({
               chipColour='primary'
             />
           )}
-          {organisationAvailable && isSmOrLarger && <Typography>/</Typography>}
           <Link
-            sx={{ textDecoration: 'none', overflow: 'hidden' }}
+            sx={{ textDecoration: 'none', overflow: 'hidden', minWidth: 0 }}
             href={href}
             target={isExternal ? '_blank' : '_self'}
           >
             <Typography
               component='h2'
+              variant='subtitle1'
               sx={{
-                fontWeight: '500',
+                fontWeight: 600,
                 textDecoration: 'none',
                 color: theme.palette.primary.main,
                 overflow: 'hidden',
                 wordBreak: 'break-word',
+                textOverflow: 'ellipsis',
+                whiteSpace: { sm: 'nowrap' },
                 minWidth: 0,
-                flex: 1,
               }}
             >
               {entry.name}
             </Typography>
           </Link>
         </Stack>
-        <Stack spacing={0.5} direction='row' sx={{ alignItems: 'center' }}>
+        <Stack
+          spacing={0.5}
+          direction='row'
+          useFlexGap
+          sx={{ alignItems: 'center', justifyContent: { xs: 'flex-start', sm: 'flex-end' }, flexWrap: 'wrap' }}
+        >
           {displayState && entry.state && (
             <ChipSelector
               chipTooltipTitle={'Filter by state'}
@@ -151,43 +156,53 @@ export default function EntryListItem({
           )}
           {label}
           {entry.visibility === 'private' && <Chip size='small' color='secondary' label='Private' />}
-          {isExternal && <LaunchOutlined />}
+          {isExternal && <LaunchOutlined fontSize='small' titleAccess='External repository' />}
+          {displayPeers && isExternal && (
+            <ChipSelector
+              chipTooltipTitle='Filter by external repository'
+              options={peers && entry.peerId && peers.has(entry.peerId) ? [entry.peerId] : []}
+              expandThreshold={10}
+              variant='outlined'
+              multiple
+              selectedChips={selectedPeers}
+              onChange={onSelectedPeersChange}
+              size='small'
+              ariaLabel='add external repository to search filter'
+              style={{ padding: 1 }}
+              icon={<CloudQueue />}
+            />
+          )}
         </Stack>
       </Stack>
-      {displayPeers && isExternal && (
-        <ChipSelector
-          chipTooltipTitle={'Filter by external repository'}
-          options={peers && entry?.peerId && peers.has(entry.peerId) ? [entry.peerId] : []}
-          expandThreshold={10}
-          variant='outlined'
-          multiple
-          selectedChips={selectedPeers}
-          onChange={onSelectedPeersChange}
+      <Typography
+        variant='body2'
+        sx={{
+          wordBreak: 'break-word',
+          color: 'text.secondary',
+          lineHeight: 1.4,
+          display: expanded ? 'block' : '-webkit-box',
+          WebkitBoxOrient: 'vertical',
+          WebkitLineClamp: expanded ? 'unset' : 2,
+          overflow: 'hidden',
+        }}
+      >
+        {expanded
+          ? entry.description
+          : `${entry.description.slice(0, descriptionTextLimit)}${entry.description.length > descriptionTextLimit ? '...' : ''}`}
+      </Typography>
+      {entry.description.length > descriptionTextLimit && (
+        <Button
           size='small'
-          ariaLabel='add external repository to search filter'
-          style={{ padding: 1, marginLeft: 'auto' }}
-          icon={<CloudQueue />}
-        />
+          sx={{ alignSelf: 'flex-start', minHeight: 24, px: 0.5, py: 0, lineHeight: 1.2 }}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Show less' : 'Show more'}
+        </Button>
       )}
-      <Divider flexItem sx={{ p: 0.5, mb: 1 }} />
-      <>
-        {!expanded && (
-          <Typography
-            variant='caption'
-            sx={{ wordBreak: 'break-word' }}
-          >{`${entry.description.slice(0, descriptionTextLimit)}${entry.description.length > descriptionTextLimit ? '...' : ''}`}</Typography>
-        )}
-        {expanded && <Typography sx={{ wordBreak: 'break-word' }}>{entry.description}</Typography>}
-        {entry.description.length > descriptionTextLimit && (
-          <Button sx={{ width: 'max-content' }} onClick={() => setExpanded(!expanded)}>
-            {expanded ? 'Show less' : 'Show more...'}
-          </Button>
-        )}
-      </>
       <Stack
         direction='row'
-        sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 'auto', minWidth: 0 }}
-        spacing={2}
+        sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0, mt: 'auto', pt: 0.25 }}
+        spacing={1}
       >
         <Stack direction='row' sx={{ minWidth: 0, width: 0, flex: '1 1 0', overflow: 'hidden' }}>
           {entry.tags.length > 0 && (
@@ -200,13 +215,12 @@ export default function EntryListItem({
               onChange={onSelectedChipsChange}
               size='small'
               ariaLabel='add tag to search filter'
-              style={{ maxWidth: '400px' }}
+              style={{ maxWidth: '100%' }}
             />
           )}
         </Stack>
-        <Typography variant='caption' sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-          Updated{' '}
-          <span style={{ fontWeight: 'bold' }}>{formatDateStringAsDayMonthAndYear(entry.updatedAt.toString())}</span>
+        <Typography variant='caption' color='text.secondary' sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+          Updated {formatDateStringAsDayMonthAndYear(entry.updatedAt.toString())}
         </Typography>
       </Stack>
     </Box>
