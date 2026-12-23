@@ -25,6 +25,7 @@ interface EntryListProps {
   peers?: Map<string, PeerConfigStatus>
   sort: EntrySortKind
   onSortChange: (sort: EntrySortKind) => void
+  hideSortingControls?: boolean
   hasMore?: boolean
   isLoadingMore?: boolean
   onLoadMore: () => void
@@ -47,6 +48,7 @@ export default function EntryList({
   peers,
   sort,
   onSortChange,
+  hideSortingControls = false,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -111,6 +113,7 @@ export default function EntryList({
           { value: 'updatedAt', title: 'Date updated', iconKind: 'date' },
         ]}
         hideSearchInput
+        hideSortingControls={hideSortingControls}
         displayGrid
         defaultSortProperty={sort}
         searchFilterProperty='createdAt'

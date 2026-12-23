@@ -32,6 +32,7 @@ interface PaginateProps<T> {
   searchFilterProperty: keyof T
   searchPlaceholderText?: string
   hideSearchInput?: boolean
+  hideSortingControls?: boolean
   defaultSortProperty: keyof T
   defaultSortDirection?: SortingDirectionKeys
   prioritiseItems?: (a: T, b: T) => number
@@ -69,6 +70,7 @@ export default function Paginate<T>({
   searchFilterProperty,
   searchPlaceholderText = 'Search...',
   hideSearchInput = false,
+  hideSortingControls = false,
   defaultSortProperty,
   defaultSortDirection = SortingDirection.DESC,
   prioritiseItems,
@@ -123,6 +125,10 @@ export default function Paginate<T>({
   useEffect(() => {
     setPage((currentPage) => Math.min(currentPage, Math.max(pageCount, 1)))
   }, [pageCount])
+
+  useEffect(() => {
+    setOrderByValue(defaultSortProperty)
+  }, [defaultSortProperty])
 
   const handlePageOnChange = (_event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value)
@@ -300,61 +306,65 @@ export default function Paginate<T>({
 
   return (
     <>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1}
-        sx={{
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          pt: 1,
-          pb: 2,
-          width: '100%',
-          px: 2,
-        }}
-      >
-        {hideSearchInput ? (
-          <div style={{ maxWidth: '200px', width: '100%' }}></div>
-        ) : (
-          <LimitedTextField
-            size='small'
-            value={searchFilter}
-            label={searchPlaceholderText}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            // Filtering happens as you type and Enter must not submit an enclosing form
-            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
-            sx={{ maxWidth: '200px' }}
-          />
-        )}
-        <Button
-          onClick={handleMenuButtonClick}
-          endIcon={anchorEl ? <ExpandLess /> : <ExpandMore />}
-          sx={{ maxWidth: '200px' }}
-          fullWidth
+      {(!hideSearchInput || !hideSortingControls) && (
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            pt: 1,
+            pb: 2,
+            width: '100%',
+            px: 2,
+          }}
         >
-          <Stack
-            direction='row'
-            spacing={2}
-            sx={{
-              justifyContent: 'space-evenly',
-              minWidth: '150px',
-            }}
-          >
-            {checkAscOrDesc(SortingDirection.ASC) ? (
-              <Sort color='primary' />
-            ) : (
-              <Sort sx={{ transform: 'scaleY(-1)' }} color='primary' />
-            )}
-            {orderByButtonTitle}
-          </Stack>
-        </Button>
-        <Menu open={menuOpen} anchorEl={anchorEl} onClose={handleMenuButtonClose} sx={{ minWidth: '200px' }}>
-          {sortingPropertyMenuItems}
-          {/* The server only sorts newest first, so direction cannot apply to unloaded items */}
-          {!onLoadMore && <Divider />}
-          {!onLoadMore && ascOrDescMenuListItems(SortingDirection.ASC)}
-          {!onLoadMore && ascOrDescMenuListItems(SortingDirection.DESC)}
-        </Menu>
-      </Stack>
+          {!hideSearchInput && (
+            <LimitedTextField
+              size='small'
+              value={searchFilter}
+              label={searchPlaceholderText}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              // Filtering happens as you type and Enter must not submit an enclosing form
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+              sx={{ maxWidth: '200px' }}
+            />
+          )}
+          {!hideSortingControls && (
+            <Button
+              onClick={handleMenuButtonClick}
+              endIcon={anchorEl ? <ExpandLess /> : <ExpandMore />}
+              sx={{ maxWidth: '200px' }}
+              fullWidth
+            >
+              <Stack
+                direction='row'
+                spacing={2}
+                sx={{
+                  justifyContent: 'space-evenly',
+                  minWidth: '150px',
+                }}
+              >
+                {checkAscOrDesc(SortingDirection.ASC) ? (
+                  <Sort color='primary' />
+                ) : (
+                  <Sort sx={{ transform: 'scaleY(-1)' }} color='primary' />
+                )}
+                {orderByButtonTitle}
+              </Stack>
+            </Button>
+          )}
+          {!hideSortingControls && (
+            <Menu open={menuOpen} anchorEl={anchorEl} onClose={handleMenuButtonClose} sx={{ minWidth: '200px' }}>
+              {sortingPropertyMenuItems}
+              {/* The server only sorts newest first, so direction cannot apply to unloaded items */}
+              {!onLoadMore && <Divider />}
+              {!onLoadMore && ascOrDescMenuListItems(SortingDirection.ASC)}
+              {!onLoadMore && ascOrDescMenuListItems(SortingDirection.DESC)}
+            </Menu>
+          )}
+        </Stack>
+      )}
       <Box sx={{ px: 2, width: '100%' }}>
         {displayGrid ? (
           <Box

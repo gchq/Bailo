@@ -1,4 +1,7 @@
+import ExpandLess from '@mui/icons-material/ExpandLess'
+import ExpandMore from '@mui/icons-material/ExpandMore'
 import RestartAlt from '@mui/icons-material/RestartAlt'
+import Sort from '@mui/icons-material/Sort'
 import {
   Autocomplete,
   Box,
@@ -8,6 +11,8 @@ import {
   FilledInput,
   FormControl,
   InputLabel,
+  Menu,
+  MenuItem,
   Paper,
   Stack,
   ToggleButton,
@@ -132,6 +137,7 @@ export default function Marketplace() {
   const stickyTop = topBarBottom + stickyGap
 
   const [sort, setSort] = useState<EntrySortKind>('updatedAt')
+  const [orderByAnchor, setOrderByAnchor] = useState<null | HTMLElement>(null)
 
   const entrySearchFilters = {
     roles: selectedRoles,
@@ -284,6 +290,11 @@ export default function Marketplace() {
   }, [availableModelKinds, router])
 
   const selectedList = selectedTab === EntryKind.DATA_CARD ? dataCards : models
+
+  const handleOrderByChange = (value: EntrySortKind) => {
+    setSort(value)
+    setOrderByAnchor(null)
+  }
 
   const debounceOnInputChange = useMemo(
     () =>
@@ -520,22 +531,41 @@ export default function Marketplace() {
                 }}
                 data-test='indexPageTabs'
               >
-                <ToggleButtonGroup
-                  aria-label='marketplace entry type'
-                  exclusive
-                  size='small'
-                  value={selectedTab}
-                  color='primary'
-                  sx={{ p: 2 }}
-                  onChange={(_event, value: EntryKindKeys | null) => {
-                    if (value !== null) {
-                      setSelectedTab(value)
-                    }
-                  }}
-                >
-                  <ToggleButton value={EntryKind.MODEL}>Models</ToggleButton>
-                  <ToggleButton value={EntryKind.DATA_CARD}>Data Cards</ToggleButton>
-                </ToggleButtonGroup>
+                <Stack sx={{ justifyContent: 'space-between', alignItems: 'center' }} direction='row'>
+                  <ToggleButtonGroup
+                    aria-label='marketplace entry type'
+                    exclusive
+                    size='small'
+                    value={selectedTab}
+                    color='primary'
+                    sx={{ p: 2 }}
+                    onChange={(_event, value: EntryKindKeys | null) => {
+                      if (value !== null) {
+                        setSelectedTab(value)
+                      }
+                    }}
+                  >
+                    <ToggleButton value={EntryKind.MODEL}>Models</ToggleButton>
+                    <ToggleButton value={EntryKind.DATA_CARD}>Data Cards</ToggleButton>
+                  </ToggleButtonGroup>
+                  <Button
+                    aria-haspopup='menu'
+                    aria-expanded={Boolean(orderByAnchor)}
+                    onClick={(event) => setOrderByAnchor(event.currentTarget)}
+                    startIcon={<Sort sx={{ transform: 'scaleY(-1)' }} color='primary' />}
+                    endIcon={orderByAnchor ? <ExpandLess /> : <ExpandMore />}
+                  >
+                    Order by: {sort === 'updatedAt' ? 'Date updated' : 'Date uploaded'}
+                  </Button>
+                  <Menu anchorEl={orderByAnchor} open={Boolean(orderByAnchor)} onClose={() => setOrderByAnchor(null)}>
+                    <MenuItem selected={sort === 'updatedAt'} onClick={() => handleOrderByChange('updatedAt')}>
+                      Date updated
+                    </MenuItem>
+                    <MenuItem selected={sort === 'createdAt'} onClick={() => handleOrderByChange('createdAt')}>
+                      Date created
+                    </MenuItem>
+                  </Menu>
+                </Stack>
               </Box>
               {/* Announce result changes after filtering or loading more */}
               <Box aria-live='polite' sx={visuallyHidden}>
@@ -554,6 +584,7 @@ export default function Marketplace() {
                     entriesErrorMessage={selectedList.isEntriesError?.info.message}
                     sort={sort}
                     onSortChange={setSort}
+                    hideSortingControls
                     hasMore={selectedList.hasMore}
                     isLoadingMore={selectedList.isLoadingMore}
                     onLoadMore={selectedList.loadMore}
