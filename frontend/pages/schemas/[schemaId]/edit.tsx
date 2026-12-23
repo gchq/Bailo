@@ -1,4 +1,5 @@
 import ArrowBack from '@mui/icons-material/ArrowBack'
+import AutoFixHigh from '@mui/icons-material/AutoFixHigh'
 import Create from '@mui/icons-material/Create'
 import Restore from '@mui/icons-material/Restore'
 import Save from '@mui/icons-material/Save'
@@ -22,7 +23,7 @@ import { type SplitSchemaNoRender } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
 import { getStepsFromSchema } from 'utils/formUtils'
 import { hasSystemRole, PageRequiredRoles } from 'utils/roles'
-import { getSchemaDestructiveChanges } from 'utils/schemaUtils'
+import { generateRandomValue, getSchemaDestructiveChanges } from 'utils/schemaUtils'
 
 export default function EditSchema() {
   const router = useRouter()
@@ -101,6 +102,19 @@ export default function EditSchema() {
     setJsonSchema(schema.jsonSchema as Record<string, unknown>)
     setJsonErrorMessage('')
     setIsPreviewEditMode(false)
+  }
+
+  const handleGenerateRandomInput = () => {
+    setSplitSchema((currentSplitSchema) => {
+      const steps = currentSplitSchema.steps.map((step) => ({
+        ...step,
+        state: generateRandomValue(step.schema, step.schema),
+      }))
+      return {
+        ...currentSplitSchema,
+        steps: steps.map((step) => ({ ...step, steps })),
+      }
+    })
   }
 
   const saveSchema = async () => {
@@ -264,14 +278,24 @@ export default function EditSchema() {
                       Form preview
                     </Typography>
                     {jsonSchema && (
-                      <Button
-                        variant='outlined'
-                        size='small'
-                        startIcon={isPreviewEditMode ? <Visibility /> : <Create />}
-                        onClick={() => setIsPreviewEditMode((isEditMode) => !isEditMode)}
-                      >
-                        {isPreviewEditMode ? 'View preview' : 'Edit preview'}
-                      </Button>
+                      <Stack direction='row' spacing={1}>
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={<AutoFixHigh />}
+                          onClick={handleGenerateRandomInput}
+                        >
+                          Generate random input
+                        </Button>
+                        <Button
+                          variant='outlined'
+                          size='small'
+                          startIcon={isPreviewEditMode ? <Visibility /> : <Create />}
+                          onClick={() => setIsPreviewEditMode((isEditMode) => !isEditMode)}
+                        >
+                          {isPreviewEditMode ? 'View preview' : 'Edit preview'}
+                        </Button>
+                      </Stack>
                     )}
                   </Stack>
                   {jsonErrorMessage ? (
