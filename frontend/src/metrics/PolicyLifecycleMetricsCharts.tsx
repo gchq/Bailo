@@ -103,7 +103,6 @@ export default function PolicyLifecycleMetricsCharts({
       <>
         <Button
           id='menu-button'
-          aria-label='filter-menu-button'
           onClick={handleClick}
           sx={{ width: 'fit-content' }}
           variant='outlined'

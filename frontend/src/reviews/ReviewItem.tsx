@@ -1,4 +1,4 @@
-import { Box, ListItem, ListItemButton, Stack, Typography } from '@mui/material'
+import { Box, ListItemButton, Stack, Typography } from '@mui/material'
 import { useRouter } from 'next/router'
 import { useCallback, useMemo } from 'react'
 import ReviewStatus from 'src/entry/model/reviews/ReviewStatus'
@@ -81,14 +81,10 @@ export default function ReviewItem({ review, status }: ReviewItemProps) {
 
   return (
     <>
-      <ListItem disablePadding>
-        {!isArchivedLifecycleReview && (
-          <ListItemButton onClick={handleListItemClick} aria-label={`Review model ${review.model} ${review.semver}`}>
-            {listItemContent}
-          </ListItemButton>
-        )}
+      <Box sx={{ width: '100%' }}>
+        {!isArchivedLifecycleReview && <ListItemButton onClick={handleListItemClick}>{listItemContent}</ListItemButton>}
         {isArchivedLifecycleReview && <Box sx={{ py: 1, px: 2 }}>{listItemContent}</Box>}
-      </ListItem>
+      </Box>
     </>
   )
 }
