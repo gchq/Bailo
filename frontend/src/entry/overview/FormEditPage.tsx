@@ -2,7 +2,6 @@ import EditIcon from '@mui/icons-material/Edit'
 import ExpandLess from '@mui/icons-material/ExpandLess'
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import HistoryIcon from '@mui/icons-material/History'
-import Info from '@mui/icons-material/Info'
 import MenuIcon from '@mui/icons-material/Menu'
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
 import {
@@ -11,7 +10,6 @@ import {
   Divider,
   FormControlLabel,
   FormGroup,
-  IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
@@ -41,7 +39,7 @@ import SaveAndCancelButtons from 'src/entry/overview/SaveAndCancelFormButtons'
 import JsonSchemaForm from 'src/Form/JsonSchemaForm'
 import useNotification from 'src/hooks/useNotification'
 import MessageAlert from 'src/MessageAlert'
-import InformationDialog from 'src/schemas/InformationDialog'
+import SchemaInformationButton from 'src/schemas/SchemaInformationButton'
 import { getDisplayFormStats, saveDisplayFormStats } from 'src/storage/userPreferences'
 import { type KeyedMutator } from 'swr'
 import {
@@ -84,7 +82,6 @@ export default function FormEditPage({ entry, mutateEntry }: FormEditPageProps) 
   const [migrationListDialogOpen, setMigrationListDialogOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null)
-  const [schemaInformationOpen, setSchemaInformationOpen] = useState(false)
 
   // For displaying the stats around model information completion
   const [calculateStats, setCalculateStats] = useState(0)
@@ -306,14 +303,7 @@ export default function FormEditPage({ entry, mutateEntry }: FormEditPageProps) 
                     </Typography>
                     <Stack direction='row' sx={{ alignItems: 'center' }}>
                       <Typography variant='caption'>{schema.name}</Typography>
-                      <IconButton onClick={() => setSchemaInformationOpen(true)}>
-                        <Info color='primary' fontSize='small' />
-                      </IconButton>
-                      <InformationDialog
-                        open={schemaInformationOpen}
-                        schema={schema}
-                        onClose={() => setSchemaInformationOpen(false)}
-                      />
+                      <SchemaInformationButton schema={schema} />
                     </Stack>
                   </Stack>
                 )}

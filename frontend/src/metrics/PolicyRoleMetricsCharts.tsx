@@ -59,7 +59,6 @@ export default function PolicyRoleMetricsCharts({ data, entryRoles }: PolicyMetr
       <Stack direction='row' spacing={1}>
         <Button
           id='menu-button'
-          aria-label='filter-menu-button'
           onClick={handleClick}
           sx={{ width: 'fit-content' }}
           variant='outlined'

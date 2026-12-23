@@ -131,7 +131,11 @@ export default function ReviewRoleFormContainer<
             </LabelledInput>
             <FormControl size='small'>
               <LabelledInput fullWidth label='System Role' htmlFor='role-system-input'>
-                <Select value={draftFormData.systemRole} onChange={(e) => handleChange('systemRole', e.target.value)}>
+                <Select
+                  value={draftFormData.systemRole}
+                  onChange={(e) => handleChange('systemRole', e.target.value)}
+                  aria-label='System Role'
+                >
                   <MenuItem value=''>
                     <em>None</em>
                   </MenuItem>

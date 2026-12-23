@@ -255,7 +255,7 @@ export default function NewSchema() {
                   size='small'
                   required
                   value={schemaKind}
-                  inputProps={{ 'aria-labelledby': 'schema-type-label' }}
+                  labelId='schema-type-label'
                   onChange={(e) => setSchemaKind(e.target.value as SchemaKindKeys)}
                 >
                   {schemaTypeOptions}
@@ -265,7 +265,13 @@ export default function NewSchema() {
               {schemaKind === SchemaKind.DEPLOYMENT_ASSESSMENT && (
                 <MessageAlert message='Please note: mandatory Deployment Assessment questions will be automatically added to those in your uploaded schema. These are: the list of models and the Deployment Risk Owner.' />
               )}
-              <Button variant='outlined' component='label' aria-label='Schema JSON file upload button'>
+              <Button
+                variant='outlined'
+                component='label'
+                role={undefined}
+                tabIndex={-1}
+                sx={{ '&:focus-within': { outline: 2, outlineStyle: 'solid', outlineOffset: 2 } }}
+              >
                 {fileName !== '' ? fileName : 'Select schema'}
                 <VisuallyHiddenInput type='file' onChange={handleUploadChange} />
               </Button>

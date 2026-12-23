@@ -124,13 +124,7 @@ export default function AuthenticationTab() {
         >
           Personal access tokens
         </Typography>
-        <Button
-          aria-label='add personal authentication token button'
-          variant='outlined'
-          loading={isLoading}
-          onClick={handleAddToken}
-          startIcon={<Add />}
-        >
+        <Button variant='outlined' loading={isLoading} onClick={handleAddToken} startIcon={<Add />}>
           Add token
         </Button>
       </Stack>

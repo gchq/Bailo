@@ -122,7 +122,6 @@ export default function SchemaMigrationSelector() {
                 sx={{ width: 'fit-content', pb: 2 }}
                 startIcon={<ArrowBack />}
                 onClick={handleReturnToSelection}
-                aria-label={'Return to schema select button'}
               >
                 Back to schema selection
               </Button>
@@ -153,12 +152,7 @@ export default function SchemaMigrationSelector() {
             >
               <Box sx={{ textAlign: 'left', width: '100%' }}>
                 <Link href={`/admin?section=migration`}>
-                  <Button
-                    size='small'
-                    sx={{ width: 'fit-content', pb: 2 }}
-                    startIcon={<ArrowBack />}
-                    aria-label={'Back to schema migrations list select button'}
-                  >
+                  <Button size='small' sx={{ width: 'fit-content', pb: 2 }} startIcon={<ArrowBack />}>
                     Back to schema migrations list
                   </Button>
                 </Link>
@@ -205,7 +199,6 @@ export default function SchemaMigrationSelector() {
                   sx={{ width: 'max-content' }}
                   onClick={beginMigration}
                   disabled={!sourceSchema || !targetSchema}
-                  aria-label={'Begin schema migration button'}
                 >
                   Begin migration
                 </Button>

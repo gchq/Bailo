@@ -197,9 +197,7 @@ export default function Metrics({ onChange, value, label, id, registry, required
       {compare.editMode && (
         <Stack spacing={2} sx={{ width: 'fit-content' }}>
           <Stack spacing={2}>{metricItems}</Stack>
-          <Button onClick={handleAddItem} aria-label='add metric button'>
-            Add item
-          </Button>
+          <Button onClick={handleAddItem}>Add item</Button>
         </Stack>
       )}
       {!compare.editMode && (

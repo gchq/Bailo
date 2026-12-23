@@ -84,6 +84,7 @@ export default function MetricsHeader({
                 {selectedMetric && (
                   <>
                     <Select
+                      aria-label='Metric type'
                       sx={{ maxWidth: '300px' }}
                       value={selectedMetric}
                       onChange={handleMetricSelectOnChange}
@@ -109,6 +110,7 @@ export default function MetricsHeader({
                   </>
                 )}
                 <Select
+                  aria-label='Organisation'
                   sx={{ maxWidth: '300px' }}
                   value={selectedOrganisation}
                   onChange={handleOrganisationSelectOnChange}

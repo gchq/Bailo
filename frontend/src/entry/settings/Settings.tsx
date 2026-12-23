@@ -4,9 +4,10 @@ import FileCopy from '@mui/icons-material/FileCopy'
 import ImportExport from '@mui/icons-material/ImportExport'
 import Key from '@mui/icons-material/Key'
 import ManageAccounts from '@mui/icons-material/ManageAccounts'
-import { Container, Divider, List, Stack, Typography } from '@mui/material'
+import { Container, Divider, List, Stack } from '@mui/material'
 import { useRouter } from 'next/router'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect } from 'react'
+import ListSectionHeading from 'src/common/ListSectionHeading'
 import SimpleListItemButton from 'src/common/SimpleListItemButton'
 import UiConfigContext from 'src/contexts/uiConfigContext'
 import ExportSettings from 'src/entry/model/mirroredModels/ExportSettings'
@@ -77,12 +78,10 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
 
   const uiConfig = useContext(UiConfigContext)
 
-  const [selectedCategory, setSelectedCategory] = useState<SettingsCategoryKeys>(
-    isSettingsCategory(category, entry) ? category : SettingsCategory.DETAILS,
-  )
+  const selectedCategory = isSettingsCategory(category, entry) ? category : SettingsCategory.DETAILS
 
   useEffect(() => {
-    if (!isSettingsCategory(category, entry)) {
+    if (router.isReady && !isSettingsCategory(category, entry)) {
       router.replace({
         query: { ...router.query, category: SettingsCategory.DETAILS },
       })
@@ -90,7 +89,6 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
   }, [category, entry, router])
 
   const handleListItemClick = (category: SettingsCategoryKeys) => {
-    setSelectedCategory(category)
     router.replace({
       query: { ...router.query, category },
     })
@@ -104,7 +102,7 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
         divider={<Divider orientation='vertical' flexItem />}
       >
         <List sx={{ width: '280px' }}>
-          <Typography variant='caption'>General</Typography>
+          <ListSectionHeading text='General' />
           <SimpleListItemButton
             selected={selectedCategory === SettingsCategory.DETAILS}
             onClick={() => handleListItemClick(SettingsCategory.DETAILS)}
@@ -123,8 +121,7 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
           </SimpleListItemButton>
           {entry.kind === EntryKind.MODEL && (
             <>
-              <Divider sx={{ mb: 2, mt: 1 }} />
-              <Typography variant='caption'>Sharing and requests</Typography>
+              <ListSectionHeading text='Sharing and requests' divider />
               <SimpleListItemButton
                 selected={selectedCategory === SettingsCategory.ACCESS_REQUESTS}
                 onClick={() => handleListItemClick(SettingsCategory.ACCESS_REQUESTS)}
@@ -154,8 +151,7 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
               )}
             </>
           )}
-          <Divider sx={{ mb: 2, mt: 1 }} />
-          <Typography variant='caption'>Other</Typography>
+          <ListSectionHeading text='Other' divider />
           <SimpleListItemButton
             selected={selectedCategory === SettingsCategory.DELETION}
             onClick={() => handleListItemClick(SettingsCategory.DELETION)}

@@ -1,5 +1,6 @@
 import SentimentVeryDissatisfied from '@mui/icons-material/SentimentVeryDissatisfied'
 import { Box, Button, Stack, Typography } from '@mui/material'
+import Title from 'src/common/Title'
 import Link from 'src/Link'
 
 export default function NotFound() {
@@ -11,6 +12,7 @@ export default function NotFound() {
         height: '100vh',
       }}
     >
+      <Title text='Page not found' />
       <Box sx={{ m: 5, p: 2, width: 'fit-content' }}>
         <Stack
           spacing={2}

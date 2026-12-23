@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { CreateBucketCommand, GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -24,15 +26,15 @@ export default defineConfig({
         runShellCommand(command: string) {
           return execSync(command, { cwd: config.projectRoot, encoding: 'utf8' })
         },
+        listDocsRoutes() {
+          return readdirSync(join(config.projectRoot, 'pages/docs'), { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.mdx'))
+            .map((file) => `/docs/${file.replace(/(\/?index)?\.mdx$/, '')}`.replace(/\/$/, ''))
+            .sort()
+        },
         log(message) {
           // eslint-disable-next-line no-console
           console.log(message)
-
-          return null
-        },
-        table(message) {
-          // eslint-disable-next-line no-console
-          console.table(message)
 
           return null
         },

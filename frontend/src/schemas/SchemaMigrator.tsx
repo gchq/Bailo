@@ -271,7 +271,7 @@ export default function SchemaMigrator({
                   defaultValue={MigrationKind.MOVE}
                   size='small'
                   sx={{ width: '100%' }}
-                  inputProps={{ 'aria-labelledby': 'schema-action-type' }}
+                  labelId='schema-action-type'
                   value={questionMigrationKind}
                   onChange={handleMigrationKindOnChange}
                 >

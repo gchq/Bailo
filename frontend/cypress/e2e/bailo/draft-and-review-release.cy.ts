@@ -1,3 +1,5 @@
+import createModel from '../../utils/createModel.cy'
+
 let modelUuidForRelease = ''
 const modelNameForRelease = 'Test Model'
 const releaseVersion = '1.0.0'
@@ -5,26 +7,11 @@ const releaseVersion = '1.0.0'
 describe('Create and review a model release', () => {
   before(() => {
     cy.log('Upload new model and set schema via API')
-    cy.request('POST', 'http://localhost:8080/api/v2/models', {
+    createModel({
       name: modelNameForRelease,
-      kind: 'model',
-      description: 'This is a test',
-      visibility: 'public',
-    }).then((response) => {
-      expect(response.status).to.eq(200)
-      expect(response.body.model).to.have.property('name', modelNameForRelease)
-      modelUuidForRelease = response.body.model.id
-      cy.request('POST', `/api/v2/model/${modelUuidForRelease}/setup/from-schema`, {
-        schemaId: 'minimal-general-v10',
-      }).then((response) => {
-        expect(response.status).to.eq(200)
-        expect(response.body.card).to.have.property('modelId', modelUuidForRelease)
-        cy.request('patch', `/api/v2/model/${modelUuidForRelease}`, {
-          collaborators: [{ entity: 'user:user', roles: ['owner', 'mtr', 'msro'] }],
-        }).then((response) => {
-          expect(response.status).to.eq(200)
-        })
-      })
+      collaborators: [{ entity: 'user:user', roles: ['owner', 'mtr', 'msro'] }],
+    }).then((modelId) => {
+      modelUuidForRelease = modelId
     })
   })
 

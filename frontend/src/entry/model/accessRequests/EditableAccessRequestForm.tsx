@@ -1,7 +1,6 @@
 import Close from '@mui/icons-material/Close'
-import Info from '@mui/icons-material/Info'
 import Save from '@mui/icons-material/Save'
-import { Box, Button, IconButton, Stack, Typography } from '@mui/material'
+import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   deleteAccessRequest,
   patchAccessRequest,
@@ -18,7 +17,7 @@ import UnsavedChangesContext from 'src/contexts/unsavedChangesContext'
 import EditableFormHeading from 'src/Form/EditableFormHeading'
 import JsonSchemaForm from 'src/Form/JsonSchemaForm'
 import MessageAlert from 'src/MessageAlert'
-import InformationDialog from 'src/schemas/InformationDialog'
+import SchemaInformationButton from 'src/schemas/SchemaInformationButton'
 import { type AccessRequestInterface, Decision, type DecisionKeys, type SplitSchemaNoRender } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
 import { getStepsData, getStepsFromSchema, validateForm } from 'utils/formUtils'
@@ -45,7 +44,6 @@ export default function EditableAccessRequestForm({
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [revokeApprovalOpen, setRevokeApprovalOpen] = useState(false)
   const [deleteErrorMessage, setDeleteErrorMessage] = useState('')
-  const [schemaInformationOpen, setSchemaInformationOpen] = useState(false)
 
   const { schema, isSchemaLoading, isSchemaError } = useGetSchema(accessRequest.schemaId)
   const { isAccessRequestError, mutateAccessRequest } = useGetAccessRequest(accessRequest.modelId, accessRequest.id)
@@ -181,14 +179,7 @@ export default function EditableAccessRequestForm({
                   }}
                 >
                   <Typography>{schema?.name}</Typography>
-                  <IconButton onClick={() => setSchemaInformationOpen(true)}>
-                    <Info color='primary' fontSize='small' />
-                  </IconButton>
-                  <InformationDialog
-                    open={schemaInformationOpen}
-                    schema={schema}
-                    onClose={() => setSchemaInformationOpen(false)}
-                  />
+                  <SchemaInformationButton schema={schema} />
                 </Stack>
               </div>
             )
