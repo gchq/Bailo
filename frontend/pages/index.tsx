@@ -10,8 +10,8 @@ import {
   InputLabel,
   Paper,
   Stack,
-  Tab,
-  Tabs,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import { grey } from '@mui/material/colors'
@@ -520,20 +520,22 @@ export default function Marketplace() {
                 }}
                 data-test='indexPageTabs'
               >
-                <Tabs
+                <ToggleButtonGroup
+                  aria-label='marketplace entry type'
+                  exclusive
+                  size='small'
                   value={selectedTab}
-                  indicatorColor='secondary'
-                  allowScrollButtonsMobile
-                  scrollButtons='auto'
-                  variant='scrollable'
+                  color='primary'
+                  sx={{ p: 2 }}
+                  onChange={(_event, value: EntryKindKeys | null) => {
+                    if (value !== null) {
+                      setSelectedTab(value)
+                    }
+                  }}
                 >
-                  <Tab label='Models' value={EntryKind.MODEL} onClick={() => setSelectedTab(EntryKind.MODEL)} />
-                  <Tab
-                    label='Data Cards'
-                    value={EntryKind.DATA_CARD}
-                    onClick={() => setSelectedTab(EntryKind.DATA_CARD)}
-                  />
-                </Tabs>
+                  <ToggleButton value={EntryKind.MODEL}>Models</ToggleButton>
+                  <ToggleButton value={EntryKind.DATA_CARD}>Data Cards</ToggleButton>
+                </ToggleButtonGroup>
               </Box>
               {/* Announce result changes after filtering or loading more */}
               <Box aria-live='polite' sx={visuallyHidden}>
