@@ -11,7 +11,7 @@ import { EntryKind, type PeerConfigStatus } from 'types/types'
 import { getEntryUrl } from 'utils/peerUtils'
 import { entryKindForRedirect } from 'utils/routerUtils'
 
-interface EntryListRowProps {
+interface EntryListItemProps {
   selectedChips: string[]
   onSelectedChipsChange: (chips: string[]) => void
   selectedOrganisations: string[]
@@ -30,7 +30,7 @@ interface EntryListRowProps {
 
 const descriptionTextLimit = 170
 
-export default function EntryListRow({
+export default function EntryListItem({
   selectedChips,
   onSelectedChipsChange,
   selectedOrganisations,
@@ -45,10 +45,12 @@ export default function EntryListRow({
   displayState = true,
   displayPeers = true,
   peers,
-}: EntryListRowProps) {
+}: EntryListItemProps) {
   const theme = useTheme()
   const [expanded, setExpanded] = useState(false)
   const isSmOrLarger = useMediaQuery(theme.breakpoints.up('sm'))
+
+  const organisationAvailable = displayOrganisation && entry.organisation
 
   const label = useMemo(() => {
     switch (entry.kind) {
@@ -80,7 +82,7 @@ export default function EntryListRow({
       sx={{
         justifyContent: 'flex-start',
         alignItems: 'center',
-        px: 1,
+        px: 2,
         py: 1,
         margin: 'auto',
         ...style,
@@ -92,7 +94,7 @@ export default function EntryListRow({
         spacing={0.5}
       >
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: 'center' }} spacing={0.5}>
-          {displayOrganisation && entry.organisation && (
+          {organisationAvailable && (
             <ChipSelector
               chipTooltipTitle={'Filter by organisation'}
               options={[entry.organisation]}
@@ -107,7 +109,7 @@ export default function EntryListRow({
               style={{ padding: 1 }}
             />
           )}
-          {displayOrganisation && entry.organisation && isSmOrLarger && <Typography>/</Typography>}
+          {organisationAvailable && isSmOrLarger && <Typography>/</Typography>}
           <Link
             sx={{ textDecoration: 'none', overflow: 'hidden' }}
             href={href}

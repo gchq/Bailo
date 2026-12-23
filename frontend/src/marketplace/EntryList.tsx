@@ -4,7 +4,7 @@ import { type EntrySearchResult, type EntrySortKind } from 'actions/entry'
 import { useLayoutEffect, useState } from 'react'
 import EmptyBlob from 'src/common/EmptyBlob'
 import Paginate from 'src/common/Paginate'
-import EntryListRow from 'src/marketplace/EntryListRow'
+import EntryListItem from 'src/marketplace/EntryListItem'
 import MessageAlert from 'src/MessageAlert'
 import { type PeerConfigStatus } from 'types/types'
 
@@ -69,7 +69,7 @@ export default function EntryList({
   }
 
   const Row = ({ data }) => (
-    <EntryListRow
+    <EntryListItem
       selectedChips={selectedChips}
       onSelectedChipsChange={onSelectedChipsChange}
       selectedOrganisations={selectedOrganisations}
