@@ -1,7 +1,7 @@
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import { Accordion, AccordionDetails, AccordionSummary, Stack, Tooltip } from '@mui/material'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
+import Chip, { type ChipOwnProps } from '@mui/material/Chip'
 import Typography from '@mui/material/Typography'
 import { type CSSProperties, type ReactElement, useState } from 'react'
 
@@ -30,7 +30,7 @@ type ChipSelectorProps = {
   style?: CSSProperties
   options: string[]
   unreachableOptions?: string[]
-  labelTextVariant?: 'h6' | 'body1'
+  chipColour?: ChipOwnProps['color']
 } & PartialChipSelectorProps
 
 export default function ChipSelector({
@@ -49,7 +49,7 @@ export default function ChipSelector({
   variant = 'filled',
   icon = <></>,
   style = {},
-  labelTextVariant = 'h6',
+  chipColour = 'default',
 }: ChipSelectorProps): ReactElement {
   const [expanded, setExpanded] = useState(false)
 
@@ -83,6 +83,7 @@ export default function ChipSelector({
       variant={variant}
       icon={icon}
       style={style}
+      chipColour={chipColour}
       disabled={unreachableOptions && unreachableOptions.includes(option)}
     />
   ))
@@ -98,7 +99,7 @@ export default function ChipSelector({
               alignItems: 'center',
             }}
           >
-            <Typography component='h2' variant={labelTextVariant} sx={{ px: 1, fontWeight: 'bold' }}>
+            <Typography component='h2' variant='h6' sx={{ px: 1, fontWeight: 'bold' }}>
               {`${label}`}
             </Typography>
             <Typography variant='caption'>{subheading ? subheading : ''}</Typography>
@@ -132,7 +133,7 @@ export default function ChipSelector({
       {label && (
         <Typography
           component='h2'
-          variant={labelTextVariant}
+          variant='h6'
           sx={{
             alignContent: 'center',
             height: '56px',
@@ -160,6 +161,7 @@ type ChipItemProps = {
   variant?: 'filled' | 'outlined'
   icon?: ReactElement
   style?: CSSProperties
+  chipColour?: ChipOwnProps['color']
   disabled?: boolean
 }
 
@@ -173,13 +175,14 @@ function ChipItem({
   variant = 'filled',
   icon = <></>,
   style = {},
+  chipColour = 'secondary',
   disabled = false,
 }: ChipItemProps) {
   return (
     <Tooltip title={chipTooltipTitle}>
       <span>
         <Chip
-          color={activeChip ? 'secondary' : 'default'}
+          color={activeChip ? 'secondary' : chipColour}
           size={size}
           key={chip}
           sx={{ mx: 0.5, my: 0.5, ...style }}

@@ -109,6 +109,7 @@ export default function EntryListItem({
               ariaLabel='add tag to search filter'
               icon={<CorporateFare />}
               style={{ padding: 1 }}
+              chipColour='primary'
             />
           )}
           {organisationAvailable && isSmOrLarger && <Typography>/</Typography>}
@@ -188,7 +189,7 @@ export default function EntryListItem({
         sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 'auto', minWidth: 0 }}
         spacing={2}
       >
-        <Stack direction='row' sx={{ minWidth: 0, overflow: 'hidden' }}>
+        <Stack direction='row' sx={{ minWidth: 0, width: 0, flex: '1 1 0', overflow: 'hidden' }}>
           {entry.tags.length > 0 && (
             <ChipSelector
               chipTooltipTitle={'Filter by tag'}
