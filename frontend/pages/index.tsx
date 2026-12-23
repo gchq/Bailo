@@ -1,9 +1,5 @@
-import ExpandMore from '@mui/icons-material/ExpandMore'
 import RestartAlt from '@mui/icons-material/RestartAlt'
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Autocomplete,
   Box,
   Button,
@@ -28,16 +24,7 @@ import { useListEntities } from 'actions/user'
 import _ from 'lodash'
 import { debounce } from 'lodash-es'
 import { useRouter } from 'next/router'
-import React, {
-  type ChangeEvent,
-  type SyntheticEvent,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
-import ChipSelector from 'src/common/ChipSelector'
+import { type ChangeEvent, type SyntheticEvent, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import HelpDialog from 'src/common/HelpDialog'
 import LimitedTextField from 'src/common/LimitedTextField'
 import Loading from 'src/common/Loading'
@@ -48,6 +35,7 @@ import ErrorWrapper from 'src/errors/ErrorWrapper'
 import MultipleErrorWrapper from 'src/errors/MultipleErrorWrapper'
 import useDebounce from 'src/hooks/useDebounce'
 import EntryList from 'src/marketplace/EntryList'
+import MarketplaceFilterAutocomplete from 'src/marketplace/MarketplaceFilterAutocomplete'
 import { type EntityObject, EntryKind, type EntryKindKeys } from 'types/types'
 import { fromEntity, toEntity } from 'utils/entityUtils'
 import { TEXT_INPUT_MAX_LENGTH } from 'utils/inputLimits'
@@ -408,148 +396,98 @@ export default function Marketplace() {
                 >
                   {uiConfig.modelDetails.organisations.length > 0 && (
                     <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
-                      <ChipSelector
+                      <MarketplaceFilterAutocomplete
                         label='Organisations'
-                        chipTooltipTitle={'Filter by organisation'}
                         options={uiConfig.modelDetails.organisations}
-                        expandThreshold={10}
-                        multiple
-                        selectedChips={selectedOrganisations}
+                        value={selectedOrganisations}
                         onChange={handleOrganisationsOnChange}
-                        size='small'
                         ariaLabel='add organisation to search filter'
-                        accordion
-                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
                   {uiConfig.modelDetails.states.length > 0 && (
                     <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
-                      <ChipSelector
+                      <MarketplaceFilterAutocomplete
                         label='States'
-                        chipTooltipTitle={'Filter by state'}
                         options={uiConfig.modelDetails.states}
-                        expandThreshold={10}
-                        multiple
-                        selectedChips={selectedStates}
+                        value={selectedStates}
                         onChange={handleStatesOnChange}
-                        size='small'
                         ariaLabel='add state to search filter'
-                        accordion
-                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
                   {federationEnabled && peers && Array.from(peers.keys()).length > 0 && (
                     <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
-                      <ChipSelector
+                      <MarketplaceFilterAutocomplete
                         label='External repositories'
-                        chipTooltipTitle={'Include external repositories'}
                         options={Array.from(peers.keys())}
                         unreachableOptions={unreachablePeerList}
-                        expandThreshold={10}
-                        multiple
-                        selectedChips={selectedPeers}
+                        value={selectedPeers}
                         onChange={handlePeersOnChange}
-                        size='small'
                         ariaLabel='add external repository to search filter'
-                        accordion
-                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
                   <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
-                    <ChipSelector
-                      label='Popular tags'
-                      subheading='(top 10)'
-                      chipTooltipTitle={'Filter by frequently used tags'}
+                    <MarketplaceFilterAutocomplete
+                      label='Popular tags (top 10)'
                       options={tags}
-                      expandThreshold={10}
-                      multiple
-                      selectedChips={selectedTags}
+                      value={selectedTags}
                       onChange={handlePopularTagsOnChange}
-                      size='small'
                       ariaLabel='add tag to search filter'
-                      accordion
-                      labelTextVariant='body1'
                     />
                   </Box>
                   {selectedTab !== EntryKind.DATA_CARD && availableModelKinds.length > 1 && (
                     <Box sx={{ flex: '1 1 240px', height: 'stretch', minWidth: { xs: '100%', sm: 240 } }}>
-                      <ChipSelector
+                      <MarketplaceFilterAutocomplete
                         label='Model kinds'
-                        chipTooltipTitle={'Filter by model kinds'}
                         options={modelKindOptions}
-                        expandThreshold={10}
-                        multiple
-                        selectedChips={
+                        value={
                           selectedKinds.length === availableModelKinds.length
                             ? [ALL_KINDS, ...selectedKinds.map(toTitleCase)]
                             : selectedKinds.map(toTitleCase)
                         }
                         onChange={handleModelKindsOnChange}
-                        size='small'
                         ariaLabel='add model kind to search filter'
-                        accordion
-                        labelTextVariant='body1'
                       />
                     </Box>
                   )}
-                  <Accordion
-                    disableGutters
-                    sx={{
-                      flex: '1 1 240px',
-                      height: 'stretch',
-                      minWidth: { xs: '100%', sm: 240 },
-                      backgroundColor: 'transparent',
-                      '&::before': { display: 'none' },
-                    }}
-                  >
-                    <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0 }}>
-                      <Typography component='h2' sx={{ px: 1, fontWeight: 'bold' }}>
-                        Users and groups
-                      </Typography>
-                    </AccordionSummary>
-                    <AccordionDetails sx={{ p: 0, pb: 1 }}>
-                      <Autocomplete
-                        multiple
-                        size='small'
-                        noOptionsText='No entries found'
-                        onInputChange={debounceOnInputChange}
-                        value={updatedUsers}
-                        groupBy={(option) => option.kind.toUpperCase()}
-                        getOptionLabel={(option) => option.id}
-                        isOptionEqualToValue={(option, value) => option.id === value.id}
-                        onChange={(_event, newValue) => {
-                          handleUserChange(newValue)
-                        }}
-                        options={users}
-                        filterOptions={(options) =>
-                          options.filter((option) => !updatedUsers.find((user) => _.isEqual(user, option)))
-                        }
-                        loading={isUsersLoading && userListQuery.length >= 3}
-                        renderInput={(params) => (
-                          <LimitedTextField
-                            {...params}
-                            autoFocus
-                            label={'Search for user or group'}
-                            slotProps={{ ...params.slotProps }}
-                          />
-                        )}
-                      />
-                    </AccordionDetails>
-                  </Accordion>
                   <Box sx={{ flex: '1 1 240px', minWidth: { xs: '100%', sm: 240 } }}>
-                    <ChipSelector
-                      label='My roles'
+                    <Autocomplete
                       multiple
+                      sx={{ maxWidth: '350px' }}
+                      size='small'
+                      noOptionsText='No entries found'
+                      onInputChange={debounceOnInputChange}
+                      value={updatedUsers}
+                      groupBy={(option) => option.kind.toUpperCase()}
+                      getOptionLabel={(option) => option.id}
+                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      onChange={(_event, newValue) => {
+                        handleUserChange(newValue)
+                      }}
+                      options={users}
+                      filterOptions={(options) =>
+                        options.filter((option) => !updatedUsers.find((user) => _.isEqual(user, option)))
+                      }
+                      loading={isUsersLoading && userListQuery.length >= 3}
+                      renderInput={(params) => (
+                        <LimitedTextField
+                          {...params}
+                          autoFocus
+                          label={'Search for user or group'}
+                          slotProps={{ ...params.slotProps }}
+                        />
+                      )}
+                    />
+                  </Box>
+                  <Box sx={{ flex: '1 1 240px', minWidth: { xs: '100%', sm: 240 } }}>
+                    <MarketplaceFilterAutocomplete
+                      label='My roles'
                       options={roleOptions.map((role) => role.label)}
                       onChange={handleSelectedRolesOnChange}
-                      selectedChips={roleOptions
-                        .filter((label) => selectedRoles.includes(label.key))
-                        .map((type) => type.label)}
-                      size='small'
-                      labelTextVariant='body1'
+                      value={roleOptions.filter((label) => selectedRoles.includes(label.key)).map((type) => type.label)}
+                      ariaLabel='add role to search filter'
                     />
                   </Box>
                 </Stack>
