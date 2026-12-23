@@ -78,7 +78,6 @@ export default function Settings({ entry, mutateEntry }: SettingsProps) {
 
   const uiConfig = useContext(UiConfigContext)
 
-  // Derived from the query on every render, because Next.js fills `router.query` only after the first render
   const selectedCategory = isSettingsCategory(category, entry) ? category : SettingsCategory.DETAILS
 
   useEffect(() => {

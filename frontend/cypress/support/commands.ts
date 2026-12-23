@@ -35,11 +35,9 @@ function fiberName(fiber?: Fiber) {
 function componentChain(element?: HTMLElement) {
   const fiberKey = element && Object.keys(element).find((key) => key.startsWith('__reactFiber$'))
   let fiber = fiberKey ? (element as unknown as Record<string, Fiber>)[fiberKey] : undefined
-  // Elements written in Bailo source are created by `jsxDEV`. Library elements use `jsx`, `jsxs` or `createElement`.
   while (fiber && !fiber._debugStack?.stack?.split('\n')[1]?.includes('jsxDEV')) {
     fiber = fiber.return
   }
-  // The element as written in Bailo source, then the components that rendered it
   const names: string[] = []
   for (let current = fiber; current && names.length < 3; current = current._debugOwner) {
     names.unshift(fiberName(current))

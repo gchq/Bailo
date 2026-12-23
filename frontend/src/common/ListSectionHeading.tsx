@@ -5,7 +5,6 @@ type ListSectionHeadingProps = {
   divider?: boolean
 }
 
-// Rendered as <li> elements so a parent <List> only has list item children (WCAG 1.3.1)
 export default function ListSectionHeading({ text, divider = false }: ListSectionHeadingProps) {
   return (
     <>

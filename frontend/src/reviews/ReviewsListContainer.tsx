@@ -29,7 +29,6 @@ export default function ReviewsListContainer({ status }: ReviewsListContainerPro
       </SimpleListItemButton>
     ))
 
-  // Derived from the query on every render, because Next.js fills `router.query` only after the first render
   const selectedCategory = isReviewKind(category) ? category : ReviewKind.ACCESS
 
   const handleListItemClick = (category: ReviewKindKeys) => {

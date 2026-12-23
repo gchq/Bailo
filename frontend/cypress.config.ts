@@ -26,7 +26,6 @@ export default defineConfig({
         runShellCommand(command: string) {
           return execSync(command, { cwd: config.projectRoot, encoding: 'utf8' })
         },
-        // Lists every documentation route so the accessibility spec covers new pages automatically
         listDocsRoutes() {
           return readdirSync(join(config.projectRoot, 'pages/docs'), { recursive: true, encoding: 'utf8' })
             .filter((file) => file.endsWith('.mdx'))
