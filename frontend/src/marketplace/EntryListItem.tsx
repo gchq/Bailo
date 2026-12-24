@@ -2,7 +2,7 @@ import CloudQueue from '@mui/icons-material/CloudQueue'
 import CorporateFare from '@mui/icons-material/CorporateFare'
 import LaunchOutlined from '@mui/icons-material/LaunchOutlined'
 import { Box, Button, Chip, Stack, Typography } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { alpha, useTheme } from '@mui/material/styles'
 import { type EntrySearchResult } from 'actions/entry'
 import { type CSSProperties, useMemo, useState } from 'react'
 import ChipSelector from 'src/common/ChipSelector'
@@ -87,6 +87,7 @@ export default function EntryListItem({
         margin: 'auto',
         gap: 0.75,
         ...style,
+        backgroundImage: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.04)}, transparent 45%), linear-gradient(315deg, ${alpha(theme.palette.secondary.main, 0.03)}, transparent 55%)`,
       }}
     >
       <Stack

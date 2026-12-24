@@ -1,6 +1,4 @@
-import ArrowBack from '@mui/icons-material/ArrowBack'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import FileUpload from '@mui/icons-material/FileUpload'
 import FolderCopy from '@mui/icons-material/FolderCopy'
 import Gavel from '@mui/icons-material/Gavel'
 import Lock from '@mui/icons-material/Lock'
@@ -10,7 +8,6 @@ import {
   AccordionDetails,
   AccordionSummary,
   Box,
-  Button,
   Divider,
   FormControlLabel,
   Paper,
@@ -18,15 +15,13 @@ import {
   RadioGroup,
   Stack,
   Switch,
-  Tooltip,
   Typography,
 } from '@mui/material'
 import { postEntry, useGetEntryRoles } from 'actions/entry'
 import { useRouter } from 'next/router'
-import { type SyntheticEvent, useCallback, useContext, useMemo, useState } from 'react'
+import { type SyntheticEvent, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import Loading from 'src/common/Loading'
 import CurrentUserContext from 'src/contexts/currentUserContext'
-import UiConfigContext from 'src/contexts/uiConfigContext'
 import EntryDescriptionInput from 'src/entry/EntryDescriptionInput'
 import EntryNameInput from 'src/entry/EntryNameInput'
 import EntryOrganisationInput from 'src/entry/EntryOrganisationInput'
@@ -46,17 +41,15 @@ import {
   EntryVisibility,
 } from 'types/types'
 import { getErrorMessage } from 'utils/fetcher'
-import { toTitleCase } from 'utils/stringUtils'
 
 type CreateEntryProps = {
   createEntryKind: EntryKindKeys
-  onBackClick: () => void
+  onFormStateChange: (state: { isFormValid: boolean; isSubmitting: boolean }) => void
 }
 
-export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntryProps) {
+export default function CreateEntry({ createEntryKind, onFormStateChange }: CreateEntryProps) {
   const router = useRouter()
 
-  const uiConfig = useContext(UiConfigContext)
   const currentUser = useContext(CurrentUserContext)
 
   const [name, setName] = useState('')
@@ -81,6 +74,10 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
     [name, description, createEntryKind, sourceModelId],
   )
 
+  useEffect(() => {
+    onFormStateChange({ isFormValid: Boolean(isFormValid), isSubmitting: loading })
+  }, [isFormValid, loading, onFormStateChange])
+
   const handleCollaboratorsChange = useCallback((updatedCollaborators: CollaboratorEntry[]) => {
     setCollaborators(updatedCollaborators)
   }, [])
@@ -92,21 +89,6 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
       ? EntryKind.MODEL
       : createEntryKind
   }, [createEntryKind])
-
-  const createEntryKindShortDescription = useMemo(() => {
-    switch (createEntryKind) {
-      case EntryKind.MODEL:
-        return 'A model repository contains all files, history, and information associated with a model.'
-      case EntryKind.MIRRORED_MODEL:
-        return 'A mirrored model contains a read-only copy of a model imported from another Bailo deployment, with local details recorded alongside the imported model card.'
-      case EntryKind.UNTRUSTED_MODEL:
-        return uiConfig.untrustedModel.untrustedModelShortDescription
-      case EntryKind.DATA_CARD:
-        return 'A data card tracks and references training data used to generate models, including storage location and accreditation information.'
-      default:
-        return `Create a new ${EntryKindLabel[createEntryKind]}.`
-    }
-  }, [createEntryKind, uiConfig.untrustedModel.untrustedModelShortDescription])
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -254,26 +236,8 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
 
   return (
     <>
-      <Paper sx={{ p: 4, mb: 4 }}>
-        <Stack spacing={1}>
-          <Button sx={{ width: 'fit-content' }} startIcon={<ArrowBack />} onClick={() => onBackClick()}>
-            Back
-          </Button>
-          <Stack
-            spacing={2}
-            sx={{
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Typography variant='h6' component='h1' color='primary'>
-              {`Create ${toTitleCase(createEntryKind)}`}
-            </Typography>
-            <FileUpload color='primary' fontSize='large' />
-            <Typography>{createEntryKindShortDescription}</Typography>
-          </Stack>
-        </Stack>
-        <Box component='form' sx={{ mt: 4 }} onSubmit={handleSubmit}>
+      <Paper sx={{ p: 2, mb: 1 }}>
+        <Box component='form' id='create-entry-form' onSubmit={handleSubmit}>
           <Stack divider={<Divider orientation='vertical' flexItem />} spacing={2}>
             <>
               <Typography component='h2' variant='h6'>
@@ -402,23 +366,7 @@ export default function CreateEntry({ createEntryKind, onBackClick }: CreateEntr
                 </Stack>
               </AccordionDetails>
             </Accordion>
-            <Box sx={{ textAlign: 'right' }}>
-              <Tooltip title={!isFormValid ? 'Please make sure all required fields are filled out' : ''}>
-                <span>
-                  <Button
-                    variant='contained'
-                    disabled={!isFormValid}
-                    type='submit'
-                    data-test='createEntryButton'
-                    loading={loading}
-                    startIcon={<FileUpload />}
-                  >
-                    {`Create ${EntryKindLabel[createEntryKind]}`}
-                  </Button>
-                </span>
-              </Tooltip>
-              <MessageAlert message={errorMessage} severity='error' />
-            </Box>
+            <MessageAlert message={errorMessage} severity='error' />
           </Stack>
         </Box>
       </Paper>

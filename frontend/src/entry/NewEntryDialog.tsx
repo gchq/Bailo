@@ -1,11 +1,24 @@
-import { Card, Dialog, DialogContent, Divider, Paper, Stack, Typography } from '@mui/material'
-import { useContext, useMemo, useState } from 'react'
+import FileUpload from '@mui/icons-material/FileUpload'
+import {
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  Paper,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material'
+import { useCallback, useContext, useMemo, useState } from 'react'
 import { Transition } from 'src/common/Transition'
 import CurrentUserContext from 'src/contexts/currentUserContext'
 import UiConfigContext from 'src/contexts/uiConfigContext'
 import CreateEntry from 'src/entry/CreateEntry'
 import EntryCard from 'src/entry/EntryCard'
-import { EntryKind, type EntryKindKeys, Roles } from 'types/types'
+import { EntryKind, type EntryKindKeys, EntryKindLabel, Roles } from 'types/types'
 import { isAuthorisedToCreateUntrustedModel } from 'utils/roles'
 
 interface NewEntryDialogProps {
@@ -17,6 +30,8 @@ export default function NewEntryDialog({ open, onClose }: NewEntryDialogProps) {
   const currentUser = useContext(CurrentUserContext)
   const isAuthorised = isAuthorisedToCreateUntrustedModel(currentUser, Roles.UntrustedModel)
   const [createEntryKind, setCreateEntryKind] = useState<EntryKindKeys | undefined>()
+  const [isFormValid, setIsFormValid] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const uiConfig = useContext(UiConfigContext)
 
   const modelProps = useMemo(
@@ -62,45 +77,85 @@ export default function NewEntryDialog({ open, onClose }: NewEntryDialogProps) {
     },
   ]
 
-  if (createEntryKind) {
-    return <CreateEntry createEntryKind={createEntryKind} onBackClick={() => setCreateEntryKind(undefined)} />
+  const handleClose = () => {
+    setCreateEntryKind(undefined)
+    setIsFormValid(false)
+    setIsSubmitting(false)
+    onClose()
   }
+
+  const handleFormStateChange = useCallback(
+    ({ isFormValid: valid, isSubmitting: submitting }: { isFormValid: boolean; isSubmitting: boolean }) => {
+      setIsFormValid(valid)
+      setIsSubmitting(submitting)
+    },
+    [],
+  )
 
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       fullWidth
       maxWidth='md'
       aria-labelledby='create-entry-dialog-title'
       slots={{ transition: Transition }}
     >
+      {createEntryKind && (
+        <DialogTitle
+          color='primary'
+          id='create-entry-dialog-title'
+        >{`Create ${EntryKindLabel[createEntryKind]}`}</DialogTitle>
+      )}
       <DialogContent>
-        <Paper sx={{ p: 1, mb: 1 }}>
-          <Stack spacing={4}>
-            <Card sx={{ p: 1 }}>
-              <Typography variant='h6' color='primary' sx={{ fontWeight: 'bold', mb: 2 }}>
-                Models
-              </Typography>
-              <Stack spacing={2} divider={<Divider flexItem />}>
-                {modelProps.map((entryCardProp) => (
-                  <EntryCard key={entryCardProp.title} {...entryCardProp} />
-                ))}
-              </Stack>
-            </Card>
-            <Card sx={{ p: 2 }}>
-              <Typography variant='h6' color='primary' sx={{ fontWeight: 'bold', mb: 2 }}>
-                Other
-              </Typography>
-              <Stack spacing={2} divider={<Divider flexItem />}>
-                {otherEntryProps.map((entryCardProp) => (
-                  <EntryCard key={entryCardProp.title} {...entryCardProp} />
-                ))}
-              </Stack>
-            </Card>
-          </Stack>
-        </Paper>
+        {createEntryKind ? (
+          <CreateEntry createEntryKind={createEntryKind} onFormStateChange={handleFormStateChange} />
+        ) : (
+          <Paper sx={{ p: 1, mb: 1 }}>
+            <Stack spacing={4}>
+              <Card sx={{ p: 1 }}>
+                <Typography variant='h6' color='primary' sx={{ fontWeight: 'bold', mb: 2 }}>
+                  Models
+                </Typography>
+                <Stack spacing={2} divider={<Divider flexItem />}>
+                  {modelProps.map((entryCardProp) => (
+                    <EntryCard key={entryCardProp.title} {...entryCardProp} />
+                  ))}
+                </Stack>
+              </Card>
+              <Card sx={{ p: 2 }}>
+                <Typography variant='h6' color='primary' sx={{ fontWeight: 'bold', mb: 2 }}>
+                  Other
+                </Typography>
+                <Stack spacing={2} divider={<Divider flexItem />}>
+                  {otherEntryProps.map((entryCardProp) => (
+                    <EntryCard key={entryCardProp.title} {...entryCardProp} />
+                  ))}
+                </Stack>
+              </Card>
+            </Stack>
+          </Paper>
+        )}
       </DialogContent>
+      {createEntryKind && (
+        <DialogActions>
+          <Tooltip title={!isFormValid ? 'Please make sure all required fields are filled out' : ''}>
+            <span>
+              <Button
+                variant='contained'
+                disabled={!isFormValid}
+                type='submit'
+                form='create-entry-form'
+                data-test='createEntryButton'
+                loading={isSubmitting}
+                startIcon={<FileUpload />}
+              >
+                {`Create ${EntryKindLabel[createEntryKind]}`}
+              </Button>
+            </span>
+          </Tooltip>
+        </DialogActions>
+      )}
     </Dialog>
   )
 }

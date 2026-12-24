@@ -82,7 +82,6 @@ export default function EntryList({
       onSelectedPeersChange={onSelectedPeersChange}
       entry={data}
       style={{
-        border: `1px solid ${theme.palette.divider}`,
         borderRadius: theme.shape.borderRadius,
         height: '100%',
         boxSizing: 'border-box',
