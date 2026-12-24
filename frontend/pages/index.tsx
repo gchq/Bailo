@@ -289,6 +289,16 @@ export default function Marketplace() {
     router.replace('/', undefined, { shallow: true })
   }, [availableModelKinds, router])
 
+  const activeFilterCount =
+    Number(filter.length > 0) +
+    selectedOrganisations.length +
+    selectedStates.length +
+    selectedPeers.length +
+    selectedTags.length +
+    selectedRoles.length +
+    updatedUsers.length +
+    Number(selectedKinds.length !== availableModelKinds.length)
+
   const selectedList = selectedTab === EntryKind.DATA_CARD ? dataCards : models
 
   const handleOrderByChange = (value: EntrySortKind) => {
@@ -390,8 +400,8 @@ export default function Marketplace() {
                     {isFiltersHidden ? 'Show advanced filters' : 'Hide advanced filters'}
                   </Button>
                   <Divider flexItem orientation='vertical' />
-                  <Button onClick={handleResetFilters} startIcon={<RestartAlt />}>
-                    Reset filters
+                  <Button onClick={handleResetFilters} startIcon={<RestartAlt />} disabled={activeFilterCount === 0}>
+                    Reset filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                   </Button>
                 </Stack>
               </Stack>
