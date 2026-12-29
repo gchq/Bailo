@@ -29,6 +29,7 @@
     "@mui/material": "~9.6.0",
     "@next/mdx": "^16.4.3",
     "dedent-js": "^1.0.1",
+    "dompurify": "^3.5.1",
     "markdown-to-jsx": "^9.11.0",
     "next": "~16.4.5",
     "react": "~19.3.1",
