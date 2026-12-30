@@ -9,6 +9,7 @@ import Overview from 'src/entry/Overview'
 import Settings from 'src/entry/settings/Settings'
 import MultipleErrorWrapper from 'src/errors/MultipleErrorWrapper'
 import { EntryKind } from 'types/types'
+import { toTitleCase } from 'utils/stringUtils'
 
 export default function DataCard() {
   const router = useRouter()
@@ -60,11 +61,12 @@ export default function DataCard() {
       ) : (
         <PageWithTabs
           title={dataCard.name}
+          titlePrefix={toTitleCase(dataCard.kind)}
           additionalInfo={dataCard.description}
-          subheading={`ID: ${dataCard.id}`}
+          subheading={dataCard.id}
+          entryKey={`data-card:${dataCard.id}`}
           tabs={tabs}
           requiredUrlParams={{ dataCardId: dataCard.id }}
-          titleToCopy={dataCard.name}
           subheadingToCopy={dataCard.id}
         />
       )}

@@ -1,9 +1,11 @@
-import { Box, Button, Divider, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material'
+import { Box, Button, Chip, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material'
 import { grey } from '@mui/material/colors'
+import { alpha } from '@mui/material/styles'
 import { useRouter } from 'next/router'
 import { type ParsedUrlQuery } from 'querystring'
 import { type ReactElement, type SyntheticEvent, useContext, useMemo } from 'react'
 import CopyToClipboardButton from 'src/common/CopyToClipboardButton'
+import EntryFavouriteControls from 'src/common/EntryFavouriteControls'
 import ExpandableTypography from 'src/common/ExpandableTypography'
 import HelpDialog, { type HelpDialogProps } from 'src/common/HelpDialog'
 import UnsavedChangesContext from 'src/contexts/unsavedChangesContext'
@@ -20,6 +22,7 @@ export interface PageTab {
 
 interface PageWithTabsProps {
   title: string
+  titlePrefix?: string
   subheading?: string
   additionalInfo?: string
   tabs: PageTab[]
@@ -27,15 +30,16 @@ interface PageWithTabsProps {
   displayActionButton?: boolean
   actionButtonOnClick?: () => void
   requiredUrlParams?: ParsedUrlQuery
-  titleToCopy?: string
   subheadingToCopy?: string
   additionalHeaderDisplay?: ReactElement
   actionButtonIcon?: ReactElement
   buttonHelpDialog?: HelpDialogProps
+  entryKey?: string
 }
 
 export default function PageWithTabs({
   title,
+  titlePrefix,
   subheading,
   additionalInfo,
   tabs,
@@ -43,11 +47,11 @@ export default function PageWithTabs({
   displayActionButton = false,
   actionButtonOnClick,
   requiredUrlParams = {},
-  titleToCopy = '',
   subheadingToCopy = '',
   additionalHeaderDisplay,
   actionButtonIcon,
   buttonHelpDialog,
+  entryKey,
 }: PageWithTabsProps) {
   const router = useRouter()
   const { tab } = router.query
@@ -124,83 +128,120 @@ export default function PageWithTabs({
   return (
     <>
       <Stack
-        divider={<Divider flexItem orientation='vertical' />}
-        spacing={{ xs: 1, sm: 2 }}
-        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
         sx={{
-          alignItems: 'center',
-          justifyContent: 'flex-start',
           pb: 2,
           px: 2,
         }}
       >
         <Stack
-          sx={{
-            overflow: 'hidden',
-            minWidth: 0,
-          }}
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={1}
+          sx={{ alignItems: { xs: 'flex-start', md: 'center' } }}
         >
           <Stack
             direction='row'
             sx={{
               alignItems: 'center',
+              gap: 0.5,
+              flexWrap: { xs: 'wrap', md: 'nowrap' },
+              width: { xs: '100%', md: 'auto' },
               minWidth: 0,
-              overflow: 'hidden',
+              flexGrow: 1,
             }}
           >
+            {titlePrefix && (
+              <Typography
+                component='span'
+                variant='h6'
+                sx={(theme) => ({
+                  color: alpha(theme.palette.primary.main, 0.65),
+                  fontWeight: 500,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                })}
+              >
+                {titlePrefix} /
+              </Typography>
+            )}
             <Tooltip title={title}>
-              <Typography component='h1' color='primary' variant='h6' noWrap>
+              <Typography
+                component='h1'
+                color='primary'
+                variant='h5'
+                sx={(theme) => ({
+                  fontSize: { xs: '1.375rem', md: theme.typography.h5.fontSize },
+                  fontWeight: 600,
+                  minWidth: 0,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                })}
+              >
                 {title}
               </Typography>
             </Tooltip>
-            {titleToCopy.length > 0 && (
-              <CopyToClipboardButton
-                textToCopy={titleToCopy ? titleToCopy : title}
-                notificationText='Copied to clipboard'
-                ariaLabel='copy to clipboard'
+          </Stack>
+          <Stack
+            direction='row'
+            sx={{
+              gap: 1,
+              alignItems: 'center',
+              flexWrap: { xs: 'wrap', md: 'nowrap' },
+              justifyContent: { xs: 'left', md: 'flex-end' },
+              width: { xs: '100%', md: 'auto' },
+            }}
+          >
+            {subheading && (
+              <Chip
+                size='small'
+                sx={{
+                  height: 30,
+                  maxWidth: 240,
+                  '& .MuiChip-label': { px: 0, minWidth: 0, display: 'flex' },
+                  alignItems: 'center',
+                }}
+                label={
+                  <Stack direction='row' sx={{ alignItems: 'center', minWidth: 0 }}>
+                    <Typography variant='caption' sx={{ px: 1.25, borderRight: 1, borderColor: 'divider' }}>
+                      ID
+                    </Typography>
+                    <Tooltip title={subheadingToCopy || subheading}>
+                      <Typography variant='caption' noWrap sx={{ px: 1.25, minWidth: 0 }}>
+                        {subheadingToCopy || subheading}
+                      </Typography>
+                    </Tooltip>
+                    {subheadingToCopy && (
+                      <Box sx={{ borderLeft: 1, borderColor: 'divider', px: 0.25, '& button': { p: 0.5 } }}>
+                        <CopyToClipboardButton
+                          textToCopy={subheadingToCopy}
+                          notificationText='Copied ID to clipboard'
+                          ariaLabel='copy ID to clipboard'
+                        />
+                      </Box>
+                    )}
+                  </Stack>
+                }
               />
             )}
-          </Stack>
-          <>
-            {subheading && (
-              <Stack
-                direction='row'
-                sx={{
-                  alignItems: 'center',
-                  minWidth: 0,
-                  overflow: 'hidden',
-                  wordBreak: 'break-word',
-                }}
-              >
-                <Typography variant='caption' noWrap color='primary'>
-                  {subheading}
-                </Typography>
-                {subheadingToCopy.length > 0 && (
-                  <CopyToClipboardButton
-                    textToCopy={subheadingToCopy ? subheadingToCopy : subheading}
-                    notificationText='Copied to clipboard'
-                    ariaLabel='copy to clipboard'
-                  />
-                )}
+            {entryKey && <EntryFavouriteControls key={entryKey} />}
+            {displayActionButton && (
+              <Stack direction='row' sx={{ alignItems: 'center' }}>
+                <Button
+                  sx={{ minWidth: '154px' }}
+                  variant='contained'
+                  onClick={actionButtonOnClick}
+                  startIcon={actionButtonIcon ? actionButtonIcon : <></>}
+                  data-test='actionButton'
+                >
+                  {actionButtonTitle}
+                </Button>
+                {buttonHelpDialog && <HelpDialog title={buttonHelpDialog.title} content={buttonHelpDialog.content} />}
               </Stack>
             )}
-          </>
-        </Stack>
-        {displayActionButton && (
-          <Stack direction='row'>
-            <Button
-              sx={{ minWidth: '154px' }}
-              variant='contained'
-              onClick={actionButtonOnClick}
-              startIcon={actionButtonIcon ? actionButtonIcon : <></>}
-              data-test='actionButton'
-            >
-              {actionButtonTitle}
-            </Button>
-            {buttonHelpDialog && <HelpDialog title={buttonHelpDialog.title} content={buttonHelpDialog.content} />}
           </Stack>
-        )}
-        {additionalHeaderDisplay && <div>{additionalHeaderDisplay}</div>}
+        </Stack>
+        {additionalHeaderDisplay}
       </Stack>
       <Box
         sx={{

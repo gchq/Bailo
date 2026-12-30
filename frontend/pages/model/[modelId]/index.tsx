@@ -1,4 +1,4 @@
-import { Alert, Typography } from '@mui/material'
+import { Alert, Stack, Typography } from '@mui/material'
 import { useGetModel } from 'actions/entry'
 import { useRouter } from 'next/router'
 import { useContext, useMemo } from 'react'
@@ -19,6 +19,7 @@ import Settings from 'src/entry/settings/Settings'
 import MultipleErrorWrapper from 'src/errors/MultipleErrorWrapper'
 import MessageAlert from 'src/MessageAlert'
 import { EntryKind, EntryVisibility } from 'types/types'
+import { toTitleCase } from 'utils/stringUtils'
 
 export default function Model() {
   const router = useRouter()
@@ -114,13 +115,15 @@ export default function Model() {
     }
     if (entry.kind === EntryKind.MIRRORED_MODEL) {
       return (
-        <Alert severity='info' sx={{ my: 2 }}>
-          <Typography>This is a mirrored model, some sections will be read-only.</Typography>
-          <SourceModelIdField entry={entry} mutateEntry={mutateEntry} />
+        <Alert severity='info' sx={{ py: 0, borderRadius: 0, alignItems: 'center', '& .MuiAlert-message': { py: 0 } }}>
+          <Stack direction='row' sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant='caption'>This is a mirrored model, some sections will be read-only.</Typography>
+            <SourceModelIdField entry={entry} mutateEntry={mutateEntry} />
+          </Stack>
         </Alert>
       )
     } else if (entry.kind === EntryKind.UNTRUSTED_MODEL) {
-      return <MessageAlert message={'This is an untrusted model.'} severity='warning' />
+      return <MessageAlert message={'This is an untrusted model.'} severity='warning' style={{ margin: 0 }} />
     } else {
       return undefined
     }
@@ -141,14 +144,15 @@ export default function Model() {
       ) : (
         <PageWithTabs
           title={entry.name}
-          subheading={`ID: ${entry.id}`}
+          titlePrefix={toTitleCase(entry.kind)}
+          subheading={entry.id}
+          entryKey={`model:${entry.id}`}
           additionalInfo={entry.description}
           tabs={tabs}
           displayActionButton={entry.card !== undefined && entry.kind !== EntryKind.UNTRUSTED_MODEL}
           actionButtonTitle='Request access'
           actionButtonOnClick={requestAccess}
           requiredUrlParams={{ modelId: entry.id }}
-          titleToCopy={entry.name}
           subheadingToCopy={entry.id}
           additionalHeaderDisplay={additionalHeaderDisplay()}
         />
