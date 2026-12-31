@@ -204,6 +204,9 @@ stroom:
   version: {{ .Values.stroom.version }}
   headers: {{ toJson .Values.stroom.headers }}
   batchSizeLimit: {{ .Values.stroom.batchSizeLimit }}
+serviceStatus:
+  cacheTtlSeconds: {{ .Values.serviceStatus.cacheTtlSeconds }}
+  checkTimeoutMs: {{ .Values.serviceStatus.checkTimeoutMs }}
 llm:
   endpoint: {{ .Values.llm.endpoint }}
   model: {{ .Values.llm.model }}

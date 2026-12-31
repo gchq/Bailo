@@ -429,6 +429,10 @@ artefactscan:
     # TRIVY_DB_HOSTNAME: ghcr.io
     # TRIVY_SBOM_CACHE_TTL_SECONDS: 604800 # delete cached SBOMs unused for this long
 
+serviceStatus:
+  cacheTtlSeconds: 30
+  checkTimeoutMs: 5000
+
 llm:
   endpoint: ''
   model: ''

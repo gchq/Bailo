@@ -514,6 +514,17 @@ export interface Config {
     authorisationToken: string
   }
 
+  /** ### Service status
+   *
+   * Controls the admin service status checks for connected services (e.g. S3, registry, email, scanners).
+   */
+  serviceStatus: {
+    /** How long service status results are cached for (seconds) */
+    cacheTtlSeconds: number
+    /** Maximum time a single service check can take before it is reported as down (milliseconds) */
+    checkTimeoutMs: number
+  }
+
   llm: {
     /** LLM API endpoint */
     endpoint: string

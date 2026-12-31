@@ -2,7 +2,8 @@ import { PassThrough, type Readable } from 'node:stream'
 
 import { describe, expect, test, vi } from 'vitest'
 
-import { sendEvents } from '../../src/clients/stroom.js'
+import { sendEvents, stroomServiceCheck } from '../../src/clients/stroom.js'
+import { setTestConfig } from '../testUtils/setupTestConfig.js'
 
 const fetchMock = vi.hoisted(() => vi.fn())
 vi.stubGlobal('fetch', fetchMock)
@@ -14,6 +15,7 @@ vi.mock('fs/promises', async () => ({ default: fsMock }))
 
 const httpService = vi.hoisted(() => ({
   getHttpsDispatcher: vi.fn(),
+  checkHttpReachable: vi.fn(),
 }))
 vi.mock('../../src/services/http.js', async () => httpService)
 
@@ -62,5 +64,24 @@ describe('clients > stroom', () => {
     const resp = sendEvents(events)
 
     await expect(resp).rejects.toThrow('Failed to send logs to STROOM - Non-200 response')
+  })
+
+  test('stroomServiceCheck > enabled only with the stroom audit connector and sending events', () => {
+    setTestConfig({ connectors: { audit: { kind: 'silly' } }, stroom: { sendEvents: true } })
+    expect(stroomServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ connectors: { audit: { kind: 'stroom' } }, stroom: { sendEvents: false } })
+    expect(stroomServiceCheck.isEnabled()).toBe(false)
+
+    setTestConfig({ connectors: { audit: { kind: 'stroom' } }, stroom: { sendEvents: true } })
+    expect(stroomServiceCheck.isEnabled()).toBe(true)
+  })
+
+  test('stroomServiceCheck > checks the STROOM URL is reachable', async () => {
+    const signal = new AbortController().signal
+
+    await stroomServiceCheck.check(signal)
+
+    expect(httpService.checkHttpReachable).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ signal }))
   })
 })

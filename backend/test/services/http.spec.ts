@@ -1,7 +1,7 @@
 import { Agent, EnvHttpProxyAgent, ProxyAgent } from 'undici'
 import { describe, expect, test, vi } from 'vitest'
 
-import { getHttpsDispatcher, getHttpsUndiciAgent } from '../../src/services/http.js'
+import { checkHttpReachable, getHttpsDispatcher, getHttpsUndiciAgent } from '../../src/services/http.js'
 
 const undiciMocks = vi.hoisted(() => ({
   EnvHttpProxyAgent: vi.fn(),
@@ -79,5 +79,38 @@ describe('services > http', () => {
     expect(() => getHttpsDispatcher({ proxy: 'not a url' })).toThrow(
       'Only http:// and https:// proxy URLs are supported.',
     )
+  })
+
+  test('checkHttpReachable > client errors count as reachable', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 405 }))
+
+    await expect(checkHttpReachable('https://example.com')).resolves.toBeUndefined()
+  })
+
+  test('checkHttpReachable > cancels the response body', async () => {
+    const response = new Response('body', { status: 200 })
+    vi.spyOn(global, 'fetch').mockResolvedValue(response)
+
+    await checkHttpReachable('https://example.com')
+
+    expect(response.bodyUsed).toBe(true)
+  })
+
+  test('checkHttpReachable > keeps the timeout when a signal is passed', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 200 }))
+    const controller = new AbortController()
+
+    await checkHttpReachable('https://example.com', { signal: controller.signal })
+
+    const { signal } = fetchSpy.mock.calls[0][1] as RequestInit
+    expect(signal).not.toBe(controller.signal)
+    controller.abort()
+    expect(signal?.aborted).toBe(true)
+  })
+
+  test('checkHttpReachable > server errors throw', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response(null, { status: 503 }))
+
+    await expect(checkHttpReachable('https://example.com')).rejects.toThrow('Service returned a server error.')
   })
 })

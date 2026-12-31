@@ -4,6 +4,7 @@ import { join } from 'path'
 
 import log from '../services/log.js'
 import { doesMigrationExist, markMigrationComplete } from '../services/migration.js'
+import { type ServiceCheck } from '../types/types.js'
 import config from './config.js'
 
 export function getConnectionURI() {
@@ -30,6 +31,21 @@ export async function connectToMongoose() {
     throw error
   }
 }
+
+export async function pingMongo() {
+  if (Number(mongoose.connection.readyState) !== 1 || !mongoose.connection.db) {
+    throw new Error('Not connected to MongoDB.')
+  }
+  await mongoose.connection.db.admin().ping()
+}
+
+export const mongoServiceCheck = {
+  id: 'mongo',
+  name: 'MongoDB',
+  category: 'Database',
+  isEnabled: () => true,
+  check: pingMongo,
+} satisfies ServiceCheck
 
 export async function disconnectFromMongoose() {
   await mongoose.disconnect()

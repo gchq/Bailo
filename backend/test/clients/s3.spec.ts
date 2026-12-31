@@ -11,6 +11,8 @@ import {
   objectExists,
   putObjectPartStream,
   putObjectStream,
+  s3RegistryServiceCheck,
+  s3UploadsServiceCheck,
   startMultipartUpload,
 } from '../../src/clients/s3.js'
 import { setTestConfig } from '../testUtils/setupTestConfig.js'
@@ -387,5 +389,20 @@ describe('clients > s3', () => {
       Key: key,
     })
     expect(s3Mocks.send).toHaveBeenCalled()
+  })
+
+  test('s3UploadsServiceCheck > checks the uploads bucket', async () => {
+    const signal = new AbortController().signal
+
+    await s3UploadsServiceCheck.check(signal)
+
+    expect(s3Mocks.HeadBucketCommand).toHaveBeenCalledWith({ Bucket: 'uploads' })
+    expect(s3Mocks.send).toHaveBeenCalledWith(expect.anything(), { abortSignal: signal })
+  })
+
+  test('s3RegistryServiceCheck > checks the registry bucket', async () => {
+    await s3RegistryServiceCheck.check(new AbortController().signal)
+
+    expect(s3Mocks.HeadBucketCommand).toHaveBeenCalledWith({ Bucket: 'registry' })
   })
 })
