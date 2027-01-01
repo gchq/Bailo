@@ -97,7 +97,7 @@
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^10.16.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.1",
     "madge": "^8.0.0",
     "mjml": "~5.4.1",
     "nodemon": "^3.1.14",
