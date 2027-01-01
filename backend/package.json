@@ -65,7 +65,7 @@
     "mongodb": "^7.9.0",
     "mongoose": "^9.13.1",
     "node-cache": "^5.1.2",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^11.4.1",
     "p-queue": "^10.0.0",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
