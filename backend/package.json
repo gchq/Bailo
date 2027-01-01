@@ -37,7 +37,7 @@
     "@aws-sdk/client-sesv2": "~3.1179.0",
     "@aws-sdk/lib-storage": "~3.1179.0",
     "@aws-sdk/middleware-flexible-checksums": "^3.974.63",
-    "@huggingface/hub": "^2.18.0",
+    "@huggingface/hub": "^2.19.0",
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",
     "@opentelemetry/exporter-logs-otlp-proto": "^0.301.2",
     "@opentelemetry/exporter-metrics-otlp-proto": "^0.301.2",
