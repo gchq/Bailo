@@ -55,7 +55,7 @@
     "express-session": "^1.19.0",
     "grant": "^5.4.23",
     "handlebars": "^4.7.10",
-    "helmet": "^8.2.0",
+    "helmet": "^9.0.0",
     "human-interval": "^2.0.1",
     "json-schema-traverse": "^1.0.0",
     "jsonschema": "^1.5.0",
