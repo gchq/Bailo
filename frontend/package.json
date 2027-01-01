@@ -43,7 +43,7 @@
     "@vercel/otel": "^2.3.0",
     "axios": "^1.21.0",
     "dayjs": "^1.11.23",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "github-slugger": "^2.0.0",
     "human-interval": "^2.0.1",
     "js-cookie": "^3.0.8",
